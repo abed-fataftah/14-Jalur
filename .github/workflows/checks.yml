@@ -31,6 +31,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Format
+        run: pnpm format:check
+
       - name: Start the local database and apply the migrations
         run: pnpm exec supabase start -x studio,imgproxy,mailpit,logflare,vector,edge-runtime
 

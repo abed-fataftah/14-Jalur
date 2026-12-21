@@ -8,7 +8,12 @@ import "./globals.css";
  * It replaces the layout, so it cannot use the language provider and reads
  * the English messages directly.
  */
-export default function GlobalErrorScreen({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalErrorScreen({
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   const t = messages.errorScreen;
 
   return (

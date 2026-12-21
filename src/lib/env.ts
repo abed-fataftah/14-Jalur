@@ -22,13 +22,25 @@ const serverSchema = z.object({
   TWILIO_WHATSAPP_FROM: z.string().min(1).optional(),
 });
 
-function parse<T extends z.ZodType>(schema: T, values: Record<string, string | undefined>): z.infer<T> {
+function parse<T extends z.ZodType>(
+  schema: T,
+  values: Record<string, string | undefined>,
+): z.infer<T> {
   // An empty value in .env counts as "not set".
-  const cleaned = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value === "" ? undefined : value]));
+  const cleaned = Object.fromEntries(
+    Object.entries(values).map(([key, value]) => [
+      key,
+      value === "" ? undefined : value,
+    ]),
+  );
   const result = schema.safeParse(cleaned);
   if (!result.success) {
-    const lines = result.error.issues.map((issue) => `  ${issue.path.join(".")}: ${issue.message}`);
-    throw new Error(`App settings are missing or wrong. Check .env.local against .env.example.\n${lines.join("\n")}`);
+    const lines = result.error.issues.map(
+      (issue) => `  ${issue.path.join(".")}: ${issue.message}`,
+    );
+    throw new Error(
+      `App settings are missing or wrong. Check .env.local against .env.example.\n${lines.join("\n")}`,
+    );
   }
   return result.data;
 }
@@ -36,7 +48,8 @@ function parse<T extends z.ZodType>(schema: T, values: Record<string, string | u
 /** Settings the browser may see. Each name is written out in full so Next.js can inline it. */
 export const publicEnv = parse(publicSchema, {
   NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
 });
 

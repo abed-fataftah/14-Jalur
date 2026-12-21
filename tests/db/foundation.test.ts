@@ -12,13 +12,18 @@ afterAll(async () => {
 
 describe("access", () => {
   it("a visitor cannot read a table", async () => {
-    const { data, error } = await visitorClient().from("jobs").select("id").limit(1);
+    const { data, error } = await visitorClient()
+      .from("jobs")
+      .select("id")
+      .limit(1);
     expect(data).toBeNull();
     expect(error).not.toBeNull();
   });
 
   it("a visitor cannot run a system action", async () => {
-    const { error } = await visitorClient().schema("api").rpc("system_claim_jobs", { max_jobs: 1 });
+    const { error } = await visitorClient()
+      .schema("api")
+      .rpc("system_claim_jobs", { max_jobs: 1 });
     expect(error).not.toBeNull();
   });
 
@@ -29,7 +34,9 @@ describe("access", () => {
     expect(read.data).toBeNull();
     expect(read.error).not.toBeNull();
 
-    const run = await person.schema("api").rpc("system_claim_jobs", { max_jobs: 1 });
+    const run = await person
+      .schema("api")
+      .rpc("system_claim_jobs", { max_jobs: 1 });
     expect(run.error).not.toBeNull();
   });
 });
@@ -37,7 +44,11 @@ describe("access", () => {
 describe("jobs queue", () => {
   it("hands a due job to one claimer only, then records how it ended", async () => {
     const kind = `test_${crypto.randomUUID()}`;
-    const inserted = await system.from("jobs").insert({ kind, runner: "app" }).select("id").single();
+    const inserted = await system
+      .from("jobs")
+      .insert({ kind, runner: "app" })
+      .select("id")
+      .single();
     expect(inserted.error).toBeNull();
     const jobId = inserted.data!.id;
     createdJobIds.push(jobId);
@@ -49,31 +60,47 @@ describe("jobs queue", () => {
     expect(first.error).toBeNull();
     expect(second.error).toBeNull();
 
-    const claims = [...(first.data ?? []), ...(second.data ?? [])].filter((job) => job.id === jobId);
+    const claims = [...(first.data ?? []), ...(second.data ?? [])].filter(
+      (job) => job.id === jobId,
+    );
     expect(claims).toHaveLength(1);
     expect(claims[0].status).toBe("running");
     expect(claims[0].tries).toBe(1);
     expect(claims[0].lease_until).not.toBeNull();
 
-    const finished = await system.schema("api").rpc("system_finish_job", { job_id: jobId, ok: true });
+    const finished = await system
+      .schema("api")
+      .rpc("system_finish_job", { job_id: jobId, ok: true });
     expect(finished.error).toBeNull();
     expect(finished.data).toBe("done");
 
-    const again = await system.schema("api").rpc("system_finish_job", { job_id: jobId, ok: true });
+    const again = await system
+      .schema("api")
+      .rpc("system_finish_job", { job_id: jobId, ok: true });
     expect(again.error?.message).toBe("job_not_running");
   });
 
   it("makes a failed try due again", async () => {
     const kind = `test_${crypto.randomUUID()}`;
-    const inserted = await system.from("jobs").insert({ kind, runner: "app" }).select("id").single();
+    const inserted = await system
+      .from("jobs")
+      .insert({ kind, runner: "app" })
+      .select("id")
+      .single();
     const jobId = inserted.data!.id;
     createdJobIds.push(jobId);
 
     await system.schema("api").rpc("system_claim_jobs", { max_jobs: 100 });
-    const finished = await system.schema("api").rpc("system_finish_job", { job_id: jobId, ok: false, error: "boom" });
+    const finished = await system
+      .schema("api")
+      .rpc("system_finish_job", { job_id: jobId, ok: false, error: "boom" });
     expect(finished.data).toBe("due");
 
-    const row = await system.from("jobs").select("status, tries, last_error").eq("id", jobId).single();
+    const row = await system
+      .from("jobs")
+      .select("status, tries, last_error")
+      .eq("id", jobId)
+      .single();
     expect(row.data).toEqual({ status: "due", tries: 1, last_error: "boom" });
   });
 });

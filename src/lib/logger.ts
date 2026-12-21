@@ -7,7 +7,12 @@ type Level = "debug" | "info" | "warn" | "error";
 type Fields = Record<string, string | number | boolean | null | undefined>;
 
 function write(level: Level, event: string, fields: Fields = {}) {
-  const line = JSON.stringify({ level, event, time: new Date().toISOString(), ...fields });
+  const line = JSON.stringify({
+    level,
+    event,
+    time: new Date().toISOString(),
+    ...fields,
+  });
   if (level === "error") {
     console.error(line);
   } else if (level === "warn") {

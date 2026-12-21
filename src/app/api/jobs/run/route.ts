@@ -28,7 +28,9 @@ function secretMatches(given: string, expected: string): boolean {
 
 export async function POST(request: Request) {
   const header = request.headers.get("authorization") ?? "";
-  const given = header.startsWith("Bearer ") ? header.slice("Bearer ".length) : "";
+  const given = header.startsWith("Bearer ")
+    ? header.slice("Bearer ".length)
+    : "";
 
   if (!secretMatches(given, serverEnv().JOBS_SECRET)) {
     logger.warn("jobs.run.refused");
@@ -36,10 +38,15 @@ export async function POST(request: Request) {
   }
 
   const supabase = createSupabaseAdminClient().schema("api");
-  const { data: jobs, error } = await supabase.rpc("system_claim_jobs", { max_jobs: 20 });
+  const { data: jobs, error } = await supabase.rpc("system_claim_jobs", {
+    max_jobs: 20,
+  });
 
   if (error) {
-    logger.error("jobs.claim.failed", { code: error.code, message: error.message });
+    logger.error("jobs.claim.failed", {
+      code: error.code,
+      message: error.message,
+    });
     return NextResponse.json({ error: "claim_failed" }, { status: 500 });
   }
 
@@ -66,16 +73,29 @@ export async function POST(request: Request) {
 
     if (finishError) {
       // The lease will pass and the job becomes due again.
-      logger.error("jobs.finish.failed", { job_id: job.id, kind: job.kind, message: finishError.message });
+      logger.error("jobs.finish.failed", {
+        job_id: job.id,
+        kind: job.kind,
+        message: finishError.message,
+      });
     }
     if (problem === null) {
       done += 1;
     } else {
       failed += 1;
-      logger.warn("jobs.job.failed", { job_id: job.id, kind: job.kind, tries: job.tries, message: problem });
+      logger.warn("jobs.job.failed", {
+        job_id: job.id,
+        kind: job.kind,
+        tries: job.tries,
+        message: problem,
+      });
     }
   }
 
-  logger.info("jobs.run.finished", { claimed: jobs?.length ?? 0, done, failed });
+  logger.info("jobs.run.finished", {
+    claimed: jobs?.length ?? 0,
+    done,
+    failed,
+  });
   return NextResponse.json({ claimed: jobs?.length ?? 0, done, failed });
 }

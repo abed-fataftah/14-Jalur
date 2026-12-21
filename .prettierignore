@@ -1,0 +1,25 @@
+# Build output and installs
+.next/
+out/
+build/
+coverage/
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+
+# Generated files (CI checks database.types.ts against a fresh generation)
+pnpm-lock.yaml
+skills-lock.json
+next-env.d.ts
+src/lib/database.types.ts
+supabase/.temp/
+supabase/.branches/
+
+# Written by other tools and skills, not by hand formatting
+.claude/
+docs/
+*.md
+
+# Read by the Supabase CLI, keep it exactly as the CLI wrote it
+supabase/config.jsonc

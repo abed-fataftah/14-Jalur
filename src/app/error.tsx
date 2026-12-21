@@ -4,11 +4,23 @@ import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
 /** The error screen for any page that fails to show. */
-export default function ErrorScreen({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function ErrorScreen({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   const t = useTranslations("errorScreen");
 
   useEffect(() => {
-    console.error(JSON.stringify({ level: "error", event: "screen.error", digest: error.digest ?? null }));
+    console.error(
+      JSON.stringify({
+        level: "error",
+        event: "screen.error",
+        digest: error.digest ?? null,
+      }),
+    );
   }, [error]);
 
   return (

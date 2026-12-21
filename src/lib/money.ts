@@ -3,7 +3,11 @@
  * smallest unit (sen for MYR) in columns ending in _sen. No other code may
  * turn that number into ringgit.
  */
-export function formatMoney(sen: number, currency: string, locale: string = "en"): string {
+export function formatMoney(
+  sen: number,
+  currency: string,
+  locale: string = "en",
+): string {
   if (!Number.isSafeInteger(sen)) {
     throw new Error(`formatMoney needs a whole number of sen, got ${sen}`);
   }

@@ -39,5 +39,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Skip static files, images and the system routes that carry no session.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/jobs/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|api/jobs/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+  ],
 };

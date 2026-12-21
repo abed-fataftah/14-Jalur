@@ -1,0 +1,2 @@
+# One line ending everywhere, so Prettier agrees on Windows, macOS and Linux.
+* text=auto eol=lf

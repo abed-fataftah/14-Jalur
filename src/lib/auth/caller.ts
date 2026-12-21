@@ -5,7 +5,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
  * Who is asking, in a read. Every query function takes a Caller as its first
  * argument. Feature 5 adds the person record (id and role) to the person kind.
  */
-export type Caller = { kind: "visitor" } | { kind: "person"; authUserId: string };
+export type Caller =
+  { kind: "visitor" } | { kind: "person"; authUserId: string };
 
 export const VISITOR: Caller = { kind: "visitor" };
 

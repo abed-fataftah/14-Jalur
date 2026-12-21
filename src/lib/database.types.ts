@@ -11,7 +11,15 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            "system_claim_jobs":
+            "system_add_charge":
+{ Args: { "amount_sen": number,"booking_id"?: string,"club_id": string,"kind": string,"person_id": string,"pot": string,"reason"?: string,"request_id": string }; Returns: Json
+                           },
+"system_balance":
+{ Args: { "club_id": string,"person_id": string }; Returns: {
+              "credit_sen": number,"owed_sen": number
+            }[]
+                           },
+"system_claim_jobs":
 { Args: { "max_jobs"?: number }; Returns: Database["public"]['Tables']["jobs"]['Row'][]
                           SetofOptions: {
         from: "*"
@@ -21,6 +29,9 @@ export type Database = {
       } },
 "system_finish_job":
 { Args: { "error"?: string,"job_id": string,"ok": boolean }; Returns: string
+                           },
+"system_record_payment":
+{ Args: { "amount_sen": number,"charge_ids"?: (string)[],"club_id": string,"direction": string,"method": string,"note"?: string,"payer_person_id": string,"received_at"?: string,"received_by_person_id"?: string,"request_id": string }; Returns: Json
                            }
           }
           Enums: {
@@ -31,7 +42,63 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "bookings": {
+            "allocations": {
+                  Row: {
+                    "actor_kind": string,"actor_person_id": string | null,"amount_sen": number,"charge_id": string,"club_id": string,"created_at": string,"id": string,"payment_id": string,"reverses_allocation_id": string | null,"source": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_kind": string,"actor_person_id"?: string | null,"amount_sen": number,"charge_id": string,"club_id": string,"created_at"?: string,"id"?: string,"payment_id": string,"reverses_allocation_id"?: string | null,"source": string
+                  }
+                  Update: {
+                    "actor_kind"?: string,"actor_person_id"?: string | null,"amount_sen"?: number,"charge_id"?: string,"club_id"?: string,"created_at"?: string,"id"?: string,"payment_id"?: string,"reverses_allocation_id"?: string | null,"source"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "allocations_actor_person_id_fkey"
+      columns: ["actor_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "allocations_charge_id_fkey"
+      columns: ["charge_id"]
+isOneToOne: false
+      referencedRelation: "charge_states"
+      referencedColumns: ["charge_id"]
+    },{
+      foreignKeyName: "allocations_charge_id_fkey"
+      columns: ["charge_id"]
+isOneToOne: false
+      referencedRelation: "charges"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "allocations_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "allocations_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payment_states"
+      referencedColumns: ["payment_id"]
+    },{
+      foreignKeyName: "allocations_payment_id_fkey"
+      columns: ["payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "allocations_reverses_allocation_id_fkey"
+      columns: ["reverses_allocation_id"]
+isOneToOne: false
+      referencedRelation: "allocations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bookings": {
                   Row: {
                     "booked_by_person_id": string | null,"club_id": string,"created_at": string,"ended_at": string | null,"game_id": string,"id": string,"person_id": string,"spot_id": string,"status": string
                   }
@@ -67,6 +134,62 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "spots"
       referencedColumns: ["id","game_id"]
+    }
+                  ]
+                },"charges": {
+                  Row: {
+                    "actor_kind": string,"actor_person_id": string | null,"amount_sen": number,"booking_id": string | null,"club_id": string,"created_at": string,"id": string,"kind": string,"payer_person_id": string,"person_id": string,"pot": string,"reason": string | null,"reverses_charge_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_kind": string,"actor_person_id"?: string | null,"amount_sen": number,"booking_id"?: string | null,"club_id": string,"created_at"?: string,"id"?: string,"kind": string,"payer_person_id": string,"person_id": string,"pot": string,"reason"?: string | null,"reverses_charge_id"?: string | null
+                  }
+                  Update: {
+                    "actor_kind"?: string,"actor_person_id"?: string | null,"amount_sen"?: number,"booking_id"?: string | null,"club_id"?: string,"created_at"?: string,"id"?: string,"kind"?: string,"payer_person_id"?: string,"person_id"?: string,"pot"?: string,"reason"?: string | null,"reverses_charge_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "charges_actor_person_id_fkey"
+      columns: ["actor_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "charges_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "charges_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "charges_payer_person_id_fkey"
+      columns: ["payer_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "charges_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "charges_reverses_charge_id_fkey"
+      columns: ["reverses_charge_id"]
+isOneToOne: false
+      referencedRelation: "charge_states"
+      referencedColumns: ["charge_id"]
+    },{
+      foreignKeyName: "charges_reverses_charge_id_fkey"
+      columns: ["reverses_charge_id"]
+isOneToOne: false
+      referencedRelation: "charges"
+      referencedColumns: ["id"]
     }
                   ]
                 },"club_members": {
@@ -169,6 +292,112 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"payment_draws": {
+                  Row: {
+                    "actor_kind": string,"actor_person_id": string | null,"amount_sen": number,"club_id": string,"created_at": string,"id": string,"out_payment_id": string,"reverses_draw_id": string | null,"source_payment_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_kind": string,"actor_person_id"?: string | null,"amount_sen": number,"club_id": string,"created_at"?: string,"id"?: string,"out_payment_id": string,"reverses_draw_id"?: string | null,"source_payment_id": string
+                  }
+                  Update: {
+                    "actor_kind"?: string,"actor_person_id"?: string | null,"amount_sen"?: number,"club_id"?: string,"created_at"?: string,"id"?: string,"out_payment_id"?: string,"reverses_draw_id"?: string | null,"source_payment_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_draws_actor_person_id_fkey"
+      columns: ["actor_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_draws_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_draws_out_payment_id_fkey"
+      columns: ["out_payment_id"]
+isOneToOne: false
+      referencedRelation: "payment_states"
+      referencedColumns: ["payment_id"]
+    },{
+      foreignKeyName: "payment_draws_out_payment_id_fkey"
+      columns: ["out_payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_draws_reverses_draw_id_fkey"
+      columns: ["reverses_draw_id"]
+isOneToOne: false
+      referencedRelation: "payment_draws"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_draws_source_payment_id_fkey"
+      columns: ["source_payment_id"]
+isOneToOne: false
+      referencedRelation: "payment_states"
+      referencedColumns: ["payment_id"]
+    },{
+      foreignKeyName: "payment_draws_source_payment_id_fkey"
+      columns: ["source_payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payments": {
+                  Row: {
+                    "actor_kind": string,"actor_person_id": string | null,"amount_sen": number,"club_id": string,"created_at": string,"direction": string,"id": string,"method": string,"note": string | null,"payer_person_id": string,"received_at": string,"received_by_person_id": string | null,"reverses_payment_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_kind": string,"actor_person_id"?: string | null,"amount_sen": number,"club_id": string,"created_at"?: string,"direction": string,"id"?: string,"method": string,"note"?: string | null,"payer_person_id": string,"received_at"?: string,"received_by_person_id"?: string | null,"reverses_payment_id"?: string | null
+                  }
+                  Update: {
+                    "actor_kind"?: string,"actor_person_id"?: string | null,"amount_sen"?: number,"club_id"?: string,"created_at"?: string,"direction"?: string,"id"?: string,"method"?: string,"note"?: string | null,"payer_person_id"?: string,"received_at"?: string,"received_by_person_id"?: string | null,"reverses_payment_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_actor_person_id_fkey"
+      columns: ["actor_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_payer_person_id_fkey"
+      columns: ["payer_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_received_by_person_id_fkey"
+      columns: ["received_by_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_reverses_payment_id_fkey"
+      columns: ["reverses_payment_id"]
+isOneToOne: false
+      referencedRelation: "payment_states"
+      referencedColumns: ["payment_id"]
+    },{
+      foreignKeyName: "payments_reverses_payment_id_fkey"
+      columns: ["reverses_payment_id"]
+isOneToOne: false
+      referencedRelation: "payments"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"pending_uploads": {
                   Row: {
                     "created_at": string,"expires_at": string,"fingerprint": string,"id": string,"path": string,"person_id": string,"purpose": string
@@ -210,6 +439,38 @@ isOneToOne: false
     },{
       foreignKeyName: "people_responsible_person_id_fkey"
       columns: ["responsible_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"person_merges": {
+                  Row: {
+                    "actor_kind": string,"actor_person_id": string | null,"created_at": string,"id": string,"loser_person_id": string,"moved": NonNullable<Json>,"undone_at": string | null,"winner_person_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_kind": string,"actor_person_id"?: string | null,"created_at"?: string,"id"?: string,"loser_person_id": string,"moved"?: NonNullable<Json>,"undone_at"?: string | null,"winner_person_id": string
+                  }
+                  Update: {
+                    "actor_kind"?: string,"actor_person_id"?: string | null,"created_at"?: string,"id"?: string,"loser_person_id"?: string,"moved"?: NonNullable<Json>,"undone_at"?: string | null,"winner_person_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "person_merges_actor_person_id_fkey"
+      columns: ["actor_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "person_merges_loser_person_id_fkey"
+      columns: ["loser_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "person_merges_winner_person_id_fkey"
+      columns: ["winner_person_id"]
 isOneToOne: false
       referencedRelation: "people"
       referencedColumns: ["id"]
@@ -264,7 +525,59 @@ isOneToOne: false
                 }
           }
           Views: {
-            [_ in never]: never
+            "charge_states": {
+                  Row: {
+                    "allocated_sen": number,"amount_sen": number,"booking_id": string | null,"charge_id": string,"club_id": string,"kind": string,"open_sen": number | null,"payer_person_id": string,"person_id": string,"pot": string,"reversed": boolean | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "charges_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "charges_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "charges_payer_person_id_fkey"
+      columns: ["payer_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "charges_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payment_states": {
+                  Row: {
+                    "allocated_sen": number,"amount_sen": number,"club_id": string,"direction": string,"drawn_sen": number,"method": string,"payer_person_id": string,"payment_id": string,"reversed": boolean | null,"unused_sen": number | null
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "payments_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payments_payer_person_id_fkey"
+      columns: ["payer_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
+                }
           }
           Functions: {
             [_ in never]: never

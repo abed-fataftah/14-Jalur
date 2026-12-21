@@ -1,3 +1,94 @@
+# 14 Jalur
+
+A phone first web app for the 14 Jalur club: players book and pay for weekly games on a visual pitch, and the owner runs the team in the same place. What gets built and in what order: [docs/scope/scope.md](docs/scope/scope.md).
+
+## Stack
+
+- **Language / Runtime**: TypeScript in strict mode, Node 26 (pinned in `.nvmrc` and `package.json`)
+- **Framework**: Next.js 16 (App Router, React Server Components), React 19, one full stack app hosted on Vercel
+- **Data platform**: Supabase (Postgres, Auth by phone code, Realtime, Storage, Cron). Business rules live in Postgres functions and constraints. Plain SQL migrations in `supabase/migrations/`, no ORM
+- **Key dependencies**: `@supabase/ssr`, `next-intl`, Zod, Tailwind CSS 4 with shadcn/ui, Twilio (Verify codes and WhatsApp notices)
+- **Tests**: Vitest (unit and database function tests), Playwright (phone, tablet and laptop sizes)
+- **Package manager**: pnpm 10
+
+Source of truth: [docs/specs/0001-stack-architecture/index.md](docs/specs/0001-stack-architecture/index.md). Its `## Architecture rules` bind every build. Read it before any feature work.
+
+## Build approach
+
+Tracer Bullet (one thin real thread through every layer first, then thicken it one strand at a time).
+
+## Commands
+
+```bash
+pnpm install        # Install
+pnpm db:start       # Local Supabase in Docker, applies the migrations (db:stop, db:reset, db:status)
+pnpm dev            # Dev server at http://localhost:3000 (keep port 3000, the database calls it)
+pnpm build          # Build
+pnpm lint           # ESLint
+pnpm typecheck      # Types
+pnpm test           # Vitest: unit and database tests (needs the local database)
+pnpm e2e            # Playwright at three screen sizes
+pnpm db:types       # Regenerate src/lib/database.types.ts, run after every migration
+pnpm db:advisors    # Database security check, must report nothing
+```
+
+## Specs
+
+Stored in `docs/specs/`. Format: `docs/specs/NNNN-title/index.md` (with `rationale.md` and `verify.md` beside it). Settings made by hand per environment: [docs/setup/environments.md](docs/setup/environments.md).
+
+## Rules
+
+Architecture style: Functional.
+
+- Functions are pure by default. Side effects (database, network, cookies) stay at the edges: Server Actions, query functions, route handlers and `src/lib/`.
+- Data is immutable. Use `const` and `readonly`, never mutate in place. Module level variables are constants only.
+- Plain functions and composition, no classes where a function works.
+- Expected failures are returned as typed results (saved, or a named error from `src/lib/errors.ts`), not thrown. Exceptions are for the unexpected.
+- Prefer explicit `undefined` with union types over `null` in app code. No `any`, and types are exhaustive.
+- Folder by feature: `src/features/<feature>/` holds `actions.ts`, `queries.ts`, `schemas.ts` and `components/`. Shared helpers go in `src/lib/`.
+- Writes go Server Action, then Zod check, then one `api` wrapper function. Reads go through query functions that take a caller from `getCaller()` as the first argument. The browser never reads a table.
+- No visible text inside a component: every string comes from `messages/en.json` through next-intl. Money is whole sen, shown only by `formatMoney()`.
+- Named exports only. Default exports only where Next.js or a tool requires one (page, layout, route and config files).
+- Every exported function in `src/lib/` and in a feature's `actions.ts` and `queries.ts` carries a short doc comment.
+- Accessibility baseline is WCAG AA: every screen works by touch, mouse, keyboard and screen reader at phone, tablet and laptop sizes.
+- Commit messages follow Conventional Commits (`feat:`, `fix:`, `chore:` and so on).
+- Testing gate: each feature ships with Vitest unit tests, database function tests that go through the `api` wrappers, and Playwright tests at all three sizes. Tests are written after the build with `/test`.
+
+## Tooling
+
+Chosen here, installed by `/develop tooling`:
+
+- Lint and format: keep ESLint with `eslint-config-next` (installed), add Prettier with the Tailwind class sorting plugin.
+- Before each commit (git hook): lint and format the staged files, then typecheck.
+- CI: already configured in `.github/workflows/checks.yml` (lint, database checks, types, tests, build, browser tests). Add a format check there once Prettier is in.
+
+## Git
+
+- integration: on
+- branch prefix: feat/
+- commit: per-milestone
+
+## Agent skills
+
+- [supabase](.claude/skills/supabase/): `supabase/agent-skills`, any Supabase work (Auth, Realtime, Storage, Cron, clients, CLI)
+- [supabase-postgres-best-practices](.claude/skills/supabase-postgres-best-practices/): `supabase/agent-skills`, load before writing any migration, function, index or RLS rule
+- [shadcn](.claude/skills/shadcn/): `shadcn-ui/ui`, adding, styling and composing shadcn/ui components
+- [vercel-react-best-practices](.claude/skills/vercel-react-best-practices/): `vercel-labs/agent-skills`, React and Next.js performance rules
+- [vercel-composition-patterns](.claude/skills/vercel-composition-patterns/): `vercel-labs/agent-skills`, component API and composition patterns
+- [twilio-verify-send-otp](.claude/skills/twilio-verify-send-otp/): `twilio/ai`, one time codes with Twilio Verify
+- [twilio-whatsapp-send-message](.claude/skills/twilio-whatsapp-send-message/): `twilio/ai`, WhatsApp notices, templates and the 24 hour window
+- [twilio-whatsapp-manage-senders](.claude/skills/twilio-whatsapp-manage-senders/): `twilio/ai`, registering and managing WhatsApp senders
+- [vitest](.claude/skills/vitest/): `antfu/skills`, writing and configuring Vitest tests
+- [pnpm](.claude/skills/pnpm/): `antfu/skills`, pnpm commands and config
+- [playwright-cli](.claude/skills/playwright-cli/): `microsoft/playwright-cli`, driving a browser and writing Playwright tests
+
+Declined: further skill and MCP discovery (asked 2026-12-21, the stack is covered)
+MCP servers: Supabase (recommended), Playwright (recommended), shadcn/ui (recommended). Connect commands are in spec 0001 under Follow-up.
+
+## Context files
+
+<!-- Nested AGENTS.md files are listed here as they are created -->
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
@@ -15,3 +106,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+_Drafted by /audit from the repo, worth a quick human pass. Edit freely: once a line stops matching this draft, later runs treat it as curated and will flag rather than overwrite it._

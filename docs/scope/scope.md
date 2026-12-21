@@ -14,7 +14,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | # | Feature | Phase | Status |
 |---|---------|-------|--------|
 | 1 | Stack & architecture | Foundation | done |
-| 2 | Coding standards & tooling | Foundation | in-progress |
+| 2 | Coding standards & tooling | Foundation | done |
 | 3 | Data model | Foundation | planned |
 | 4 | Design system & UI foundation | Foundation | planned |
 | 5 | Phone sign in & roles | Slice 1 | planned |
@@ -56,9 +56,9 @@ spec [0001](../specs/0001-stack-architecture/index.md) · code in `src/`, `supab
 Capture conventions, then install lint, format and commit checks from the real scaffolded project.
 **Done when:** root `AGENTS.md` reflects the real stack, and lint, format and commit checks run clean.
 code in `prettier.config.mjs`, `.prettierignore`, `.husky/`, `package.json`, `.github/workflows/checks.yml`
-- [ ] Capture conventions + tooling choices: `/audit`
+- [x] Capture conventions + tooling choices: `/audit`
 - [x] Install the tooling: `/develop tooling`
-- [ ] Check it runs clean: `/test`
+- [x] Check it runs clean: `/test`
 
 ### 3. Data model · needs a decision
 The core records both sides share: club, people and roles, fields, games, spots, bookings, payments, credits, squad, competitions, fixtures, match events and fees. Every record belongs to a club so more organizers can be added later.

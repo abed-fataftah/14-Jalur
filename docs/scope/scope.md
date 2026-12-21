@@ -15,7 +15,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 |---|---------|-------|--------|
 | 1 | Stack & architecture | Foundation | done |
 | 2 | Coding standards & tooling | Foundation | done |
-| 3 | Data model | Foundation | in-progress |
+| 3 | Data model | Foundation | done |
 | 4 | Design system & UI foundation | Foundation | planned |
 | 5 | Phone sign in & roles | Slice 1 | planned |
 | 6 | Game creation | Slice 1 | planned |
@@ -72,8 +72,8 @@ spec [0002](../specs/0002-data-model/index.md) · code in `supabase/migrations/`
   - [x] Money rows are final: the no change guards and the limit triggers (AC-4, AC-10)
   - [x] Corrections and reports: reversals, refunds, grants and money by pot (AC-8, AC-9, AC-11)
   - [x] Close the surface: error names, access checks, local seed and the later tables check (AC-16, AC-17, AC-18)
-- [ ] Verify it: `/check verify data model`
-- [ ] Test it: `/test data model`
+- [x] Verify it: `/check verify data model`
+- [x] Test it: `/test data model`
 
 ### 4. Design system & UI foundation · needs a decision
 The look and feel: colors, type, spacing, base components, plus the two signature pieces, the pitch and the player card, so every screen feels like one club.

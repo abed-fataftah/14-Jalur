@@ -15,7 +15,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 |---|---------|-------|--------|
 | 1 | Stack & architecture | Foundation | done |
 | 2 | Coding standards & tooling | Foundation | done |
-| 3 | Data model | Foundation | planned |
+| 3 | Data model | Foundation | in-progress |
 | 4 | Design system & UI foundation | Foundation | planned |
 | 5 | Phone sign in & roles | Slice 1 | planned |
 | 6 | Game creation | Slice 1 | planned |
@@ -60,10 +60,19 @@ code in `prettier.config.mjs`, `.prettierignore`, `.husky/`, `package.json`, `.g
 - [x] Install the tooling: `/develop tooling`
 - [x] Check it runs clean: `/test`
 
-### 3. Data model · needs a decision
+### 3. Data model
 The core records both sides share: club, people and roles, fields, games, spots, bookings, payments, credits, squad, competitions, fixtures, match events and fees. Every record belongs to a club so more organizers can be added later.
 **Done when:** one person record serves both social games and the team, a spot can never hold two players, every person has one running balance (what they owe and any credit) across games and team fees, and later slices (waitlist, credits, stats, halves played, fee splits, tables) fit without a breaking change. Also: every payment stores the amount really received and can cover several bookings or several people, nothing that touches money is ever erased (a change is recorded and reversed, never deleted), a person can exist with no phone of their own, two person records can be merged, a match event can belong to someone outside the squad, and social money and team money can be reported apart.
-- [ ] Design it (spec): `/architect data model`
+spec [0002](../specs/0002-data-model/index.md)
+- [x] Design it (spec): `/architect data model`
+- [ ] Build it: `/develop data model`
+  - [ ] People and the pitch: club, people, members, fields, games, spots, bookings, and the app reads the club row (AC-1, AC-2, AC-3, AC-13, AC-14)
+  - [ ] Money thread: charges, payments, allocations and a balance read through `api` (AC-5, AC-6, AC-7, AC-12, AC-15)
+  - [ ] Money rows are final: the no change guards and the limit triggers (AC-4, AC-10)
+  - [ ] Corrections and reports: reversals, refunds, grants and money by pot (AC-8, AC-9, AC-11)
+  - [ ] Close the surface: error names, access checks, local seed and the later tables check (AC-16, AC-17, AC-18)
+- [ ] Verify it: `/check verify data model`
+- [ ] Test it: `/test data model`
 
 ### 4. Design system & UI foundation · needs a decision
 The look and feel: colors, type, spacing, base components, plus the two signature pieces, the pitch and the player card, so every screen feels like one club.

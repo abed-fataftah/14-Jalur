@@ -70,7 +70,7 @@ spec [0002](../specs/0002-data-model/index.md)
   - [x] People and the pitch: club, people, members, fields, games, spots, bookings, and the app reads the club row (AC-1, AC-2, AC-3, AC-13, AC-14)
   - [x] Money thread: charges, payments, allocations and a balance read through `api` (AC-5, AC-6, AC-7, AC-12, AC-15)
   - [x] Money rows are final: the no change guards and the limit triggers (AC-4, AC-10)
-  - [ ] Corrections and reports: reversals, refunds, grants and money by pot (AC-8, AC-9, AC-11)
+  - [x] Corrections and reports: reversals, refunds, grants and money by pot (AC-8, AC-9, AC-11)
   - [ ] Close the surface: error names, access checks, local seed and the later tables check (AC-16, AC-17, AC-18)
 - [ ] Verify it: `/check verify data model`
 - [ ] Test it: `/test data model`

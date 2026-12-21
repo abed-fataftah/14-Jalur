@@ -30,8 +30,19 @@ export type Database = {
 "system_finish_job":
 { Args: { "error"?: string,"job_id": string,"ok": boolean }; Returns: string
                            },
+"system_money_by_pot":
+{ Args: { "club_id": string,"from_time": string,"to_time": string }; Returns: {
+              "charged_sen": number,"open_sen": number,"pot": string,"settled_grant_sen": number,"settled_money_sen": number
+            }[]
+                           },
 "system_record_payment":
 { Args: { "amount_sen": number,"charge_ids"?: (string)[],"club_id": string,"direction": string,"method": string,"note"?: string,"payer_person_id": string,"received_at"?: string,"received_by_person_id"?: string,"request_id": string }; Returns: Json
+                           },
+"system_reverse_charge":
+{ Args: { "charge_id": string,"reason": string,"request_id": string }; Returns: Json
+                           },
+"system_reverse_payment":
+{ Args: { "payment_id": string,"reason": string,"request_id": string }; Returns: Json
                            }
           }
           Enums: {

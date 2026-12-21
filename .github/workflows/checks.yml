@@ -16,6 +16,7 @@ jobs:
     env:
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
       JOBS_SECRET: local-dev-jobs-secret
+      DEFAULT_CLUB_ID: 00000000-0000-4000-8000-000000000014
     steps:
       - uses: actions/checkout@v4
 

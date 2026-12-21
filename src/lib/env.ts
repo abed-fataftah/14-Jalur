@@ -14,8 +14,8 @@ const publicSchema = z.object({
 const serverSchema = z.object({
   SUPABASE_SECRET_KEY: z.string().min(1),
   JOBS_SECRET: z.string().min(16),
-  // Optional until feature 3 creates the club.
-  DEFAULT_CLUB_ID: z.uuid().optional(),
+  // The club used when no record or membership names one.
+  DEFAULT_CLUB_ID: z.uuid(),
   // Optional until feature 9 sends notices.
   TWILIO_ACCOUNT_SID: z.string().min(1).optional(),
   TWILIO_AUTH_TOKEN: z.string().min(1).optional(),

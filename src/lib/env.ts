@@ -1,0 +1,59 @@
+import { z } from "zod";
+
+/**
+ * The one place that reads app settings. A missing or broken setting stops
+ * the app at start with a clear message (see src/instrumentation.ts).
+ */
+
+const publicSchema = z.object({
+  NEXT_PUBLIC_SUPABASE_URL: z.url(),
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
+  NEXT_PUBLIC_SITE_URL: z.url(),
+});
+
+const serverSchema = z.object({
+  SUPABASE_SECRET_KEY: z.string().min(1),
+  JOBS_SECRET: z.string().min(16),
+  // Optional until feature 3 creates the club.
+  DEFAULT_CLUB_ID: z.uuid().optional(),
+  // Optional until feature 9 sends notices.
+  TWILIO_ACCOUNT_SID: z.string().min(1).optional(),
+  TWILIO_AUTH_TOKEN: z.string().min(1).optional(),
+  TWILIO_WHATSAPP_FROM: z.string().min(1).optional(),
+});
+
+function parse<T extends z.ZodType>(schema: T, values: Record<string, string | undefined>): z.infer<T> {
+  // An empty value in .env counts as "not set".
+  const cleaned = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value === "" ? undefined : value]));
+  const result = schema.safeParse(cleaned);
+  if (!result.success) {
+    const lines = result.error.issues.map((issue) => `  ${issue.path.join(".")}: ${issue.message}`);
+    throw new Error(`App settings are missing or wrong. Check .env.local against .env.example.\n${lines.join("\n")}`);
+  }
+  return result.data;
+}
+
+/** Settings the browser may see. Each name is written out in full so Next.js can inline it. */
+export const publicEnv = parse(publicSchema, {
+  NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+  NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+});
+
+let cachedServerEnv: z.infer<typeof serverSchema> | undefined;
+
+/** Server only settings. Never call this from code that runs in the browser. */
+export function serverEnv(): z.infer<typeof serverSchema> {
+  if (typeof window !== "undefined") {
+    throw new Error("serverEnv() was called in the browser.");
+  }
+  cachedServerEnv ??= parse(serverSchema, {
+    SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
+    JOBS_SECRET: process.env.JOBS_SECRET,
+    DEFAULT_CLUB_ID: process.env.DEFAULT_CLUB_ID,
+    TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID,
+    TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN,
+    TWILIO_WHATSAPP_FROM: process.env.TWILIO_WHATSAPP_FROM,
+  });
+  return cachedServerEnv;
+}

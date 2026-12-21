@@ -1,0 +1,276 @@
+# Scope: 14 Jalur
+
+A phone first web app for the 14 Jalur club in Petaling, Malaysia. Players book and pay for weekly social games on a visual pitch without texting the owner, and the owner runs his own team (friendlies, league, cup) with lineups, stats, tables and fees in the same place.
+
+**Build approach:** Tracer Bullet (one thin real thread through every layer first, then thicken it one strand at a time).
+**Workflow:** Beta (after `/develop`, run `/check verify`, then `/test`). The project default level of rigor. `/architect` is the recommended first stop for a feature with a real decision, but skippable when you already know the build. Any feature can carry its own tag (e.g. `· GA`) to do more or less.
+
+_These are recommendations to keep your build orderly, not requirements. Skip anything that does not fit: if you already know how to build a feature, use `/develop` and skip `/architect`. You decide when a feature is `done`._
+
+**Settled product choices:** one club now, with data shaped so more organizers can join later. Players have a phone number account. Payment is bank transfer or QR with a receipt upload that the owner approves (cash can be marked by hand), and it can happen before or after a game, with a paid and unpaid board per game day. Only the owner can move a player from social to the team (helpers only if the owner allows it). Team match costs are split by halves played. Players hear news through automatic chat app messages plus notices inside the app. English at launch, in a web app that opens from a link with nothing to install. Every screen must work well on phones, tablets and laptops (responsive layout), and this is checked on every feature.
+
+## At a glance
+
+| # | Feature | Phase | Status |
+|---|---------|-------|--------|
+| 1 | Stack & architecture | Foundation | done |
+| 2 | Coding standards & tooling | Foundation | planned |
+| 3 | Data model | Foundation | planned |
+| 4 | Design system & UI foundation | Foundation | planned |
+| 5 | Phone sign in & roles | Slice 1 | planned |
+| 6 | Game creation | Slice 1 | planned |
+| 7 | Pitch booking | Slice 1 | planned |
+| 26 | Activity record & undo | Slice 2 | planned |
+| 8 | Payment proof & approval | Slice 2 | planned |
+| 9 | Notifications | Slice 3 | planned |
+| 10 | Waitlist & auto fill | Slice 4 | planned |
+| 11 | Cancel rules, no shows & credits | Slice 4 | planned |
+| 12 | Guests & plus ones | Slice 4 | planned |
+| 13 | Admin home & player management | Slice 5 | planned |
+| 14 | Weekly game templates & share image | Slice 5 | planned |
+| 15 | Fair team split | Slice 5 | planned |
+| 27 | Game day mode | Slice 5 | planned |
+| 28 | Query this | Slice 5 | planned |
+| 16 | Player card & profile | Slice 6 | planned |
+| 29 | Managed players | Slice 6 | planned |
+| 17 | Squad & fixtures | Slice 7 | planned |
+| 18 | Availability & lineup | Slice 7 | planned |
+| 19 | Match stats | Slice 8 | planned |
+| 20 | Season totals & leaderboards | Slice 8 | planned |
+| 21 | League table & cup bracket | Slice 9 | planned |
+| 22 | Team fees & kitty | Slice 10 | planned |
+| 23 | Public club page | Slice 11 | planned |
+| 24 | Privacy, terms & consent | Slice 11 | planned |
+| 25 | Launch readiness | Slice 11 | planned |
+
+## Foundations
+
+### 1. Stack & architecture
+Decide the stack and scaffold a runnable project so every later slice builds on real structure. Must suit a phone first web app with live seat updates, file upload, outgoing chat messages and scheduled jobs.
+**Done when:** the stack is recorded in a spec, text is kept ready for a second language, and the empty scaffold boots locally and passes build.
+spec [0001](../specs/0001-stack-architecture/index.md) · code in `src/`, `supabase/`
+- [x] Decide the stack (spec): `/architect stack & architecture`
+- [x] Scaffold from the decision: `/develop stack & architecture`
+
+### 2. Coding standards & tooling
+Capture conventions, then install lint, format and commit checks from the real scaffolded project.
+**Done when:** root `AGENTS.md` reflects the real stack, and lint, format and commit checks run clean.
+- [ ] Capture conventions + tooling choices: `/audit`
+- [ ] Install the tooling: `/develop tooling`
+- [ ] Check it runs clean: `/test`
+
+### 3. Data model · needs a decision
+The core records both sides share: club, people and roles, fields, games, spots, bookings, payments, credits, squad, competitions, fixtures, match events and fees. Every record belongs to a club so more organizers can be added later.
+**Done when:** one person record serves both social games and the team, a spot can never hold two players, every person has one running balance (what they owe and any credit) across games and team fees, and later slices (waitlist, credits, stats, halves played, fee splits, tables) fit without a breaking change. Also: every payment stores the amount really received and can cover several bookings or several people, nothing that touches money is ever erased (a change is recorded and reversed, never deleted), a person can exist with no phone of their own, two person records can be merged, a match event can belong to someone outside the squad, and social money and team money can be reported apart.
+- [ ] Design it (spec): `/architect data model`
+
+### 4. Design system & UI foundation · needs a decision
+The look and feel: colors, type, spacing, base components, plus the two signature pieces, the pitch and the player card, so every screen feels like one club.
+**Done when:** `design.md` covers type, color, spacing and components, the pitch and card styles are defined, the layout rules for phone, tablet and laptop widths are set (responsive), and base components work by touch, mouse, keyboard and screen reader at all three sizes.
+- [ ] Design it (spec): `/architect design system & UI foundation`
+
+## Slice 1: Core booking loop
+
+The walking skeleton. The owner creates one game, a player signs in and drags their name onto the pitch, and the owner sees the list. Real sign in, real data, real screens, nothing else yet.
+
+### 5. Phone sign in & roles · needs a decision · GA
+Players sign up once with name and phone number, proven by a code. Roles separate the owner, helper admins, squad players and social players. Holds personal data, so it gets the full review chain.
+**Done when:** a new player can sign up and return later still signed in, sign in can accept numbers from outside Malaysia if the owner wants those players, the owner role can reach admin screens and a player cannot, only the owner can change a person's role (a social player can never make themselves a squad player, and a helper gets only the day to day powers the owner allows), nobody can approve their own payment, a phone number maps to exactly one person, a signed in player can change their number by proving the new one (an admin can move the account when the old phone is lost, after checking who they are), someone who signs up with a number the owner already entered takes over that record, an admin can merge two player records so balances and history join, and each player has a display name no other club member uses (admin screens also show the last 4 digits of the phone number).
+- [ ] Design it (spec): `/architect phone sign in & roles`
+
+### 6. Game creation
+The owner adds a game: field, date, time, format (for example 7 a side), price and player limit. Replaces writing the details by hand in every post.
+**Done when:** the owner can create, edit and cancel a game, each game has its own link that opens the game page, and a game can carry an optional field cost (one box, no tracker). What happens to people already booked when a game is edited is covered in feature 11.
+- [ ] Build it: `/develop game creation`
+
+### 7. Pitch booking · needs a decision
+The heart of the app. A player opens the game link, sees the field with open positions, and drags their name onto a spot. Everyone sees the pitch fill up live, so nobody needs to ask "is there space?".
+**Done when:** a signed in player can drag (or tap) their name to a free position, move or leave it, two players can never take the same spot, other viewers see the change without a refresh, the pitch is easy to use by finger on a phone and by mouse on a laptop, and the owner sees the full list. Also: anyone can see the pitch, price, time, place and open spots without signing in (sign in is asked only on Book, and the player lands back on the same game), "You're in" shows only after the booking has really saved (a failed save says so and offers a retry), the owner can set each game to "positions matter" or "any spot" and can open keeper spots to anyone a set time before kickoff, the screen makes clear that teams are picked on the day, and an admin can add any player or a walk up (name only, phone optional) to any spot and can move or remove any booking, even after kickoff.
+- [ ] Design it (spec): `/architect pitch booking`
+
+## Slice 2: Payments
+
+### 26. Activity record & undo · needs a decision
+Every change to money, a booking or a role is saved with who did it and when, so a mistake by the owner or a helper can be traced and reversed. It comes before payments because every admin screen from here on writes to it, and it also picks up the admin booking actions from Slice 1.
+**Done when:** each change to money, a booking or a role shows in a record with who did it and when, an admin can reverse a change and the reversal is recorded too, nothing that touches money is ever deleted silently, and the owner can read the record per player and per game.
+- [ ] Design it (spec): `/architect activity record & undo`
+
+### 8. Payment proof & approval · needs a decision
+Players pay by transfer or QR and upload the receipt, before the game or after it. The owner approves with one tap when the amount matches, or marks cash by hand. Each game day has its own paid and unpaid board, and money still owed after a game stays on the player's balance until it is settled. Ends the chasing and the scrolling through chats for screenshots.
+**Done when:** each booking shows a clear state (unpaid, proof sent, rejected, paid), a player can pay before or after the game, the owner can choose per game whether a spot needs payment up front (an unpaid spot then frees after a time limit) or can be paid later, each game day shows who paid and who did not, unpaid amounts from past games show as a balance on the player and in one owed list for the owner, and receipts are visible only to the owner, that player, and helpers the owner allows to handle payments. Amounts: every approval records the amount really received beside the expected amount, anything short stays owed, and anything over becomes credit. One receipt can go to "my balance" or cover several named bookings or people (oldest debt is paid first, and covered players see who paid). A rejected receipt carries a reason from a short fixed list, the player is told and can upload again. Sending a receipt stops the pay first timer, and only a rejection starts it again. Credit is used automatically, oldest charge first, and shows as "paid (credit)". The owner can set a debt limit above which a player cannot book. Every cash entry records who received it, and the owner sees cash held by each helper until it is handed over. The approval screen shows the player's last few receipts and warns when a picture was already used, and one queue lets the owner work through receipts from all games on a phone. An upload shows as sent only after it has saved.
+- [ ] Design it (spec): `/architect payment proof & approval`
+
+## Slice 3: Notifications
+
+### 9. Notifications · needs a decision
+The app tells players what the owner used to type by hand: booking received, payment approved, game reminder, game changed or cancelled, payment still missing. Sent to the chat app players already use, and shown inside the app.
+**Done when:** each of those events sends one message to the right player without the owner doing anything, the same notice shows in the app, a failed send is visible to the owner, and a player can turn off reminders. As later features land, the list grows to cover: receipt rejected, waitlist offer, moved to the waitlist or removed by an admin, team fee or fine charged, lineup published, "please answer your availability", and "next week's game is open" (players can opt in or out of that last one, and it is how a newcomer comes back). News about a guest's game goes to the host.
+- [ ] Design it (spec): `/architect notifications`
+
+## Slice 4: Game rules
+
+### 10. Waitlist & auto fill · needs a decision
+When a game is full, players join a queue. When a spot opens, the next person gets an offer with a time limit. Stops games running short after late dropouts.
+**Done when:** a player can join and leave the queue, a freed spot is offered in queue order, an ignored offer passes to the next person, and the owner can see and reorder the queue. Also: the offer timer pauses during quiet hours the owner sets, inside the last hours before kickoff (the owner sets how many) a freed spot goes to the whole waitlist at once and the first to tap gets it, an offer accepted after the cancel cutoff says plainly that the late rules apply, raising the player limit sends offers automatically, and there is one clear rule for a waiting player who has guests.
+- [ ] Design it (spec): `/architect waitlist & auto fill`
+
+### 11. Cancel rules, no shows & credits · needs a decision
+A cancel cutoff per game, a record of no shows and late payers, and credit carried to a later game when the owner allows it (also when rain or the field cancels the game).
+**Done when:** a player can cancel before the cutoff and the spot reopens, the owner can mark no shows after a game, an owner cancelled game credits every paid player, and a credit can pay for a later booking. Also: the cutoff shows as an exact time on the booking and in the confirmation, after the cutoff a player can still tap "I can't come" so the spot goes to the waitlist (what they owe follows the owner's late rule), an admin can record a refund by transfer or cash that clears the credit, the owner can close a game stopped partway with a part charge and credit the rest, on a cancelled game a waiting receipt becomes credit once approved and unpaid pay later bookings are wiped, players can see their own no show marks, and a player can hand their spot to a friend if the owner allows it. Editing a game that has bookings follows set rules: fewer spots moves the last people to book to the top of the waitlist, a new time or place lets anyone drop out free, and a price change becomes extra owed or credit as the owner chooses.
+- [ ] Design it (spec): `/architect cancel rules, no shows & credits`
+
+### 12. Guests & plus ones
+A player can bring a friend who has no account yet, the common "me plus two" message. The player who adds them is responsible for their payment.
+**Done when:** a player can add and remove named guests up to a limit the owner sets, each guest takes a real spot on the pitch, guest payment shows under the host player, a host who cancels is asked whether to remove their guests too, and a guest's attendance is marked apart from the host's while the money stays with the host. Later, when a guest signs up, the host can link that guest's past games to the new account.
+- [ ] Build it: `/develop guests & plus ones`
+
+## Slice 5: Running the week
+
+### 13. Admin home & player management · needs a decision
+The owner's control room: this week's games, how full each one is, who still owes money, money collected against field cost, and the player list (add, edit, block, make someone a helper admin).
+**Done when:** the owner sees every open game with fill and unpaid counts on one screen, can add or edit a player by hand, can block a player from booking, can give or remove helper admin rights, and the panel is comfortable on a phone at the field and on a laptop at home. Also: an owner only "adjust balance" (amount plus a short reason the player can see) covers forgiving debt and giving credit by hand, blocking asks whether to remove the player from upcoming games, a blocked player can still sign in, see what they owe and pay, new sign ups are marked "new" on the player list, and a "close this game" step lists what is still open (receipts waiting, players not ticked, unpaid guests, cash still with helpers) and ends with one summary line: collected, credit used, still owed, against field cost.
+- [ ] Design it (spec): `/architect admin home & player management`
+
+### 14. Weekly game templates & share image · needs a decision
+The owner sets a repeating game once and opens each week with one tap. The app makes a share image and link for social media, so the weekly post takes seconds. Price options (for example keeper plays free) live here too.
+**Done when:** a template opens a new game with the saved details, the link shows a clean preview when pasted in chat or social apps, and a share image with date, field and price can be saved (it never shows a spot count that can go out of date, the link shows live spots). A template also carries the optional field cost, and a keeper discount belongs to the keeper spot, with the owner able to remove it at the field.
+- [ ] Design it (spec): `/architect weekly game templates & share image`
+
+### 15. Fair team split · needs a decision
+The app suggests balanced sides from positions and a skill level the owner sets, so sorting bibs is not done by gut at the field.
+**Done when:** the owner can set a level per player, get a suggested split for a full game, swap players by hand, and publish the teams to the players. Levels are seen only by admins and never show on published teams, guests get a default level, and the owner can split again from the players ticked as here on game day.
+- [ ] Design it (spec): `/architect fair team split`
+
+### 27. Game day mode · needs a decision
+The owner's screen at the field: who has turned up, who has not, who walked up, and who paid cash, all on a phone with weak signal. Replaces marking no shows from memory after the game.
+**Done when:** the owner or a helper can tap "here" on each booked player and guest, add a walk up or a host's friend in one step, mark cash on the same row, anyone not ticked by a set time becomes a no show for the owner to confirm, and taps made with no signal save once signal returns while the screen shows anything still waiting to save.
+- [ ] Design it (spec): `/architect game day mode`
+
+### 28. Query this
+One button for a player to question a charge, a no show mark ("I was there") or, once match stats exist, a halves count. It lands in the owner's queue so arguments leave the chat.
+**Done when:** a player can raise a query on any charge or no show mark of their own (and on a halves count within a few days of the match being saved), the owner sees all open queries in one list, can fix or decline each with a short answer, and the player is told the result.
+- [ ] Build it: `/develop query this`
+
+## Slice 6: Player cards
+
+### 16. Player card & profile · needs a decision
+Every player gets a card: photo, favorite position, games played, reliability, and (for squad players) goals and assists. The card is what you see on the pitch and what players like to share.
+**Done when:** each player has a card with photo and position that updates from real activity, a player can edit their own profile, the card shows wherever the player appears on a pitch, phone numbers are never shown to other players (admins only), and the owner decides who can see reliability.
+- [ ] Design it (spec): `/architect player card & profile`
+
+### 29. Managed players · needs a decision · GA
+An account holder keeps "my players": saved profiles with no phone of their own, for a brother on a shared phone, a child, or an uncle with no smartphone. May hold details of players under 18, so it gets the full review chain. Needs the owner's answer on players under 18 first.
+**Done when:** an account holder can add, edit and remove their own managed players, can book and pay for them, each managed player has their own name, card and history, what they owe lands on the holder's balance, and a managed player who later gets their own phone can take over their profile.
+- [ ] Design it (spec): `/architect managed players`
+
+## Slice 7: Team core loop
+
+### 17. Squad & fixtures
+The owner keeps the team squad (shirt number, position) and adds fixtures marked as friendly, league or cup, with opponent, field, date and result.
+**Done when:** the owner (and a helper only if the owner allows it) can move a social player into the squad and back out, keeping the same account, card and history, can create and edit fixtures of all three kinds, record a final score, and squad players see the fixture list. Also: a fixture can be marked postponed, abandoned or walkover, a cup result can record "won on penalties" with the score, a player who leaves the squad comes off future lineups and availability lists while what they owe stays on their balance (and they are told), and someone outside the squad can be added to one match as a trialist or guest without joining the squad.
+- [ ] Build it: `/develop squad & fixtures`
+
+### 18. Availability & lineup
+Squad players answer in, out or maybe for each fixture. The owner builds the lineup and bench on the same drag pitch used for social games.
+**Done when:** each squad player can set their answer per fixture, the owner sees the counts, can drag players into a formation (with a small warning for anyone who did not answer "in"), can set a player's answer for them, and can publish the lineup to the squad. A player who said "in" and did not turn up can get a team no show mark.
+- [ ] Build it: `/develop availability & lineup`
+
+## Slice 8: Stats
+
+### 19. Match stats · needs a decision
+Record what happened in each fixture: goals, assists, cards, clean sheets, man of the match, and how many halves each player played (the number the fee split is built on).
+**Done when:** the owner or a helper can enter and correct events for a fixture on a phone in a few taps, halves played are recorded for every player who took part, goals always match the recorded score, and each event links to a squad player or to a trialist or guest added for that match. Also: one written rule says what counts as a half and the squad can read it, the owner sets the number of periods per fixture (so extra time, quarters or a single period work), "own goal (opponent)" can be picked as the scorer of one of our goals, and each player sees their halves as soon as the match is saved.
+- [ ] Design it (spec): `/architect match stats`
+
+### 20. Season totals & leaderboards
+Match stats roll up per season and per competition: top scorers, most assists, appearances. Totals feed each player's card.
+**Done when:** totals update as soon as a match is saved or corrected, can be filtered by season and by friendly, league or cup, and show on player cards.
+- [ ] Build it: `/develop season totals & leaderboards`
+
+## Slice 9: Competitions
+
+### 21. League table & cup bracket · needs a decision
+For each league or cup the team plays in, the owner enters results (his own and others) and the app keeps the table and the cup rounds.
+**Done when:** a league table sorts by points, goal difference and goals scored from entered results, a cup shows rounds and who went through (including ties won on penalties), both can be viewed by the squad, and the owner can adjust a team's points by hand with a note so the table matches the official one.
+- [ ] Design it (spec): `/architect league table & cup bracket`
+
+## Slice 10: Team money
+
+### 22. Team fees & kitty · needs a decision
+Split each match cost across the players by how many halves each one played, so who played more pays more. Example: a 400 match with 20 halves played in total costs 20 per half, so two halves is 40 and one half is 20. Also tracks other fees and fines, team spending (field, referee, kit), and each player's running balance, using the same proof and approve flow as social games.
+**Done when:** the owner enters a match cost and the app splits it by halves played so the shares add up to the exact total, the owner can adjust a share by hand before publishing, a corrected halves count updates the split, each player sees what they owe per match and their balance, the owner can also charge a flat fee or fine to one or all players, payments (before or after the match) follow the proof and approve flow, and the owner sees money in, money out and what is left. Also: when a cost or a halves count changes after the split is published, the split is worked out again, each player's difference goes on their balance as extra owed or credit, and each player gets one message with the old and new amounts. When a cost exists but nobody played (postponed, abandoned, walkover), the owner picks how to split it: among those who turned up, among those who said "in", or charged to the kitty. An admin can record a cost "paid by a player for the team", which counts as kitty spending and as credit for that player. The owner's reports keep social money and team money apart and show any move between them.
+- [ ] Design it (spec): `/architect team fees & kitty`
+
+## Slice 11: Launch
+
+### 23. Public club page
+A simple public home for the club: who 14 Jalur is, upcoming open games, and how to join, so a social media visitor lands somewhere that makes sense and search engines can find it.
+**Done when:** the page loads fast on a phone, lists open games with links, has proper titles and link previews, needs no sign in to read, and shows visitors who are not signed in only what the owner chooses about players (first name and initial, or just a count).
+- [ ] Build it: `/develop public club page`
+
+### 24. Privacy, terms & consent · needs a decision
+The app stores names, phone numbers, photos and payment receipts, so it needs clear terms, a privacy notice that fits Malaysian personal data law, and consent at sign up.
+**Done when:** terms and privacy pages are live, sign up records consent, a player can ask to delete their account (any debt or credit is settled or written off by the owner first, and match stats stay under "former player"), and receipt pictures are removed after a set time while the payment record (amount, date, who approved it) is kept.
+- [ ] Design it (spec): `/architect privacy, terms & consent`
+
+### 25. Launch readiness · needs a decision
+What makes the app safe to depend on every week: error reports, data backups, and simple usage numbers (bookings per game, time to full, unpaid rate).
+**Done when:** errors reach the builder without a player reporting them, data can be restored from a backup, and the owner can see the basic usage numbers.
+- [ ] Design it (spec): `/architect launch readiness`
+
+## Owner questions
+Only the club owner can answer these. Each one is settled when its feature reaches `/architect`. Where it fits, the answer becomes a setting the owner can change, not a fixed rule.
+- Can someone who owes money still book, and up to how much? (8)
+- If someone overpays, does the extra become credit or is it refunded? (8)
+- Exactly what may helpers do: approve receipts, hold cash, edit stats, move players into the squad? (5, 8, 13)
+- Should foreign phone numbers be able to sign up? (5)
+- Are players under 18 allowed, and can a parent book for them? (29, 24)
+- For waitlist offers, how long is each offer and what are the quiet hours? (10)
+- Can guests join the waitlist, and what is the guest limit? If "me plus two" is waiting and one spot opens, is it offered to the host alone or held until enough spots open? (10, 12)
+- If someone drops out after the cutoff, do they pay in full, in part, or nothing when the spot is filled? (11)
+- Does a no show in a pay later game owe the full price? (11)
+- For a rain off, credit or refund? Does credit expire? (11)
+- If a game is stopped partway through, how much is charged? (11)
+- Can players hand their spot to a friend? (11)
+- Do keepers play free, in social games and in team matches? Who counts as a keeper? (14, 22)
+- Who can see reliability scores, and who can see player names on public links? (16, 23)
+- Halves: do a few minutes count as a half? Does extra time count? Do injured players, unused subs and trialists pay? (19, 22)
+- If a team match is abandoned or the opponent does not show, who pays the costs already spent? (22)
+- Is the social money and the team kitty one pot or two? Can social credit pay team fees? (22)
+- Do regulars or squad players get priority or early access to social games? (Deferred: priority spots)
+
+## Deferred
+Out of scope for the current build pass, kept so the plan stays honest.
+- **Priority spots for regulars**: early access or standing spots for regulars or squad players, nobody pays ahead. Only if the owner wants it · needs a decision
+- **Automatic online payment**: pay inside the app and confirm without the owner · needs a decision · GA
+- **Malay language**: second language on top of the ready text setup
+- **Many organizers**: sign up, separate club spaces and billing for other clubs · needs a decision · GA
+- **Store apps**: installed apps for iPhone and Android · needs a decision
+- **Prepaid packs & memberships**: buy several games up front at a better price · needs a decision
+- **Player ratings**: players rate each other after a game to feed the fair split · needs a decision
+- **Photos & highlights**: match photos and clips on fixtures and cards · needs a decision
+- **Opponent finder**: find other teams for friendlies · needs a decision
+- **Field booking tracker**: the owner's own record of field rentals, deposits and vendor contacts · needs a decision
+
+## Legend
+
+**The decision box.** Every feature carries exactly one, the box whose label ends with `(spec)`. Its wording varies (`Design it (spec)` normally, `Decide the stack (spec)` on Stack & architecture), so skills locate it by that `(spec)` suffix, never by an exact label. Every other box is an execution box and `/architect` never ticks one.
+
+**Feature lifecycle**: the scope updates as a feature moves; each row is what it shows and who sets it:
+
+| State | Set by | The feature shows |
+|---|---|---|
+| `planned` · needs a decision | `/scope` | one box: `Design it (spec): /architect <feature>` |
+| `in-progress` (designed) | **`/architect` at spec capture** | `Design it` ticked; spec linked; `Build it: /develop <feature>` + **2 to 5 milestones**; the tier's closing boxes (`Verify it` Alpha+, `Test it` Beta+, `Review it` + `Document it` GA); any surfaced later work enrolled |
+| `in-progress` (building) | `/develop` | milestone boxes tick one by one; code pointer filled |
+| `in-progress` (verified) | `/check verify` | `Build it` + milestones ticked; `Verify it` ticked |
+| `done` | **you, when you decide it is** (any skill sets it when you say so); `/sync` reconciles | boxes you ran ticked, skipped ones marked skipped; the tier's last stage (`Prototype` → after `/develop`; `Alpha` → after `/check verify`; `Beta`/`GA` → after `/test`) is the suggested point to call it done; `/sync` captures conventions |
+
+- **Next step** = the first unticked box (always a command or a tracked milestone).
+- **needs a decision** = run `/architect` first; otherwise straight to `/develop` (or `/audit` for standards & tooling). The tag drops once the spec is captured.
+- **Atomic build tasks live in the spec's `## Build plan`, not here**: the scope carries only the milestone rollup.
+- **Status** `planned` → `in-progress` → `done`, plus `existing` (built before this workflow) and `dropped` (removed from scope, kept for history).
+- **Approach tag** beside a heading (e.g. `· Facade`) overrides the project default for that feature; no tag = inherits it.
+- **Workflow tier tag** beside a heading (e.g. `· GA`, `· Prototype`) sets that one feature's rigor above or below the project default; no tag inherits the default. It decides the feature's check boxes and each skill's next suggestion.
+- **Workflow** (header line) is the project default, what runs after `/develop`: **Prototype** = nothing (trust develop's own build time self check); **Alpha** = `/check verify`; **Beta** = `/check verify` then `/test`; **GA** = adds a fresh model `/check review` then `/document`. A feature built on an unratified decision (an `Assumed` spec) stays flagged, but that never blocks `done`.
+- **Pointer line** (`spec <n> · code in <path>`): the spec link added by `/architect`, the code path by `/develop`.

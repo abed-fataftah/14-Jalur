@@ -1,0 +1,26 @@
+{
+  "app": {
+    "name": "14 Jalur",
+    "description": "Book and pay for weekly games at 14 Jalur."
+  },
+  "home": {
+    "title": "14 Jalur",
+    "body": "The club app is being built. Games will open here soon."
+  },
+  "errors": {
+    "general": "Something went wrong. Please try again.",
+    "not_signed_in": "Please sign in to continue.",
+    "not_allowed": "You are not allowed to do that.",
+    "invalid_input": "Please check what you entered and try again."
+  },
+  "errorScreen": {
+    "title": "Something went wrong",
+    "body": "The page could not be shown. Your data is safe.",
+    "retry": "Try again"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This link does not lead anywhere.",
+    "home": "Go to the home page"
+  }
+}

@@ -12,6 +12,21 @@ export const ERROR_MESSAGE_KEYS = {
   request_id_missing: "errors.general",
   request_id_reused: "errors.general",
   invalid_input: "errors.invalid_input",
+  // Data model (spec 0002). A feature that shows one of these on a screen
+  // gives it its own message then.
+  person_not_found: "errors.general",
+  club_not_found: "errors.general",
+  not_a_member: "errors.general",
+  invalid_amount: "errors.general",
+  reason_required: "errors.general",
+  not_enough_credit: "errors.general",
+  charge_not_found: "errors.general",
+  charge_already_reversed: "errors.general",
+  payment_not_found: "errors.general",
+  payment_already_reversed: "errors.general",
+  payment_already_refunded: "errors.general",
+  over_allocated: "errors.general",
+  money_rows_are_final: "errors.general",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

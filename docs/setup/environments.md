@@ -22,14 +22,16 @@ Steps:
 1. Start Docker Desktop.
 2. `pnpm install`
 3. `pnpm db:start` (the first run downloads images and applies the migrations).
-4. Copy `.env.example` to `.env.local`. Run `pnpm db:status` and paste the publishable key and the secret key.
+4. Copy `.env.example` to `.env.local`. Run `pnpm db:status` and paste the publishable key and the secret key. `DEFAULT_CLUB_ID` is already filled in: the migrations create that club row.
 5. `pnpm dev`, then open `http://localhost:3000`.
 
 The database calls the app at port 3000 (the local `app_base_url`). If another app already uses port 3000, `pnpm dev` moves to 3001 and the minute tick reaches the wrong app. Stop the other app first, or run the browser tests with `PORT=3001 pnpm e2e`.
 
-Useful commands: `pnpm db:reset` (rebuild the local database from the migrations), `pnpm db:types` (regenerate `src/lib/database.types.ts` after a migration), `pnpm db:advisors` (the security check, which must report nothing).
+Useful commands: `pnpm db:reset` (rebuild the local database from the migrations, then load the small local seed in `supabase/seed.sql`: three people, a field, a game with spots, bookings, charges and a payment), `pnpm db:types` (regenerate `src/lib/database.types.ts` after a migration), `pnpm db:advisors` (the security check, which must report nothing).
 
 ## Each cloud project (test copy, then live)
+
+Never run `supabase db reset` against a cloud project. A reset of a linked project wipes it and would also load the local seed. The seed is for the local database only. Cloud projects get the migrations through `supabase db push` (step 3), which does not run the seed.
 
 ### 1. Create the project
 - [ ] Region: Singapore (`ap-southeast-1`).
@@ -72,8 +74,9 @@ The first migration adds the Realtime rule (a policy on `realtime.messages`) tha
 - [ ] `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`
 - [ ] `NEXT_PUBLIC_SITE_URL`
 - [ ] `JOBS_SECRET` (equal to the Vault `jobs_secret`)
+- [ ] `DEFAULT_CLUB_ID`: `00000000-0000-4000-8000-000000000014` (the club row the migrations create). Required: the app does not start without it.
 - [ ] Functions region: Singapore (`sin1`).
-- [ ] Later: `DEFAULT_CLUB_ID` (feature 3), `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` (feature 9).
+- [ ] Later: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` (feature 9).
 
 ## Notes
 

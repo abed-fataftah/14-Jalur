@@ -64,14 +64,14 @@ code in `prettier.config.mjs`, `.prettierignore`, `.husky/`, `package.json`, `.g
 ### 3. Data model
 The core records both sides share: club, people and roles, fields, games, spots, bookings, payments, credits, squad, competitions, fixtures, match events and fees. Every record belongs to a club so more organizers can be added later.
 **Done when:** one person record serves both social games and the team, a spot can never hold two players, every person has one running balance (what they owe and any credit) across games and team fees, and later slices (waitlist, credits, stats, halves played, fee splits, tables) fit without a breaking change. Also: every payment stores the amount really received and can cover several bookings or several people, nothing that touches money is ever erased (a change is recorded and reversed, never deleted), a person can exist with no phone of their own, two person records can be merged, a match event can belong to someone outside the squad, and social money and team money can be reported apart.
-spec [0002](../specs/0002-data-model/index.md)
+spec [0002](../specs/0002-data-model/index.md) · code in `supabase/migrations/`, `supabase/seed.sql`, `src/lib/club.ts`, `src/lib/errors.ts`
 - [x] Design it (spec): `/architect data model`
-- [ ] Build it: `/develop data model`
+- [x] Build it: `/develop data model`
   - [x] People and the pitch: club, people, members, fields, games, spots, bookings, and the app reads the club row (AC-1, AC-2, AC-3, AC-13, AC-14)
   - [x] Money thread: charges, payments, allocations and a balance read through `api` (AC-5, AC-6, AC-7, AC-12, AC-15)
   - [x] Money rows are final: the no change guards and the limit triggers (AC-4, AC-10)
   - [x] Corrections and reports: reversals, refunds, grants and money by pot (AC-8, AC-9, AC-11)
-  - [ ] Close the surface: error names, access checks, local seed and the later tables check (AC-16, AC-17, AC-18)
+  - [x] Close the surface: error names, access checks, local seed and the later tables check (AC-16, AC-17, AC-18)
 - [ ] Verify it: `/check verify data model`
 - [ ] Test it: `/test data model`
 

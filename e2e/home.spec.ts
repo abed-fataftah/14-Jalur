@@ -1,4 +1,4 @@
-﻿import { expect, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import messages from "../messages/en.json" with { type: "json" };
 
 test("the home page shows the club name and fits the screen", async ({

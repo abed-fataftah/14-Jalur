@@ -81,6 +81,33 @@
       "any": "ANY"
     }
   },
+  "pitch": {
+    "label": "Pitch",
+    "bench": "Bench"
+  },
+  "spot": {
+    "open": "+ {roleShort}",
+    "openAny": "+",
+    "openLabel": "{shown}, open {role} spot. Book it",
+    "openLabelAny": "Open spot. Book it",
+    "openLabelAnyShown": "{shown}, open spot. Book it",
+    "openStill": "{shown}, open {role} spot",
+    "openStillAny": "Open spot",
+    "openStillAnyShown": "{shown}, open spot",
+    "closed": "Closed"
+  },
+  "card": {
+    "nameTag": "{name} {short}",
+    "nameFull": "{name} {position} {games}",
+    "nameGames": "{name} {games}",
+    "withState": "{label} {state}",
+    "withRole": "{shown}, {position}",
+    "yours": "Your card, {label}",
+    "pending": "Saving",
+    "failed": "Not saved",
+    "games": "{n} games",
+    "gamesUnknown": "[N] games"
+  },
   "gallery": {
     "title": "UI gallery",
     "body": "Every base component, card and pitch with sample data. Not linked from the app, and off in production.",
@@ -94,7 +121,18 @@
       "status": "Status chips",
       "progress": "Progress",
       "table": "Table",
-      "overlays": "Dialogs, sheets, menus and toasts"
+      "overlays": "Dialogs, sheets, menus and toasts",
+      "card": {
+        "gold": "Player card, gold skin",
+        "kit": "Player card, kit skin"
+      },
+      "pitch": {
+        "tilted": "Pitch, two sides, tilted from 1024 wide",
+        "flat": "Pitch, two sides, flat, any spot game",
+        "oneTeam": "Pitch, one team, kit cards, still picture",
+        "hint": "Tap an open spot to make it the target. Tap it again to clear it.",
+        "pickedCard": "You picked the card in slot {slot}."
+      }
     },
     "sample": {
       "book": "Book a spot",

@@ -27,6 +27,8 @@ export const ERROR_MESSAGE_KEYS = {
   payment_already_refunded: "errors.general",
   over_allocated: "errors.general",
   money_rows_are_final: "errors.general",
+  // Design system (spec 0003): parseFormation's error, for feature 6's action.
+  invalid_formation: "errors.invalid_input",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

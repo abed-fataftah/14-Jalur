@@ -34,6 +34,14 @@ describe("ok and fail", () => {
     expect(ok({ id: "a" })).toEqual({ ok: true, data: { id: "a" } });
   });
 
+  it("maps a bad formation to the check what you entered message (spec 0003)", () => {
+    expect(fail("invalid_formation")).toEqual({
+      ok: false,
+      error: "invalid_formation",
+      messageKey: "errors.invalid_input",
+    });
+  });
+
   it("gives a named error its message key", () => {
     expect(fail("invalid_input")).toEqual({
       ok: false,

@@ -88,7 +88,7 @@ Radii: `--j-radius-sm` 8 (inputs, open spots), `--j-radius-md` 12 (buttons, tile
 | Dialog, Drawer, AlertDialog | shadcn | panel radius lg | open `--dur-mod-1` `--ease-enter`; close `--dur-fast-2` `--ease-exit` |
 | Toast | shadcn `Sonner` | | 4 s, top centre on phone, bottom right from 768 |
 | Table | shadcn `Table` | rows 64 | hover row `--j-surface-2` |
-| `PlayerCard` | custom | compact, medium, full | default; yours (white rim); lifted (`--j-shadow-lift`, scale 1.08); pending (70% opacity); missing photo (figure stand-in) |
+| `PlayerCard` | custom | compact, medium, full | default; yours (white rim); lifted (`--j-shadow-lift`, scale 1.08); pending (55% opacity, plus the word "Saving"); failed (80% opacity, `--j-danger` rim, plus "Not saved"); missing photo (figure stand-in) |
 | Open spot | custom `button` | card size | dashed outline, `--j-spot-chip` fill, "+ GK / DEF / MID / FWD" (or "+ ANY"); hover and focus: solid outline |
 | `Pitch`, `MiniPitch`, `DateBlock`, `PhotoCrop` | custom | see page files | |
 
@@ -130,7 +130,7 @@ English only in this slice, left to right. Strings live in `messages/en.json` so
 3. Do show "n spots left" as text; do not rely on the mini pitch to carry numbers.
 4. Do keep one red button per screen; do not colour secondary actions red (danger actions use `--j-danger` text).
 5. Do keep gold on cards; do not use it for buttons, text or borders.
-6. Do show the card in its new spot only after the server confirms (70% opacity while waiting); do not show "You're in" early.
+6. Do show the card in its new spot only after the server confirms (55% opacity while waiting); do not show "You're in" early.
 7. Do give every drag a tap and keyboard path; do not hide any action behind hover.
 8. Do use the token names; do not write raw colours or millisecond values in components.
 9. Do keep placeholders visible until real content arrives; do not invent field names, prices or counts.

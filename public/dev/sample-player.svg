@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 200" width="160" height="200">
+  <!-- A drawn stand in for the gallery's "has photo" state. Not a real person. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3B6E8F"/>
+      <stop offset="1" stop-color="#1D3547"/>
+    </linearGradient>
+  </defs>
+  <rect width="160" height="200" fill="url(#bg)"/>
+  <path d="M20 200c0-46 26-70 60-70s60 24 60 70z" fill="#B11B20"/>
+  <path d="M62 132l18 22 18-22z" fill="#FEFEFE"/>
+  <rect x="68" y="104" width="24" height="30" rx="8" fill="#C98E63"/>
+  <ellipse cx="80" cy="82" rx="30" ry="34" fill="#D9A274"/>
+  <path d="M50 76c0-24 14-36 30-36s30 12 30 36c-6-10-16-16-30-16s-24 6-30 16z" fill="#2A1B12"/>
+</svg>

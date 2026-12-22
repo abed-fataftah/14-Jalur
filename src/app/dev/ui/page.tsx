@@ -5,6 +5,8 @@ import { getTranslations } from "next-intl/server";
 import { serverEnv } from "@/lib/env";
 import { isGalleryOn } from "@/lib/gallery";
 import { BaseComponents } from "./base-components";
+import { CardSamples } from "./card-samples";
+import { PitchSamples } from "./pitch-samples";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("gallery");
@@ -31,6 +33,8 @@ export default async function GalleryPage() {
         <p className="max-w-prose text-text-muted">{t("body")}</p>
       </header>
       <BaseComponents />
+      <CardSamples />
+      <PitchSamples />
     </main>
   );
 }

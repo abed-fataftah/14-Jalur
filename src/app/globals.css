@@ -1,4 +1,4 @@
-﻿@import "tailwindcss";
+@import "tailwindcss";
 @import "./tokens.css";
 
 /* The app has one theme, dark. The class on <html> keeps shadcn's dark: rules on. */
@@ -122,6 +122,65 @@
 @utility type-caption {
   font: var(--j-text-caption);
 }
+/* Card surfaces (design.md section 2). Gold is for player cards only. */
+@utility crest {
+  clip-path: var(--j-crest);
+}
+@utility surface-gold {
+  background: var(--j-gold);
+}
+@utility surface-photo {
+  background: var(--j-photo-panel);
+}
+/* The batik stand in, from the .batik rule on the foundation board, in token
+   colours. Replaced when the kit maker's art arrives. */
+@utility batik {
+  background:
+    radial-gradient(
+      circle at 22% 30%,
+      var(--j-batik-yellow) 0 13%,
+      transparent 14%
+    ),
+    radial-gradient(
+      circle at 70% 62%,
+      var(--j-batik-orange) 0 17%,
+      transparent 18%
+    ),
+    radial-gradient(circle at 48% 95%, var(--j-kit-white) 0 6%, transparent 7%),
+    radial-gradient(circle at 92% 12%, var(--j-navy) 0 12%, transparent 13%),
+    var(--j-red);
+  background-size: 22px 22px;
+}
+
+/* The pitch (design.md section 2): striped turf, two corner floodlights and
+   the lines. Not tokens: the rules come from the .turf, .flood and .ln rules
+   on the foundation and game page boards, written with token colours. */
+@utility turf {
+  background: repeating-linear-gradient(
+    0deg,
+    var(--j-turf-1) 0 36px,
+    var(--j-turf-2) 36px 72px
+  );
+}
+@utility flood {
+  background:
+    radial-gradient(
+      ellipse at 0% 0%,
+      color-mix(in srgb, var(--j-kit-white) 30%, transparent),
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 100% 0%,
+      color-mix(in srgb, var(--j-kit-white) 30%, transparent),
+      transparent 50%
+    );
+}
+@utility pitch-line {
+  position: absolute;
+  border-style: solid;
+  border-color: var(--j-pitch-line);
+}
+
 /* Buttons: display face 800, 20px, letter-spacing 0.3px (design.md section 4). */
 @utility type-button {
   font-family: var(--j-font-display);

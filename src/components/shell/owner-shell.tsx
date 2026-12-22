@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Viewer } from "@/lib/auth/viewer";
 import { AppHeader } from "./app-header";
 import { OwnerSidebar } from "./owner-sidebar";

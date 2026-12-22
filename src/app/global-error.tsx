@@ -1,35 +1,68 @@
-"use client";
+﻿"use client";
 
+import { useEffect, useTransition } from "react";
+import Link from "next/link";
+import { LoaderCircleIcon } from "lucide-react";
 import messages from "../../messages/en.json";
+import { logScreenError } from "@/lib/screen-error";
+import { HTML_CLASS } from "./fonts";
 import "./globals.css";
 
 /**
- * The last resort error screen, shown when the root layout itself fails.
- * It replaces the layout, so it cannot use the language provider and reads
- * the English messages directly.
+ * The last resort error screen, shown when the root layout itself fails. It
+ * replaces the layout, so it brings its own <html>, fonts and dark theme, and
+ * reads the English messages directly (there is no language provider here).
+ * It draws the same error screen as SupportScreen.
  */
 export default function GlobalErrorScreen({
-  reset,
+  error,
+  retry,
 }: {
-  error: Error & { digest?: string };
-  reset: () => void;
+  error: unknown;
+  retry: () => void;
 }) {
-  const t = messages.errorScreen;
+  const t = messages.support;
+  const [retrying, startRetry] = useTransition();
+
+  useEffect(() => {
+    logScreenError(error);
+  }, [error]);
 
   return (
-    <html lang="en">
-      <body>
-        <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col justify-center gap-4 px-6 py-16">
-          <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
-          <p>{t.body}</p>
-          <div>
+    <html lang="en" className={HTML_CLASS}>
+      <body className="flex min-h-full flex-col">
+        <meta name="robots" content="noindex" />
+        <title>{t.error.title}</title>
+        <main className="flex flex-1 flex-col justify-center px-5 py-6 md:items-center">
+          <div className="flex w-full flex-col items-start gap-3.5 md:max-w-[440px] md:rounded-lg md:border md:border-hairline md:bg-surface-1 md:p-8">
+            <div
+              aria-hidden="true"
+              className="flex h-[86px] w-16 items-center justify-center rounded-sm border-2 border-dashed border-(--j-kit-white) bg-(--j-spot-chip) text-[26px] font-semibold"
+            >
+              {t.mark}
+            </div>
+            <h1 className="type-title">{t.error.title}</h1>
+            <p className="text-text-muted">{t.error.body}</p>
             <button
               type="button"
-              onClick={reset}
-              className="min-h-11 rounded-md bg-foreground px-5 py-2 font-medium text-background"
+              aria-busy={retrying || undefined}
+              onClick={() => startRetry(retry)}
+              className="mt-1.5 inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-action px-5 type-button text-(--j-on-action) hover:bg-action-hover"
             >
-              {t.retry}
+              {retrying ? (
+                <LoaderCircleIcon
+                  aria-hidden="true"
+                  className="size-5 animate-spin"
+                />
+              ) : undefined}
+              {t.error.retry}
             </button>
+            <Link
+              href="/"
+              className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-highlight"
+            >
+              {t.seeAllGames}
+            </Link>
           </div>
         </main>
       </body>

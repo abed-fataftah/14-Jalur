@@ -17,7 +17,45 @@
       "signIn": "Sign in"
     },
     "owner": {
-      "newGame": "New game"
+      "tag": "Owner",
+      "newGame": "New game",
+      "viewAsPlayer": "View as player",
+      "later": "Players, payments and the club page are added with later features."
+    },
+    "account": {
+      "label": "Account",
+      "ownerPages": "Owner pages"
+    },
+    "offline": "You are offline. We will try again when you are back."
+  },
+  "support": {
+    "mark": "?",
+    "seeAllGames": "See all games",
+    "notFound": {
+      "title": "No game here",
+      "body": "This link is old or the game was removed."
+    },
+    "error": {
+      "title": "That did not work",
+      "body": "Nothing was booked or changed. Try again in a moment.",
+      "retry": "Try again"
+    },
+    "noAccess": {
+      "title": "Owners only",
+      "body": "This page is for the people who run the club.",
+      "otherNumber": "Sign in with another number",
+      "signIn": "Sign in"
+    }
+  },
+  "holding": {
+    "back": "See all games",
+    "me": {
+      "title": "Me",
+      "body": "Your card and your games will show here soon."
+    },
+    "signIn": {
+      "title": "Sign in",
+      "body": "Sign in opens here soon."
     }
   },
   "common": {
@@ -107,15 +145,5 @@
     "not_signed_in": "Please sign in to continue.",
     "not_allowed": "You are not allowed to do that.",
     "invalid_input": "Please check what you entered and try again."
-  },
-  "errorScreen": {
-    "title": "Something went wrong",
-    "body": "The page could not be shown. Your data is safe.",
-    "retry": "Try again"
-  },
-  "notFound": {
-    "title": "Page not found",
-    "body": "This link does not lead anywhere.",
-    "home": "Go to the home page"
   }
 }

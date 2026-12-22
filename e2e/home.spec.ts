@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+﻿import { expect, test } from "@playwright/test";
 import messages from "../messages/en.json" with { type: "json" };
 
 test("the home page shows the club name and fits the screen", async ({
@@ -23,6 +23,9 @@ test("an unknown link shows the not found page", async ({ page }) => {
   const response = await page.goto("/no-such-page");
   expect(response?.status()).toBe(404);
   await expect(
-    page.getByRole("heading", { level: 1, name: messages.notFound.title }),
+    page.getByRole("heading", {
+      level: 1,
+      name: messages.support.notFound.title,
+    }),
   ).toBeVisible();
 });

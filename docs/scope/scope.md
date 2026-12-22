@@ -83,7 +83,7 @@ spec [0003](../specs/0003-design-system-ui-foundation/index.md)
 - [ ] Build it: `/develop design system & UI foundation`
   - [x] Thin thread: tokens, fonts, dark theme, one button and the player shell on the real home page, tested at three sizes (AC-1, AC-2, AC-3, AC-5)
   - [x] Base components and the gallery: fourteen restyled components and the `/dev/ui` route behind its flag (AC-4, AC-14)
-  - [ ] Shell complete: owner shell, support screens, holding pages and the offline banner (AC-6, AC-7, AC-8, AC-9)
+  - [x] Shell complete: owner shell, support screens, holding pages and the offline banner (AC-6, AC-7, AC-8, AC-9)
   - [ ] Player card and pitch: both skins, the position functions, both pitch modes, flat and tilted (AC-10, AC-11, AC-12, AC-13)
   - [ ] Sweep: accessibility, reduced motion, text and size checks (AC-15, AC-16, AC-17, AC-18)
 - [ ] Verify it: `/check verify design system & UI foundation`

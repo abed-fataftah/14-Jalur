@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Direction A2, Floodlit with gold cards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.batik{background:radial-gradient(circle at 22% 30%,#F4C942 0 13%,transparent 14%),radial-gradient(circle at 70% 62%,#E8703A 0 17%,transparent 18%),radial-gradient(circle at 48% 95%,#fff 0 6%,transparent 7%),radial-gradient(circle at 92% 12%,#181647 0 12%,transparent 13%),#B11B20;background-size:22px 22px}
+.turf{background:repeating-linear-gradient(90deg,#2B6631 0 50px,#33743A 50px 100px)}
+.turfv{background:repeating-linear-gradient(0deg,#2B6631 0 45px,#33743A 45px 90px)}
+.flood{background:radial-gradient(ellipse at 0% 0%,rgba(255,255,255,.34),transparent 55%),radial-gradient(ellipse at 100% 0%,rgba(255,255,255,.34),transparent 55%)}
+.ln{position:absolute;border:2px solid rgba(255,255,255,.75);box-sizing:border-box}
+.spot{position:absolute;transform:translate(-50%,-50%)}
+.crest{clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%)}
+.gold{background:linear-gradient(135deg,#F9E79A 0%,#D8A738 38%,#FBEBA8 56%,#B9872A 100%)}
+.silver{background:linear-gradient(135deg,#F4F6F8 0%,#A9B1BC 38%,#FFFFFF 56%,#7E8794 100%)}
+.bronze{background:linear-gradient(135deg,#EFC29C 0%,#A8642F 38%,#F3CDAA 56%,#7C4520 100%)}
+.cn{font-family:'Barlow Condensed',sans-serif;font-weight:700;line-height:1.05}
+.sil{position:absolute;left:50%;bottom:0;transform:translateX(-50%);fill:#8D8AC9}
+.ph{background:linear-gradient(#2A2870,#121038)}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1310px; box-sizing: border-box; padding: 48px; background: #0A0C10; color: #F3F5F8; font-family: Barlow, sans-serif; display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; align-items: center; gap: 20px">
+<img src="/_blob/1eea1767f3fd19b7130c073f9095d11b" alt="14 Jalur logo" style="width: 64px; height: 58px; border-radius: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 56px; line-height: 1; letter-spacing: .5px">A2 · Floodlit, gold cards</h1>
+<p style="margin: 0; font-size: 18px; color: #9AA3B2">The night pitch from A, with a gold card for every player and their own photo on it.</p>
+</div>
+</div>
+
+<div style="display: flex; gap: 32px; align-items: flex-start">
+
+<div style="width: 964px; height: 760px; background: #10141B; border: 1px solid #262C3A; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 56px; padding: 0 24px; display: flex; align-items: center; gap: 28px; border-bottom: 1px solid #262C3A">
+<span style="font-family: 'Barlow Condensed', sans-serif; font-weight: 800; font-style: italic; font-size: 26px"><span style="color: #E5343C">14</span>JALUR</span>
+<a href="#" style="color: #F3F5F8; font-weight: 600; font-size: 15px; text-decoration: none; border-bottom: 2px solid #F4C942; padding: 17px 0">Games</a>
+<a href="#" style="color: #9AA3B2; font-weight: 500; font-size: 15px; text-decoration: none">Me</a>
+<span style="margin-left: auto; font-size: 14px; color: #9AA3B2">Sat 26 Dec · 9:00 PM · [FIELD NAME]</span>
+</div>
+<div style="flex: 1; display: flex">
+<div style="flex: 1; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px">
+<div class="turf" style="position: relative; width: 640px; height: 560px; border-radius: 10px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.6)">
+<div class="flood" style="position: absolute; inset: 0"></div>
+<div class="ln" style="inset: 14px; border-radius: 4px"></div>
+<div class="ln" style="left: 50%; top: 14px; bottom: 14px; border-width: 0 0 0 2px"></div>
+<div class="ln" style="left: 50%; top: 50%; width: 110px; height: 110px; border-radius: 50%; transform: translate(-50%,-50%)"></div>
+<div class="ln" style="left: 14px; top: 50%; width: 76px; height: 220px; transform: translateY(-50%); border-left: 0"></div>
+<div class="ln" style="right: 14px; top: 50%; width: 76px; height: 220px; transform: translateY(-50%); border-right: 0"></div>
+<sc-for list="{{spots}}" as="s" hint-placeholder-count="14">
+<div class="spot" style="left: {{s.dx}}; top: {{s.dy}}">
+<sc-if value="{{s.filled}}" hint-placeholder-val="{{true}}">
+<div class="crest" style="background: {{s.rim}}; padding: 3px; filter: drop-shadow(0 10px 10px rgba(0,0,0,.5))">
+<div class="gold crest" style="width: 74px; height: 106px; text-align: center; color: #1A1405">
+<div class="ph" style="position: relative; margin: 6px 6px 0; height: 52px; overflow: hidden"><svg class="sil" width="46" height="46" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15" r="8"></circle><path d="M4 40c0-10 7-15 16-15s16 5 16 15z"></path></svg></div>
+<div class="cn" style="font-size: 16px; margin-top: 3px">{{s.name}}</div>
+<div style="font-size: 11px; font-weight: 600">{{s.role}}</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{s.open}}" hint-placeholder-val="{{false}}">
+<button style="width: 66px; height: 78px; border: 2px dashed rgba(255,255,255,.8); border-radius: 9px; background: rgba(10,12,16,.28); color: #fff; font: 600 13px Barlow, sans-serif; cursor: pointer">+ {{s.role}}</button>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<div style="font-size: 13px; color: #9AA3B2">Your card has the white edge. Drag it, or tap an open spot.</div>
+</div>
+<div style="width: 264px; border-left: 1px solid #262C3A; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-sizing: border-box">
+<div class="cn" style="font-size: 32px">Saturday 7 a side</div>
+<div style="display: flex; gap: 12px">
+<div style="flex: 1; background: #171C26; border-radius: 12px; padding: 12px"><div class="cn" style="font-weight: 800; font-size: 38px; color: #F4C942">5</div><div style="font-size: 13px; color: #9AA3B2">spots left</div></div>
+<div style="flex: 1; background: #171C26; border-radius: 12px; padding: 12px"><div class="cn" style="font-weight: 800; font-size: 38px">RM 15</div><div style="font-size: 13px; color: #9AA3B2">per player</div></div>
+</div>
+<button style="height: 52px; border: 0; border-radius: 12px; background: #D0232B; color: #fff; font: 700 22px 'Barlow Condensed', sans-serif; letter-spacing: .4px; cursor: pointer">Book a spot</button>
+<div style="font-size: 13px; color: #9AA3B2">Teams are picked on the day.</div>
+<div style="border-top: 1px solid #262C3A; padding-top: 12px; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<div style="display: flex; justify-content: space-between"><span>Aiman</span><span style="color: #9AA3B2">Keeper</span></div>
+<div style="display: flex; justify-content: space-between"><span>Hafiz</span><span style="color: #9AA3B2">Defender</span></div>
+<div style="display: flex; justify-content: space-between"><span>Wei Jie</span><span style="color: #9AA3B2">Midfielder</span></div>
+<div style="display: flex; justify-content: space-between"><span>Arjun</span><span style="color: #9AA3B2">Midfielder</span></div>
+<div style="color: #9AA3B2">and 5 more</div>
+</div>
+</div>
+</div>
+</div>
+
+<div style="width: 348px; height: 760px; box-sizing: border-box; background: #10141B; border: 8px solid #1D2230; border-radius: 40px; overflow: hidden; display: flex; flex-direction: column">
+<div style="padding: 18px 18px 10px">
+<div class="cn" style="font-size: 26px">Saturday 7 a side</div>
+<div style="color: #9AA3B2; font-size: 13px; margin-top: 4px">Sat 26 Dec · 9:00 PM · [FIELD NAME]</div>
+</div>
+<div style="flex: 1; padding: 0 12px; display: flex; justify-content: center">
+<div class="turfv" style="position: relative; width: 308px; height: 584px; border-radius: 10px; overflow: hidden">
+<div class="flood" style="position: absolute; inset: 0"></div>
+<div class="ln" style="inset: 10px; border-radius: 4px"></div>
+<div class="ln" style="top: 50%; left: 10px; right: 10px; border-width: 2px 0 0 0"></div>
+<div class="ln" style="left: 50%; top: 50%; width: 80px; height: 80px; border-radius: 50%; transform: translate(-50%,-50%)"></div>
+<sc-for list="{{spots}}" as="s" hint-placeholder-count="14">
+<div class="spot" style="left: {{s.px}}; top: {{s.py}}">
+<sc-if value="{{s.filled}}" hint-placeholder-val="{{true}}">
+<div class="crest" style="background: {{s.rim}}; padding: 2px; filter: drop-shadow(0 6px 6px rgba(0,0,0,.5))">
+<div class="gold crest" style="width: 52px; height: 70px; text-align: center; color: #1A1405">
+<div class="ph" style="position: relative; margin: 4px 4px 0; height: 33px; overflow: hidden"><svg class="sil" width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15" r="8"></circle><path d="M4 40c0-10 7-15 16-15s16 5 16 15z"></path></svg></div>
+<div class="cn" style="font-size: 13px; margin-top: 2px">{{s.name}}</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{s.open}}" hint-placeholder-val="{{false}}">
+<button style="width: 50px; height: 56px; border: 2px dashed rgba(255,255,255,.8); border-radius: 8px; background: rgba(10,12,16,.28); color: #fff; font: 600 12px Barlow, sans-serif">+ {{s.role}}</button>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="padding: 12px 14px 16px; display: flex; align-items: center; gap: 12px; border-top: 1px solid #262C3A; margin-top: 10px">
+<div style="flex: 1"><div class="cn" style="font-weight: 800; font-size: 24px; color: #F4C942">5 spots left</div><div style="font-size: 12px; color: #9AA3B2">RM 15.00 per player</div></div>
+<button style="height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: #D0232B; color: #fff; font: 700 20px 'Barlow Condensed', sans-serif">Book a spot</button>
+</div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+<div style="background: #10141B; border: 1px solid #262C3A; border-radius: 16px; padding: 20px; display: flex; gap: 20px; align-items: center">
+<div class="gold crest" style="width: 170px; height: 244px; flex: none; text-align: center; color: #1A1405">
+<div data-picture-slot style="margin: 8px 8px 0; height: 124px; background: #181647; color: #F3F5F8; display: flex; align-items: center; justify-content: center; font-size: 13px">Your photo</div>
+<div class="batik" style="margin: 0 8px; height: 10px"></div>
+<div class="cn" style="font-weight: 800; font-size: 30px; margin-top: 6px">Danial</div>
+<div style="font-size: 14px; font-weight: 600">Forward</div>
+<div class="cn" style="font-size: 16px; margin-top: 4px">[GAMES] games</div>
+</div>
+<div>
+<h2 style="margin: 0 0 8px; font-size: 15px; font-weight: 600; color: #9AA3B2">The full card</h2>
+<div style="font-size: 15px; line-height: 1.45">Photo, name, position and games played. The crest shape comes from your logo. Drop a picture on the card to try it.</div>
+<div style="font-size: 13px; color: #9AA3B2; margin-top: 8px">No rating number: skill levels stay private to admins.</div>
+</div>
+</div>
+<div style="background: #10141B; border: 1px solid #262C3A; border-radius: 16px; padding: 20px">
+<h2 style="margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #9AA3B2">Option: cards you earn</h2>
+<div style="display: flex; gap: 14px; align-items: flex-start">
+<div style="text-align: center; font-size: 13px"><div class="bronze crest" style="width: 62px; height: 86px"></div>New</div>
+<div style="text-align: center; font-size: 13px"><div class="silver crest" style="width: 62px; height: 86px"></div>Regular</div>
+<div style="text-align: center; font-size: 13px"><div class="gold crest" style="width: 62px; height: 86px"></div>Gold</div>
+<div style="flex: 1; font-size: 14px; line-height: 1.45; color: #9AA3B2">Instead of gold for all, a card could start bronze and turn gold after [OWNER SETS] games. It rewards players who keep coming.</div>
+</div>
+</div>
+<div style="background: #10141B; border: 1px solid #262C3A; border-radius: 16px; padding: 20px">
+<h2 style="margin: 0 0 8px; font-size: 15px; font-weight: 600; color: #9AA3B2">Motion</h2>
+<div style="font-size: 17px; line-height: 1.4">A band of light sweeps across the gold when your card lands, and when you open it the card turns to show its back.</div>
+<div style="font-size: 13px; color: #9AA3B2; margin-top: 10px">Stand-ins: plain figures for photos, CSS batik, CSS gold.</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1310}}'>
+class Component extends DCLogic {
+renderVals() {
+var raw = [
+[7,50,'GK','Aiman'],[20,27,'DEF','Hafiz'],[20,73,'DEF',''],[33,16,'MID','Wei Jie'],[33,50,'MID','Arjun'],[33,84,'MID',''],[45,32,'FWD','Danial'],
+[93,50,'GK',''],[80,27,'DEF','Faris'],[80,73,'DEF','Syafiq'],[67,16,'MID','Kumar'],[67,50,'MID',''],[67,84,'MID','Jun Hao'],[55,68,'FWD','']
+];
+var spots = raw.map(function (r) {
+var you = r[3] === 'Danial';
+var open = r[3] === '';
+return { dx: r[0] + '%', dy: r[1] + '%', px: r[1] + '%', py: r[0] + '%', role: r[2], name: r[3], open: open, filled: !open, rim: you ? '#FFFFFF' : 'transparent' };
+});
+return { spots: spots };
+}
+}
+</script>
+</body>
+</html>

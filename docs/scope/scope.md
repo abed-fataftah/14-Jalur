@@ -16,7 +16,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 1 | Stack & architecture | Foundation | done |
 | 2 | Coding standards & tooling | Foundation | done |
 | 3 | Data model | Foundation | done |
-| 4 | Design system & UI foundation | Foundation | planned |
+| 4 | Design system & UI foundation | Foundation | in-progress |
 | 5 | Phone sign in & roles | Slice 1 | planned |
 | 6 | Game creation | Slice 1 | planned |
 | 7 | Pitch booking | Slice 1 | planned |
@@ -75,10 +75,19 @@ spec [0002](../specs/0002-data-model/index.md) · code in `supabase/migrations/`
 - [x] Verify it: `/check verify data model`
 - [x] Test it: `/test data model`
 
-### 4. Design system & UI foundation · needs a decision
+### 4. Design system & UI foundation
 The look and feel: colors, type, spacing, base components, plus the two signature pieces, the pitch and the player card, so every screen feels like one club.
 **Done when:** `design.md` covers type, color, spacing and components, the pitch and card styles are defined, the layout rules for phone, tablet and laptop widths are set (responsive), and base components work by touch, mouse, keyboard and screen reader at all three sizes.
-- [ ] Design it (spec): `/architect design system & UI foundation`
+spec [0003](../specs/0003-design-system-ui-foundation/index.md)
+- [x] Design it (spec): `/architect design system & UI foundation`
+- [ ] Build it: `/develop design system & UI foundation`
+  - [ ] Thin thread: tokens, fonts, dark theme, one button and the player shell on the real home page, tested at three sizes (AC-1, AC-2, AC-3, AC-5)
+  - [ ] Base components and the gallery: fourteen restyled components and the `/dev/ui` route behind its flag (AC-4, AC-14)
+  - [ ] Shell complete: owner shell, support screens, holding pages and the offline banner (AC-6, AC-7, AC-8, AC-9)
+  - [ ] Player card and pitch: both skins, the position functions, both pitch modes, flat and tilted (AC-10, AC-11, AC-12, AC-13)
+  - [ ] Sweep: accessibility, reduced motion, text and size checks (AC-15, AC-16, AC-17, AC-18)
+- [ ] Verify it: `/check verify design system & UI foundation`
+- [ ] Test it: `/test design system & UI foundation`
 
 ## Slice 1: Core booking loop
 

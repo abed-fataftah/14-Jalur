@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Coming up: three structure options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F3F5F8}a:hover{color:#F4C942}
+.turf{background:repeating-linear-gradient(0deg,#2B6631 0 28px,#33743A 28px 56px)}
+.flood{background:radial-gradient(ellipse at 0% 0%,rgba(255,255,255,.3),transparent 50%),radial-gradient(ellipse at 100% 0%,rgba(255,255,255,.3),transparent 50%)}
+.ln{position:absolute;border:2px solid #D8E6D9;box-sizing:border-box}
+.crest{clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%)}
+.cn{font-family:'Big Shoulders Display',sans-serif;font-weight:800;line-height:1.05}
+.chip{display:inline-flex;align-items:center;height:28px;padding:0 10px;border-radius:999px;font-weight:600;font-size:13px;white-space:nowrap}
+.opt{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.num{width:36px;height:36px;border-radius:50%;background:#F4C942;color:#1A1405;font:700 18px Figtree,sans-serif;display:flex;align-items:center;justify-content:center}
+.muted{color:#9AA3B2}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1640px; box-sizing: border-box; padding: 40px 48px; background: #0A0C10; color: #F3F5F8; font-family: Figtree, sans-serif; display: flex; flex-direction: column; gap: 44px">
+<div><h1 style="margin: 0; font: 900 44px/1 'Big Shoulders Display', sans-serif">Coming up: three ways to structure it</h1><p class="muted" style="margin: 6px 0 0; font-size: 17px">The same four sample games in each option. One is booked, one is full, one is cancelled.</p></div>
+<section>
+<div class="opt"><span class="num">1</span><h2 style="margin: 0; font: 800 28px/1.1 'Big Shoulders Display', sans-serif">Fixture list, grouped by week</h2></div>
+<p class="muted" style="margin: 0 0 16px; font-size: 15px">One row per game, like a fixture list. Fastest to scan, and it still works when there are many games. Least visual.</p>
+<div style="display: flex; flex-direction: column; gap: 18px">
+<sc-for list="{{weeks}}" as="w" hint-placeholder-count="2">
+<div>
+<div style="font-size: 14px; font-weight: 600; color: #9AA3B2; margin-bottom: 8px">{{w.label}}</div>
+<div style="background: #10141B; border: 1px solid #262C3A; border-radius: 16px; overflow: hidden">
+<sc-for list="{{w.games}}" as="g" hint-placeholder-count="2">
+<a href="#" style="display: flex; align-items: center; gap: 20px; padding: 14px 20px; text-decoration: none; color: #F3F5F8; border-top: {{g.sep}}; opacity: {{g.op}}">
+<div style="width: 56px; flex: none; text-align: center; background: #171C26; border-radius: 12px; padding: 8px 0"><div style="font-size: 12px; font-weight: 600; color: #9AA3B2">{{g.dow}}</div><div class="cn" style="font-weight: 900; font-size: 26px">{{g.day}}</div><div style="font-size: 12px; font-weight: 600; color: #9AA3B2">{{g.mon}}</div></div>
+<div style="width: 300px; flex: none"><div class="cn" style="font-size: 26px">{{g.name}}</div><div class="muted" style="font-size: 14px; margin-top: 3px">{{g.time}} · [FIELD NAME]</div></div>
+<div class="muted" style="width: 150px; flex: none; font-size: 14px">{{g.format}}<br>{{g.price}} per player</div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 6px"><div style="display: flex; gap: 4px" aria-hidden="true"><sc-for list="{{g.dots}}" as="d" hint-placeholder-count="14"><span class="crest" style="width: 14px; height: 19px; background: {{d.c}}"></span></sc-for></div><div class="muted" style="font-size: 13px">{{g.playing}}</div></div>
+<sc-if value="{{g.you}}" hint-placeholder-val="{{false}}"><span class="chip" style="border: 1px solid #4ADE80; color: #4ADE80">✓ You're in</span></sc-if>
+<div class="cn" style="width: 170px; flex: none; text-align: right; font-weight: 900; font-size: 28px; color: {{g.leftColor}}">{{g.left}}</div>
+<span aria-hidden="true" style="font-size: 22px; color: #6B7588">›</span>
+</a>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+</section>
+<section>
+<div class="opt"><span class="num">2</span><h2 style="margin: 0; font: 800 28px/1.1 'Big Shoulders Display', sans-serif">Pitch cards</h2></div>
+<p class="muted" style="margin: 0 0 16px; font-size: 15px">Every game shows its own small pitch, so you see how full it is and where the open spots are before you open it. Most on brand. Takes more room per game.</p>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+<sc-for list="{{games}}" as="g" hint-placeholder-count="4">
+<a href="#" style="display: flex; flex-direction: column; background: #10141B; border: 1px solid #262C3A; border-radius: 16px; overflow: hidden; text-decoration: none; color: #F3F5F8; opacity: {{g.op}}">
+<div style="position: relative; padding: 14px 14px 0; display: flex; justify-content: center; background: #0D1117">
+<div class="turf" style="position: relative; width: 170px; height: 220px; border-radius: 8px 8px 0 0; overflow: hidden; flex: none" aria-hidden="true">
+<div class="flood" style="position: absolute; inset: 0"></div>
+<div class="ln" style="inset: 8px; border-radius: 3px"></div>
+<div class="ln" style="top: 50%; left: 8px; right: 8px; border-width: 2px 0 0 0"></div>
+<div class="ln" style="left: 50%; top: 50%; width: 40px; height: 40px; border-radius: 50%; transform: translate(-50%,-50%)"></div>
+<sc-for list="{{g.pts}}" as="m" hint-placeholder-count="14"><span class="crest" style="position: absolute; left: {{m.x}}; top: {{m.y}}; width: 16px; height: 21px; transform: translate(-50%,-50%); background: {{m.c}}"></span></sc-for>
+</div>
+<div style="position: absolute; left: 12px; top: 12px"><div style="width: 52px; flex: none; text-align: center; background: #171C26; border-radius: 12px; padding: 8px 0"><div style="font-size: 12px; font-weight: 600; color: #9AA3B2">{{g.dow}}</div><div class="cn" style="font-weight: 900; font-size: 24px">{{g.day}}</div><div style="font-size: 12px; font-weight: 600; color: #9AA3B2">{{g.mon}}</div></div></div>
+</div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<div class="cn" style="font-size: 26px">{{g.name}}</div>
+<div class="muted" style="font-size: 14px">{{g.time}} · {{g.format}} · {{g.price}}</div>
+<div style="display: flex; align-items: center; gap: 10px; margin-top: 4px"><div class="cn" style="font-weight: 900; font-size: 30px; color: {{g.leftColor}}">{{g.left}}</div><sc-if value="{{g.you}}" hint-placeholder-val="{{false}}"><span class="chip" style="border: 1px solid #4ADE80; color: #4ADE80">✓ You're in</span></sc-if></div>
+</div>
+</a>
+</sc-for>
+</div>
+</section>
+<section>
+<div class="opt"><span class="num">3</span><h2 style="margin: 0; font: 800 28px/1.1 'Big Shoulders Display', sans-serif">Match tickets</h2></div>
+<p class="muted" style="margin: 0 0 16px; font-size: 15px">Each game is a ticket: the date on the stub, the details in the middle, the open spots on the right. A middle path between the list and the pitch cards.</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+<sc-for list="{{games}}" as="g" hint-placeholder-count="4">
+<a href="#" style="display: flex; align-items: stretch; background: #10141B; border: 1px solid #262C3A; border-radius: 16px; overflow: hidden; text-decoration: none; color: #F3F5F8; opacity: {{g.op}}">
+<div style="width: 96px; flex: none; background: #171C26; border-right: 2px dashed #3A4254; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 0"><div style="font-size: 13px; font-weight: 600; color: #9AA3B2">{{g.dow}}</div><div class="cn" style="font-weight: 900; font-size: 44px">{{g.day}}</div><div style="font-size: 13px; font-weight: 600; color: #9AA3B2">{{g.mon}}</div></div>
+<div style="flex: 1; min-width: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; gap: 8px; align-items: center"><div class="cn" style="font-size: 28px; flex: 1; min-width: 0">{{g.name}}</div><sc-if value="{{g.you}}" hint-placeholder-val="{{false}}"><span class="chip" style="border: 1px solid #4ADE80; color: #4ADE80">✓ You're in</span></sc-if><sc-if value="{{g.chip}}" hint-placeholder-val="{{false}}"><span class="chip" style="border: 1px solid {{g.chipColor}}; color: {{g.chipColor}}">{{g.chip}}</span></sc-if></div>
+<div class="muted" style="font-size: 14px">{{g.time}} · [FIELD NAME] · {{g.format}} · {{g.price}}</div>
+<div style="display: flex; gap: 4px; margin-top: 2px" aria-hidden="true"><sc-for list="{{g.dots}}" as="d" hint-placeholder-count="14"><span class="crest" style="width: 16px; height: 21px; background: {{d.c}}"></span></sc-for></div>
+</div>
+<div style="width: 150px; flex: none; border-left: 2px dashed #3A4254; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px"><div class="cn" style="font-weight: 900; font-size: 44px; color: {{g.leftColor}}">{{g.big}}</div><div class="muted" style="font-size: 13px; text-align: center">{{g.bigLabel}}</div></div>
+</a>
+</sc-for>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1640}}'>
+class Component extends DCLogic {
+renderVals() {
+var P7 = [[50,8],[31,19],[69,19],[20,31],[50,31],[80,31],[50,43],[50,57],[20,69],[50,69],[80,69],[31,81],[69,81],[50,92]];
+var P5 = [[50,9],[50,22],[28,34],[72,34],[50,44],[50,56],[28,66],[72,66],[50,78],[50,91]];
+var ORDER = [0,13,1,12,4,9,3,10,6,7,2,11,5,8];
+function build(o) {
+var pts = (o.total === 14 ? P7 : P5), on = {};
+ORDER.filter(function (i) { return i < o.total; }).slice(0, o.taken).forEach(function (i) { on[i] = 1; });
+o.pts = pts.map(function (p, i) { return { x: p[0] + '%', y: p[1] + '%', c: o.you && i === 4 ? '#FFFFFF' : (on[i] ? '#D8A738' : 'rgba(10,12,16,.5)') }; });
+o.dots = []; for (var i = 0; i < o.total; i++) o.dots.push({ c: i < o.taken ? '#D8A738' : 'rgba(255,255,255,.18)' });
+o.playing = o.taken + ' of ' + o.total + ' playing';
+o.sep = o.first ? '0' : '1px solid #262C3A';
+return o;
+}
+var g1 = build({ dow: 'TUE', day: '29', mon: 'DEC', name: 'Tuesday futsal', time: '9:30 PM', format: '5 a side', price: 'RM 12.00', total: 10, taken: 8, left: '2 spots left', big: '2', bigLabel: 'spots left', leftColor: '#F4C942', chip: '', chipColor: '#9AA3B2', you: true, op: 1, first: true });
+var g2 = build({ dow: 'SAT', day: '2', mon: 'JAN', name: 'Saturday 7 a side', time: '9:00 PM', format: '7 a side', price: 'RM 15.00', total: 14, taken: 14, left: 'Full', big: 'Full', bigLabel: '14 of 14 playing', leftColor: '#F3F5F8', chip: 'Full', chipColor: '#9AA3B2', you: false, op: 1, first: false });
+var g3 = build({ dow: 'TUE', day: '5', mon: 'JAN', name: 'Tuesday futsal', time: '9:30 PM', format: '5 a side', price: 'RM 12.00', total: 10, taken: 0, left: 'Cancelled', big: 'Off', bigLabel: 'Cancelled', leftColor: '#FF7A80', chip: 'Cancelled', chipColor: '#FF7A80', you: false, op: 0.6, first: true });
+var g4 = build({ dow: 'SAT', day: '9', mon: 'JAN', name: 'Saturday 7 a side', time: '9:00 PM', format: '7 a side', price: 'RM 15.00', total: 14, taken: 3, left: '11 spots left', big: '11', bigLabel: 'spots left', leftColor: '#F4C942', chip: '', chipColor: '#9AA3B2', you: false, op: 1, first: false });
+return { games: [g1, g2, g3, g4], weeks: [{ label: 'Week of 28 December', games: [g1, g2] }, { label: 'Week of 4 January', games: [g3, g4] }] };
+}
+}
+</script>
+</body>
+</html>

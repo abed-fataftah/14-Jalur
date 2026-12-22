@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Direction B, Squad card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,600;1,700;1,800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.batik{background:radial-gradient(circle at 22% 30%,#F4C942 0 13%,transparent 14%),radial-gradient(circle at 70% 62%,#E8703A 0 17%,transparent 18%),radial-gradient(circle at 48% 95%,#fff 0 6%,transparent 7%),radial-gradient(circle at 92% 12%,#181647 0 12%,transparent 13%),#B11B20;background-size:22px 22px}
+.board{background:repeating-linear-gradient(115deg,rgba(255,255,255,.035) 0 14px,transparent 14px 34px),#14134A}
+.ln{position:absolute;border:2px solid rgba(255,255,255,.38);box-sizing:border-box}
+.spot{position:absolute;transform:translate(-50%,-50%)}
+.cut{clip-path:polygon(0 0,100% 0,100% 80%,80% 100%,0 100%)}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1140px; box-sizing: border-box; padding: 48px; background: #0B0A26; color: #F5F5FA; font-family: Manrope, sans-serif; display: flex; flex-direction: column; gap: 28px">
+
+<div style="display: flex; align-items: center; gap: 20px">
+<img src="/_blob/1eea1767f3fd19b7130c073f9095d11b" alt="14 Jalur logo" style="width: 64px; height: 58px; border-radius: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-family: Kanit, sans-serif; font-weight: 800; font-style: italic; font-size: 52px; line-height: 1">B · Squad card</h1>
+<p style="margin: 0; font-size: 18px; color: #B4B3DC">A football game squad screen. The card is the star and the pitch is a tactics board.</p>
+</div>
+</div>
+
+<div style="display: flex; gap: 32px; align-items: flex-start">
+
+<div style="width: 984px; height: 640px; background: #100F36; border: 1px solid #2B2A6B; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 56px; padding: 0 24px; display: flex; align-items: center; gap: 28px; border-bottom: 1px solid #2B2A6B">
+<span style="font-family: Kanit, sans-serif; font-weight: 800; font-style: italic; font-size: 24px"><span style="color: #FF4D55">14</span>JALUR</span>
+<a href="#" style="color: #0E0F0F; background: #F4C942; font-weight: 700; font-size: 14px; text-decoration: none; padding: 6px 14px; transform: skewX(-10deg)">Games</a>
+<a href="#" style="color: #B4B3DC; font-weight: 600; font-size: 14px; text-decoration: none">Me</a>
+<span style="margin-left: auto; font-size: 14px; color: #B4B3DC">Sat 26 Dec · 9:00 PM · [FIELD NAME]</span>
+</div>
+<div style="flex: 1; display: flex">
+<div style="width: 264px; box-sizing: border-box; border-right: 1px solid #2B2A6B; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="font-family: Kanit, sans-serif; font-weight: 700; font-style: italic; font-size: 30px; line-height: 1.05">Saturday 7 a side</div>
+<div style="font-size: 14px; color: #B4B3DC">Your card. Drag it to a spot.</div>
+<div class="cut" style="width: 168px; align-self: center; background: #FEFEFE; color: #0E0F0F; box-shadow: 0 20px 40px rgba(0,0,0,.5)">
+<div class="batik" style="height: 86px; display: flex; align-items: flex-end; padding: 8px; box-sizing: border-box"><span style="background: #0E0F0F; color: #F4C942; font-family: Kanit, sans-serif; font-style: italic; font-weight: 800; font-size: 22px; padding: 0 8px">FWD</span></div>
+<div style="padding: 12px 12px 22px"><div style="font-family: Kanit, sans-serif; font-style: italic; font-weight: 800; font-size: 30px; line-height: 1">Danial</div><div style="font-size: 13px; color: #5B6472; margin-top: 4px">Social player</div></div>
+</div>
+<button style="height: 52px; border: 0; background: #F4C942; color: #0E0F0F; font: italic 800 20px Kanit, sans-serif; cursor: pointer; margin-top: auto">Book a spot</button>
+<div style="font-size: 13px; color: #B4B3DC">RM 15.00 per player · <span style="color: #F4C942; font-weight: 700">5 spots left</span></div>
+</div>
+<div style="flex: 1; display: flex; align-items: center; justify-content: center">
+<div class="board" style="position: relative; width: 660px; height: 440px; border: 1px solid #2B2A6B">
+<div class="ln" style="inset: 14px"></div>
+<div class="ln" style="left: 50%; top: 14px; bottom: 14px; border-width: 0 0 0 2px"></div>
+<div class="ln" style="left: 50%; top: 50%; width: 100px; height: 100px; border-radius: 50%; transform: translate(-50%,-50%)"></div>
+<div class="ln" style="left: 14px; top: 50%; width: 76px; height: 180px; transform: translateY(-50%); border-left: 0"></div>
+<div class="ln" style="right: 14px; top: 50%; width: 76px; height: 180px; transform: translateY(-50%); border-right: 0"></div>
+<sc-for list="{{spots}}" as="s" hint-placeholder-count="14">
+<div class="spot" style="left: {{s.dx}}; top: {{s.dy}}">
+<sc-if value="{{s.filled}}" hint-placeholder-val="{{true}}">
+<div class="cut" style="width: 74px; background: {{s.body}}; color: #0E0F0F">
+<div class="batik" style="height: 30px; display: flex; align-items: flex-end; padding: 3px; box-sizing: border-box"><span style="background: #0E0F0F; color: #F4C942; font-family: Kanit, sans-serif; font-style: italic; font-weight: 700; font-size: 12px; padding: 0 5px">{{s.role}}</span></div>
+<div style="padding: 5px 6px 14px; font-family: Kanit, sans-serif; font-style: italic; font-weight: 700; font-size: 15px; line-height: 1.05">{{s.name}}</div>
+</div>
+</sc-if>
+<sc-if value="{{s.open}}" hint-placeholder-val="{{false}}">
+<button style="width: 70px; height: 74px; border: 2px dashed #F4C942; background: rgba(244,201,66,.08); color: #F4C942; font: italic 700 15px Kanit, sans-serif; cursor: pointer">+ {{s.role}}</button>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+
+<div style="width: 328px; height: 640px; box-sizing: border-box; background: #100F36; border: 8px solid #23225A; border-radius: 40px; overflow: hidden; display: flex; flex-direction: column">
+<div style="padding: 18px 18px 10px">
+<div style="font-family: Kanit, sans-serif; font-weight: 700; font-style: italic; font-size: 24px; line-height: 1.05">Saturday 7 a side</div>
+<div style="color: #B4B3DC; font-size: 13px; margin-top: 4px">Sat 26 Dec · 9:00 PM · <span style="color: #F4C942; font-weight: 700">5 spots left</span></div>
+</div>
+<div style="flex: 1; padding: 0 14px; display: flex; justify-content: center">
+<div class="board" style="position: relative; width: 284px; height: 424px; border: 1px solid #2B2A6B">
+<div class="ln" style="inset: 10px"></div>
+<div class="ln" style="top: 50%; left: 10px; right: 10px; border-width: 2px 0 0 0"></div>
+<div class="ln" style="left: 50%; top: 50%; width: 70px; height: 70px; border-radius: 50%; transform: translate(-50%,-50%)"></div>
+<sc-for list="{{spots}}" as="s" hint-placeholder-count="14">
+<div class="spot" style="left: {{s.px}}; top: {{s.py}}">
+<sc-if value="{{s.filled}}" hint-placeholder-val="{{true}}">
+<div class="cut" style="width: 58px; background: {{s.body}}; color: #0E0F0F">
+<div class="batik" style="height: 16px"></div>
+<div style="padding: 3px 4px 10px; font-family: Kanit, sans-serif; font-style: italic; font-weight: 700; font-size: 13px; line-height: 1.05">{{s.name}}</div>
+</div>
+</sc-if>
+<sc-if value="{{s.open}}" hint-placeholder-val="{{false}}">
+<button style="width: 52px; height: 46px; border: 2px dashed #F4C942; background: rgba(244,201,66,.08); color: #F4C942; font: italic 700 12px Kanit, sans-serif">+ {{s.role}}</button>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="padding: 12px 14px 16px; display: flex; align-items: center; gap: 12px; border-top: 1px solid #2B2A6B; margin-top: 10px">
+<div class="cut" style="width: 48px; background: #FEFEFE"><div class="batik" style="height: 22px"></div><div style="height: 26px"></div></div>
+<div style="flex: 1; font-size: 12px; color: #B4B3DC">Drag your card, or tap a spot</div>
+<button style="height: 48px; padding: 0 16px; border: 0; background: #F4C942; color: #0E0F0F; font: italic 800 17px Kanit, sans-serif">Book a spot</button>
+</div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px">
+<div style="background: #100F36; border: 1px solid #2B2A6B; padding: 20px">
+<h2 style="margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #B4B3DC">Colour</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; font-size: 12px">
+<div><div style="height: 44px; background: #0B0A26; border: 1px solid #2B2A6B"></div>Deep navy #0B0A26</div>
+<div><div style="height: 44px; background: #14134A; border: 1px solid #2B2A6B"></div>Board navy</div>
+<div><div style="height: 44px; background: #F4C942"></div>Action yellow</div>
+<div><div style="height: 44px; background: #FEFEFE"></div>Kit white</div>
+<div><div style="height: 44px; background: #FF4D55"></div>Signal red</div>
+<div><div style="height: 44px; background: #E8703A"></div>Batik orange</div>
+</div>
+</div>
+<div style="background: #100F36; border: 1px solid #2B2A6B; padding: 20px">
+<h2 style="margin: 0 0 8px; font-size: 15px; font-weight: 600; color: #B4B3DC">Type</h2>
+<div style="font-family: Kanit, sans-serif; font-weight: 800; font-style: italic; font-size: 42px; line-height: 1">You're in.</div>
+<div style="font-size: 15px; margin-top: 8px">Kanit italic for headings, close to your kit wordmark. Manrope for reading. Both free.</div>
+<div style="font-size: 13px; color: #B4B3DC; margin-top: 8px">Paid option, not shown: Monument Extended for headings.</div>
+</div>
+<div style="background: #100F36; border: 1px solid #2B2A6B; padding: 20px">
+<h2 style="margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #B4B3DC">Player card</h2>
+<div style="display: flex; gap: 14px; align-items: flex-end">
+<div class="cut" style="width: 92px; background: #FEFEFE; color: #0E0F0F"><div class="batik" style="height: 40px"></div><div style="padding: 6px 8px 18px"><div style="font-size: 12px; font-weight: 700; color: #5B6472">MID</div><div style="font-family: Kanit, sans-serif; font-style: italic; font-weight: 700; font-size: 20px; line-height: 1">Wei Jie</div></div></div>
+<div class="cut" style="width: 92px; background: #F4C942; color: #0E0F0F"><div class="batik" style="height: 40px"></div><div style="padding: 6px 8px 18px"><div style="font-size: 12px; font-weight: 700">YOU · FWD</div><div style="font-family: Kanit, sans-serif; font-style: italic; font-weight: 700; font-size: 20px; line-height: 1">Danial</div></div></div>
+<div style="width: 88px; height: 96px; box-sizing: border-box; border: 2px dashed #F4C942; color: #F4C942; display: flex; align-items: center; justify-content: center; font: italic 700 16px Kanit, sans-serif">+ DEF</div>
+</div>
+<div style="font-size: 13px; color: #B4B3DC; margin-top: 10px">The cut corner comes from your logo. Batik is a stand-in.</div>
+</div>
+<div style="background: #100F36; border: 1px solid #2B2A6B; padding: 20px">
+<h2 style="margin: 0 0 8px; font-size: 15px; font-weight: 600; color: #B4B3DC">Motion</h2>
+<div style="font-size: 17px; line-height: 1.4">Your card tilts as you drag it, snaps into the spot with a quick flash of yellow, and new players' cards flip in when they book.</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1140}}'>
+class Component extends DCLogic {
+renderVals() {
+var raw = [
+[7,50,'GK','Aiman'],[19,27,'DEF','Hafiz'],[19,73,'DEF',''],[32,17,'MID','Wei Jie'],[32,50,'MID','Arjun'],[32,83,'MID',''],[43,34,'FWD','Danial'],
+[93,50,'GK',''],[81,27,'DEF','Faris'],[81,73,'DEF','Syafiq'],[68,17,'MID','Kumar'],[68,50,'MID',''],[68,83,'MID','Jun Hao'],[57,66,'FWD','']
+];
+var spots = raw.map(function (r) {
+var you = r[3] === 'Danial';
+var open = r[3] === '';
+return { dx: r[0] + '%', dy: r[1] + '%', px: r[1] + '%', py: r[0] + '%', role: r[2], name: r[3], open: open, filled: !open, body: you ? '#F4C942' : '#FEFEFE' };
+});
+return { spots: spots };
+}
+}
+</script>
+</body>
+</html>

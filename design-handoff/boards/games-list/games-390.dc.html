@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Games list, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F3F5F8}a:hover{color:#F4C942}
+.turf{background:repeating-linear-gradient(0deg,#2B6631 0 30px,#33743A 30px 60px)}
+.flood{background:radial-gradient(ellipse at 0% 0%,rgba(255,255,255,.3),transparent 50%),radial-gradient(ellipse at 100% 0%,rgba(255,255,255,.3),transparent 50%)}
+.ln{position:absolute;border:2px solid #D8E6D9;box-sizing:border-box}
+.crest{clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%)}
+.gold{background:linear-gradient(135deg,#F9E79A 0%,#D8A738 38%,#FBEBA8 56%,#B9872A 100%)}
+.cn{font-family:'Big Shoulders Display',sans-serif;font-weight:800;line-height:1.05}
+.gc{display:flex;flex-direction:column;gap:12px;padding:20px;background:#10141B;border:1px solid #262C3A;border-radius:16px;text-decoration:none;color:#F3F5F8}
+</style>
+</helmet>
+<div style="width: 390px; height: 1240px; box-sizing: border-box; background: #0A0C10; color: #F3F5F8; font-family: Figtree, sans-serif; display: flex; flex-direction: column">
+<header style="height: 52px; flex: none; padding: 0 16px; display: flex; align-items: center; gap: 10px; background: #10141B; border-bottom: 1px solid #262C3A">
+<img src="/_blob/1eea1767f3fd19b7130c073f9095d11b" alt="14 Jalur" style="width: 34px; height: 31px; border-radius: 7px">
+<span style="font: 900 22px 'Big Shoulders Display', sans-serif"><span style="color: #FF7A80">14</span>JALUR</span>
+<button aria-label="Account menu for Danial" style="margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 1px solid #6B7588; background: #171C26; color: #F3F5F8; font: 600 15px Figtree, sans-serif">D</button>
+</header>
+<main style="flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 14px">
+<h1 style="margin: 0; font: 900 40px/1 'Big Shoulders Display', sans-serif">Games</h1>
+<a href="GamePage-390.dc.html" style="display: flex; gap: 14px; align-items: center; padding: 16px; background: #10141B; border: 1px solid #262C3A; border-radius: 16px; text-decoration: none; color: #F3F5F8">
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; gap: 6px; flex-wrap: wrap"><span style="display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border-radius: 999px; background: #F4C942; color: #1A1405; font-weight: 600; font-size: 12px">Next game</span><span style="display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid #4ADE80; color: #4ADE80; font-weight: 600; font-size: 12px">✓ You're in</span></div>
+<div class="cn" style="font-size: 28px">Saturday 7 a side</div>
+<div style="font-size: 14px; color: #9AA3B2">Sat 26 Dec · 9:00 PM<br>[FIELD NAME]</div>
+<div class="cn" style="font-weight: 900; font-size: 26px; color: #F4C942">5 spots left</div>
+<div style="font-size: 13px; color: #9AA3B2">RM 15.00 per player</div>
+</div>
+<div class="turf" style="position: relative; width: 112px; height: 150px; border-radius: 10px; overflow: hidden; flex: none" aria-hidden="true">
+<div class="flood" style="position: absolute; inset: 0"></div>
+<div class="ln" style="inset: 8px; border-radius: 3px"></div>
+<div class="ln" style="top: 50%; left: 8px; right: 8px; border-width: 2px 0 0 0"></div>
+<div class="ln" style="left: 50%; top: 50%; width: 44px; height: 44px; border-radius: 50%; transform: translate(-50%,-50%)"></div>
+<sc-for list="{{mini}}" as="m" hint-placeholder-count="14"><span class="crest" style="position: absolute; left: {{m.x}}; top: {{m.y}}; width: 18px; height: 24px; transform: translate(-50%,-50%); background: {{m.c}}"></span></sc-for>
+</div>
+</a>
+<sc-for list="{{weeks}}" as="w" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 13px; font-weight: 600; color: #9AA3B2">{{w.label}}</div>
+<sc-for list="{{w.games}}" as="g" hint-placeholder-count="2">
+<a href="GamePage-390.dc.html" style="display: flex; gap: 12px; align-items: stretch; padding: 14px; background: #10141B; border: 1px solid #262C3A; border-radius: 16px; text-decoration: none; color: #F3F5F8; opacity: {{g.op}}">
+<div style="width: 52px; flex: none; text-align: center; background: #171C26; border-radius: 12px; padding: 8px 0"><div style="font-size: 12px; font-weight: 600; color: #9AA3B2">{{g.dow}}</div><div class="cn" style="font-weight: 900; font-size: 24px">{{g.day}}</div><div style="font-size: 12px; font-weight: 600; color: #9AA3B2">{{g.mon}}</div></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<div class="cn" style="font-size: 24px">{{g.name}}</div>
+<div style="font-size: 13px; color: #9AA3B2">{{g.time}} · {{g.format}} · {{g.price}}</div>
+<div class="cn" style="font-weight: 900; font-size: 26px; color: {{g.leftColor}}; margin-top: auto">{{g.left}}</div>
+<div style="min-height: 0"><sc-if value="{{g.you}}" hint-placeholder-val="{{false}}"><span style="display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border-radius: 999px; border: 1px solid #4ADE80; color: #4ADE80; font-weight: 600; font-size: 12px; white-space: nowrap">✓ You're in</span></sc-if></div>
+</div>
+<div class="turf" style="position: relative; width: 86px; height: 112px; border-radius: 8px; overflow: hidden; flex: none" aria-hidden="true">
+<div class="flood" style="position: absolute; inset: 0"></div>
+<div class="ln" style="inset: 8px; border-radius: 3px"></div>
+<div class="ln" style="top: 50%; left: 8px; right: 8px; border-width: 2px 0 0 0"></div>
+<div class="ln" style="left: 50%; top: 50%; width: 24px; height: 24px; border-radius: 50%; transform: translate(-50%,-50%)"></div>
+<sc-for list="{{g.pts}}" as="m" hint-placeholder-count="14"><span class="crest" style="position: absolute; left: {{m.x}}; top: {{m.y}}; width: 11px; height: 15px; transform: translate(-50%,-50%); background: {{m.c}}"></span></sc-for>
+</div>
+</a>
+</sc-for>
+</div>
+</sc-for>
+
+</main>
+<nav style="height: 60px; flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); background: #10141B; border-top: 1px solid #262C3A" aria-label="Main">
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; font-weight: 600; font-size: 13px; color: #F4C942"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M12 4v16M3 12h18"></path></svg>Games</a>
+<a href="#" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; font-weight: 500; font-size: 13px; color: #9AA3B2"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>Me</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() {
+var P7 = [[50,8],[31,19],[69,19],[20,31],[50,31],[80,31],[50,43],[50,57],[20,69],[50,69],[80,69],[31,81],[69,81],[50,92]];
+var P5 = [[50,9],[50,22],[28,34],[72,34],[50,44],[50,56],[28,66],[72,66],[50,78],[50,91]];
+var ORDER = [0,13,1,12,4,9,3,10,6,7,2,11,5,8];
+function build(o) {
+var pts = (o.total === 14 ? P7 : P5), on = {};
+ORDER.filter(function (i) { return i < o.total; }).slice(0, o.taken).forEach(function (i) { on[i] = 1; });
+o.pts = pts.map(function (p, i) { return { x: p[0] + '%', y: p[1] + '%', c: o.you && i === 4 ? '#FFFFFF' : (on[i] ? '#D8A738' : 'rgba(10,12,16,.5)') }; });
+return o;
+}
+var g1 = build({ dow: 'TUE', day: '29', mon: 'DEC', name: 'Tuesday futsal', time: '9:30 PM', format: '5 a side', price: 'RM 12.00', total: 10, taken: 8, left: '2 spots left', leftColor: '#F4C942', you: true, op: 1 });
+var g2 = build({ dow: 'SAT', day: '2', mon: 'JAN', name: 'Saturday 7 a side', time: '9:00 PM', format: '7 a side', price: 'RM 15.00', total: 14, taken: 14, left: 'Full', leftColor: '#F3F5F8', you: false, op: 1 });
+var g3 = build({ dow: 'TUE', day: '5', mon: 'JAN', name: 'Tuesday futsal', time: '9:30 PM', format: '5 a side', price: 'RM 12.00', total: 10, taken: 0, left: 'Cancelled', leftColor: '#FF7A80', you: false, op: 0.6 });
+var g4 = build({ dow: 'SAT', day: '9', mon: 'JAN', name: 'Saturday 7 a side', time: '9:00 PM', format: '7 a side', price: 'RM 15.00', total: 14, taken: 3, left: '11 spots left', leftColor: '#F4C942', you: false, op: 1 });
+var next = build({ total: 14, taken: 9, you: true });
+return { weeks: [{ label: 'Week of 28 December', games: [g1, g2] }, { label: 'Week of 4 January', games: [g3, g4] }], mini: next.pts };
+}
+}
+</script>
+</body>
+</html>

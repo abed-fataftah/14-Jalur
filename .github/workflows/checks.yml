@@ -1,4 +1,4 @@
-name: Checks
+﻿name: Checks
 
 on:
   push:
@@ -64,8 +64,12 @@ jobs:
 
       - name: Build
         run: pnpm build
+        env:
+          UI_GALLERY: "on"
 
       - name: Browser tests at phone, tablet and laptop sizes
+        env:
+          UI_GALLERY: "on"
         run: |
           pnpm exec playwright install --with-deps chromium
           pnpm e2e

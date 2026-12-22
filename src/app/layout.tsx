@@ -3,6 +3,7 @@ import { Big_Shoulders, Figtree } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cn } from "cn";
+import { Toaster } from "@/components/toaster";
 import { publicEnv } from "@/lib/env";
 import "./globals.css";
 
@@ -51,7 +52,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       )}
     >
       <body className="flex min-h-full flex-col">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          {children}
+          <Toaster />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

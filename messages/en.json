@@ -20,6 +20,88 @@
       "newGame": "New game"
     }
   },
+  "common": {
+    "close": "Close"
+  },
+  "status": {
+    "open": "Open",
+    "full": "Full",
+    "cancelled": "Cancelled",
+    "in": "You're in"
+  },
+  "role": {
+    "keeper": "Keeper",
+    "defender": "Defender",
+    "midfielder": "Midfielder",
+    "forward": "Forward",
+    "any": "Any",
+    "short": {
+      "keeper": "GK",
+      "defender": "DEF",
+      "midfielder": "MID",
+      "forward": "FWD",
+      "any": "ANY"
+    }
+  },
+  "gallery": {
+    "title": "UI gallery",
+    "body": "Every base component, card and pitch with sample data. Not linked from the app, and off in production.",
+    "sections": {
+      "buttons": "Buttons",
+      "links": "Text link",
+      "fields": "Fields",
+      "code": "Code input",
+      "chips": "Choice chips",
+      "switches": "Switch",
+      "status": "Status chips",
+      "progress": "Progress",
+      "table": "Table",
+      "overlays": "Dialogs, sheets, menus and toasts"
+    },
+    "sample": {
+      "book": "Book a spot",
+      "copy": "Copy link",
+      "cancel": "Cancel",
+      "leave": "Leave game",
+      "saving": "Saving",
+      "full": "Full",
+      "dense": "Move",
+      "link": "See all games",
+      "displayName": "Display name",
+      "phone": "Phone number",
+      "phoneHelp": "We send a six digit code to this number.",
+      "nameTaken": "That name is taken. Try another.",
+      "format": "Format",
+      "formats": {
+        "five": "5 a side",
+        "seven": "7 a side",
+        "eleven": "11 a side"
+      },
+      "code": "Sign in code",
+      "formation": "Formation",
+      "notify": "Tell me when a spot opens",
+      "filled": "{count} of {limit} spots filled",
+      "tableCaption": "Players booked this week",
+      "name": "Name",
+      "position": "Position",
+      "paid": "Paid",
+      "paidYes": "Paid",
+      "paidNo": "Not paid",
+      "openDialog": "Game details",
+      "dialogBody": "Saturday 7 a side, 9:00 PM. Teams are picked on the day.",
+      "openSheet": "Open a sheet",
+      "sheetTitle": "Pick a spot",
+      "sheetBody": "A dialog from 768 wide, a drawer from the bottom under it.",
+      "confirmTitle": "Leave this game?",
+      "confirmBody": "Your spot opens for someone else. Nothing is charged.",
+      "stay": "Stay in",
+      "showToast": "Show a toast",
+      "toast": "You're in.",
+      "menu": "Game actions",
+      "menuEdit": "Edit game",
+      "menuCancel": "Cancel game"
+    }
+  },
   "errors": {
     "general": "Something went wrong. Please try again.",
     "not_signed_in": "Please sign in to continue.",

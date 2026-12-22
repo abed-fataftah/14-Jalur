@@ -4,7 +4,8 @@ import { cn } from "cn";
 import { LoaderCircleIcon } from "lucide-react";
 
 // design.md section 7. One primary (red) button per screen. Danger actions use
-// red text, never a red fill. Only colours change, on --dur-fast-2.
+// red text, never a red fill. Colours change on --dur-fast-2, and a press
+// scales to 98% (foundation board).
 const buttonVariants = cva(
   "group/button type-button inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent whitespace-nowrap transition-[background-color,border-color,color,transform] duration-(--dur-fast-2) ease-(--ease-standard) select-none active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 data-[loading]:pointer-events-none aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
   {

@@ -75,6 +75,7 @@ The first migration adds the Realtime rule (a policy on `realtime.messages`) tha
 - [ ] `NEXT_PUBLIC_SITE_URL`
 - [ ] `JOBS_SECRET` (equal to the Vault `jobs_secret`)
 - [ ] `DEFAULT_CLUB_ID`: `00000000-0000-4000-8000-000000000014` (the club row the migrations create). Required: the app does not start without it.
+- [ ] `UI_GALLERY`: leave it unset on the production deployment, so `/dev/ui` answers 404. Set it to `on` only on a preview you want the component gallery on. Locally `.env.local` has it `on`.
 - [ ] Functions region: Singapore (`sin1`).
 - [ ] Later: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` (feature 9).
 

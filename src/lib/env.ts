@@ -20,6 +20,8 @@ const serverSchema = z.object({
   TWILIO_ACCOUNT_SID: z.string().min(1).optional(),
   TWILIO_AUTH_TOKEN: z.string().min(1).optional(),
   TWILIO_WHATSAPP_FROM: z.string().min(1).optional(),
+  // "on" serves the component gallery at /dev/ui. Never set in production.
+  UI_GALLERY: z.string().min(1).optional(),
 });
 
 function parse<T extends z.ZodType>(
@@ -67,6 +69,7 @@ export function serverEnv(): z.infer<typeof serverSchema> {
     TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID,
     TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN,
     TWILIO_WHATSAPP_FROM: process.env.TWILIO_WHATSAPP_FROM,
+    UI_GALLERY: process.env.UI_GALLERY,
   });
   return cachedServerEnv;
 }

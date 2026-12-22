@@ -7,6 +7,19 @@
     "title": "14 Jalur",
     "body": "The club app is being built. Games will open here soon."
   },
+  "shell": {
+    "wordmark": "<accent>14</accent>JALUR",
+    "skip": "Skip to content",
+    "nav": {
+      "label": "Main",
+      "games": "Games",
+      "me": "Me",
+      "signIn": "Sign in"
+    },
+    "owner": {
+      "newGame": "New game"
+    }
+  },
   "errors": {
     "general": "Something went wrong. Please try again.",
     "not_signed_in": "Please sign in to continue.",

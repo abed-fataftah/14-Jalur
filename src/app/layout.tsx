@@ -1,18 +1,26 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Big_Shoulders, Figtree } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
+import { cn } from "cn";
 import { publicEnv } from "@/lib/env";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// The display face: one variable font with an optical size axis. The app uses
+// weights 800 and 900 and the Display cut ("opsz" 72, set in globals.css).
+const displayFace = Big_Shoulders({
+  weight: "variable",
+  axes: ["opsz"],
   subsets: ["latin"],
+  display: "swap",
+  variable: "--font-display-face",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const bodyFace = Figtree({
+  weight: ["400", "500", "600"],
   subsets: ["latin"],
+  display: "swap",
+  variable: "--font-body-face",
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,6 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  colorScheme: "dark",
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -35,7 +44,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang={locale}
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={cn(
+        displayFace.variable,
+        bodyFace.variable,
+        "dark h-full antialiased",
+      )}
     >
       <body className="flex min-h-full flex-col">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>

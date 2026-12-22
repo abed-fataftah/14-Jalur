@@ -16,7 +16,7 @@ type OwnerShellProps = {
  */
 export function OwnerShell({ viewer, children }: OwnerShellProps) {
   return (
-    <div className="flex flex-1 flex-col [--shell-bottom:0px] max-md:[--shell-top:96px]">
+    <div className="flex flex-1 flex-col [--shell-bottom:0px] max-md:[--shell-top:97px]">
       <SkipLink />
       <AppHeader viewer={viewer} look="owner" />
       <div className="flex flex-1">

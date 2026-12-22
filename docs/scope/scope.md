@@ -78,14 +78,14 @@ spec [0002](../specs/0002-data-model/index.md) · code in `supabase/migrations/`
 ### 4. Design system & UI foundation
 The look and feel: colors, type, spacing, base components, plus the two signature pieces, the pitch and the player card, so every screen feels like one club.
 **Done when:** `design.md` covers type, color, spacing and components, the pitch and card styles are defined, the layout rules for phone, tablet and laptop widths are set (responsive), and base components work by touch, mouse, keyboard and screen reader at all three sizes.
-spec [0003](../specs/0003-design-system-ui-foundation/index.md)
+spec [0003](../specs/0003-design-system-ui-foundation/index.md) · code in `src/app/tokens.css`, `src/app/globals.css`, `src/components/`, `src/lib/pitch/`, `src/app/dev/ui/`
 - [x] Design it (spec): `/architect design system & UI foundation`
-- [ ] Build it: `/develop design system & UI foundation`
+- [x] Build it: `/develop design system & UI foundation`
   - [x] Thin thread: tokens, fonts, dark theme, one button and the player shell on the real home page, tested at three sizes (AC-1, AC-2, AC-3, AC-5)
   - [x] Base components and the gallery: fourteen restyled components and the `/dev/ui` route behind its flag (AC-4, AC-14)
   - [x] Shell complete: owner shell, support screens, holding pages and the offline banner (AC-6, AC-7, AC-8, AC-9)
   - [x] Player card and pitch: both skins, the position functions, both pitch modes, flat and tilted (AC-10, AC-11, AC-12, AC-13)
-  - [ ] Sweep: accessibility, reduced motion, text and size checks (AC-15, AC-16, AC-17, AC-18)
+  - [x] Sweep: accessibility, reduced motion, text and size checks (AC-15, AC-16, AC-17, AC-18)
 - [ ] Verify it: `/check verify design system & UI foundation`
 - [ ] Test it: `/test design system & UI foundation`
 

@@ -17,7 +17,7 @@ function InputOTP({
     <OTPInput
       data-slot="input-otp"
       containerClassName={cn(
-        "flex items-center gap-2 has-disabled:opacity-50",
+        "flex w-full max-w-[340px] items-center gap-2 has-disabled:opacity-50",
         containerClassName,
       )}
       spellCheck={false}
@@ -31,13 +31,17 @@ function InputOTPGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="input-otp-group"
-      className={cn("flex items-center gap-2", className)}
+      className={cn("flex w-full items-center gap-2", className)}
       {...props}
     />
   );
 }
 
-/** One box, 50 by 56. The box the next digit goes into has the yellow ring. */
+/**
+ * One box, 50 by 56 while there is room; on a screen narrower than the six
+ * boxes need, they share the width evenly. The box the next digit goes into
+ * has the yellow ring.
+ */
 function InputOTPSlot({
   index,
   className,
@@ -53,7 +57,7 @@ function InputOTPSlot({
       data-slot="input-otp-slot"
       data-active={isActive}
       className={cn(
-        "relative flex h-14 w-[50px] items-center justify-center rounded-sm border border-edge bg-surface-2 font-display text-2xl leading-none font-extrabold text-text transition-[border-color] duration-(--dur-fast-2) ease-(--ease-standard) aria-invalid:border-danger data-[active=true]:z-10 data-[active=true]:border-highlight data-[active=true]:[box-shadow:var(--j-focus)]",
+        "relative flex h-14 max-w-[50px] min-w-0 flex-1 items-center justify-center rounded-sm border border-edge bg-surface-2 font-display text-2xl leading-none font-extrabold text-text transition-[border-color] duration-(--dur-fast-2) ease-(--ease-standard) aria-invalid:border-danger data-[active=true]:z-10 data-[active=true]:border-highlight data-[active=true]:[box-shadow:var(--j-focus)]",
         className,
       )}
       {...props}

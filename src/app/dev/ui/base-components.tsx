@@ -160,7 +160,11 @@ export function BaseComponents() {
         </div>
       </GallerySection>
 
-      <GallerySection title={t("gallery.sections.code")}>
+      {/* Full width on a phone, as on the sign in page, so the boxes keep 50 by 56. */}
+      <GallerySection
+        title={t("gallery.sections.code")}
+        className="max-md:-mx-(--j-gutter-phone) max-md:rounded-none max-md:border-x-0 max-md:px-(--j-gutter-phone)"
+      >
         <InputOTP maxLength={6} aria-label={t("gallery.sample.code")}>
           <InputOTPGroup>
             {CODE_SLOTS.map((index) => (

@@ -86,7 +86,7 @@ export function AppHeader({ viewer, look, children }: AppHeaderProps) {
         </div>
       </div>
       {owner && children === undefined ? (
-        <div className="flex h-11 items-center gap-6 border-b border-hairline px-(--j-gutter-phone) md:hidden">
+        <div className="flex h-[45px] items-center gap-6 border-b border-hairline px-(--j-gutter-phone) md:hidden">
           <TopNav set="owner" />
           {viewer.kind === "visitor" ? (
             // A visitor has no account menu, so View as player sits here.

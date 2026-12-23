@@ -59,11 +59,11 @@ Architecture style: Functional.
 
 ## Tooling
 
-Chosen here, installed by `/develop tooling`:
+Installed by `/develop tooling`:
 
-- Lint and format: keep ESLint with `eslint-config-next` (installed), add Prettier with the Tailwind class sorting plugin.
-- Before each commit (git hook): lint and format the staged files, then typecheck.
-- CI: already configured in `.github/workflows/checks.yml` (lint, database checks, types, tests, build, browser tests). Add a format check there once Prettier is in.
+- Lint and format: ESLint with `eslint-config-next`, and Prettier with the Tailwind class sorting plugin (`prettier.config.mjs`).
+- Before each commit (Husky hook, `.husky/pre-commit`): lint-staged lints and formats the staged files, then typecheck.
+- CI: `.github/workflows/checks.yml` runs lint, format check, database checks, types, tests, build and browser tests.
 
 ## Git
 

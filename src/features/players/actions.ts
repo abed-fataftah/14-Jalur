@@ -8,10 +8,14 @@ import { logger, maskPhone } from "@/lib/logger";
 import { parseMobile } from "@/lib/phone";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
+  mergePeopleSchema,
   movePhoneSchema,
+  undoMergeSchema,
   setHelperPowersSchema,
   setRoleSchema,
+  type MergePeopleInput,
   type MovePhoneInput,
+  type UndoMergeInput,
   type SetHelperPowersInput,
   type SetRoleInput,
 } from "./schemas";
@@ -110,4 +114,59 @@ export async function movePhone(
   logger.info("players.phone_moved", { phone: maskPhone(phone.e164) });
   revalidatePath(playerPath(parsed.data.memberId));
   return ok({ last4: phone.e164.slice(-4) });
+}
+
+/**
+ * Merges another record of the same person into the one kept (the owner, or
+ * a helper with the players power within the limits app.merge_people
+ * checks). Bookings and links move, and the balances join.
+ */
+export async function mergePeople(
+  input: MergePeopleInput,
+): Promise<ActionResult<{ readonly mergeId: string }>> {
+  const parsed = mergePeopleSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("merge_people", {
+    request_id: parsed.data.requestId,
+    keep_person_id: parsed.data.keepPersonId,
+    merge_person_id: parsed.data.mergePersonId,
+  });
+  if (error) {
+    return failFromDatabase(error, "mergePeople");
+  }
+
+  revalidatePath(playerPath(parsed.data.memberId));
+  revalidatePath("/admin/players");
+  const mergeId =
+    typeof data === "object" && data !== null && "merge_id" in data
+      ? String(data.merge_id)
+      : "";
+  return ok({ mergeId });
+}
+
+/** Undoes a merge (owner only, checked in app.undo_merge). */
+export async function undoMerge(
+  input: UndoMergeInput,
+): Promise<ActionResult<undefined>> {
+  const parsed = undoMergeSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("undo_merge", {
+    request_id: parsed.data.requestId,
+    merge_id: parsed.data.mergeId,
+  });
+  if (error) {
+    return failFromDatabase(error, "undoMerge");
+  }
+
+  revalidatePath(playerPath(parsed.data.memberId));
+  revalidatePath("/admin/players");
+  return ok(undefined);
 }

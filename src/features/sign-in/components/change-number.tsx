@@ -124,12 +124,7 @@ export function ChangeNumber({ allowedCountries }: ChangeNumberProps) {
 
   if (!open) {
     return (
-      <button
-        type="button"
-        className={LINK}
-        aria-label={t("changeLabel")}
-        onClick={() => setOpen(true)}
-      >
+      <button type="button" className={LINK} onClick={() => setOpen(true)}>
         {t("change")}
       </button>
     );

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en.json" with { type: "json" };
+import { PLAYER_STATE } from "./global-setup";
 
 // Spec 0003: AC-6 (owner shell), AC-7 (support screens and the /admin gate),
 // AC-8 (offline banner). Spec 0004 replaced the holding pages of AC-9 with
@@ -35,50 +36,67 @@ test("an unknown address answers 404 with the not found screen", async ({
   await expectNoIndex(page);
 });
 
-for (const path of ["/admin", "/admin/games/new"]) {
-  test(`a visitor on ${path} gets the owners only screen in the owner shell`, async ({
-    page,
-  }) => {
-    const response = await page.goto(path);
-    expect(response?.status()).toBe(200);
-    const title = page.getByRole("heading", { level: 1 });
-    await expect(title).toHaveText(support.noAccess.title);
-    await expect(title).toBeFocused();
-    await expect(
-      page
-        .getByRole("main")
-        .getByRole("link", { name: support.noAccess.signIn }),
-    ).toHaveAttribute("href", "/sign-in");
-    await expectNoIndex(page);
+// Spec 0004, AC-14: a visitor is sent to sign in and back.
+test("a visitor on /admin is sent to sign in and back", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fadmin$/);
+});
 
-    // The owner frame: the tag, View as player, and never the bottom tabs.
-    const header = page.getByRole("banner");
-    await expect(
-      header.getByText(shell.owner.tag, { exact: true }),
-    ).toBeVisible();
-    await expect(
-      header.getByRole("link", { name: shell.owner.viewAsPlayer }),
-    ).toHaveAttribute("href", "/");
-    await expect(
-      page.getByRole("navigation", { name: shell.nav.label }),
-    ).toHaveCount(1);
-    const nav = page.getByRole("navigation", { name: shell.nav.label });
-    const games = nav.getByRole("link", { name: shell.nav.games, exact: true });
-    const newGame = nav.getByRole("link", { name: shell.owner.newGame });
-    await expect(games).toHaveAttribute("href", "/admin");
-    await expect(newGame).toHaveAttribute("href", "/admin/games/new");
-    await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+// A signed in player still gets "Owners only" inside the owner shell.
+test.describe("as a player", () => {
+  test.use({ storageState: PLAYER_STATE });
 
-    if (widthOf(page) >= 1024) {
-      // The sidebar, 220 wide.
-      const box = await nav.boundingBox();
-      expect(Math.round(box?.width ?? 0)).toBe(220);
-    } else {
-      // Under 1024 the two links sit in the top bar.
-      await expect(header.getByRole("navigation")).toBeVisible();
-    }
-  });
-}
+  for (const path of ["/admin", "/admin/games/new"]) {
+    test(`a player on ${path} gets the owners only screen in the owner shell`, async ({
+      page,
+    }) => {
+      const response = await page.goto(path);
+      expect(response?.status()).toBe(200);
+      const title = page.getByRole("heading", { level: 1 });
+      await expect(title).toHaveText(support.noAccess.title);
+      await expect(title).toBeFocused();
+      await expect(
+        page
+          .getByRole("main")
+          .getByRole("link", { name: support.noAccess.otherNumber }),
+      ).toHaveAttribute("href", "/sign-in");
+      await expectNoIndex(page);
+
+      // The owner frame: the tag, View as player, and never the bottom tabs.
+      const header = page.getByRole("banner");
+      await expect(
+        header.getByText(shell.owner.tag, { exact: true }),
+      ).toBeVisible();
+      if (widthOf(page) >= 1024) {
+        // Under 1024 a signed in player finds it in the account menu.
+        await expect(
+          header.getByRole("link", { name: shell.owner.viewAsPlayer }),
+        ).toHaveAttribute("href", "/");
+      }
+      await expect(
+        page.getByRole("navigation", { name: shell.nav.label }),
+      ).toHaveCount(1);
+      const nav = page.getByRole("navigation", { name: shell.nav.label });
+      const games = nav.getByRole("link", {
+        name: shell.nav.games,
+        exact: true,
+      });
+      const newGame = nav.getByRole("link", { name: shell.owner.newGame });
+      await expect(games).toHaveAttribute("href", "/admin");
+      await expect(newGame).toHaveAttribute("href", "/admin/games/new");
+      await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+
+      if (widthOf(page) >= 1024) {
+        // The sidebar, 220 wide.
+        const box = await nav.boundingBox();
+        expect(Math.round(box?.width ?? 0)).toBe(220);
+      } else {
+        // Under 1024 the two links sit in the top bar.
+        await expect(header.getByRole("navigation")).toBeVisible();
+      }
+    });
+  }
+});
 
 test("the error screen offers Try again, which fetches the page again", async ({
   page,
@@ -167,12 +185,16 @@ test("the shell links and Sign in land on real pages", async ({ page }) => {
 
 // Spec 0003, AC-7: each support screen records its one event in the browser,
 // and the error screen logs its line without the error message.
-for (const [path, event] of [
-  ["/no-such-page", "not_found_seen"],
-  ["/admin", "no_access_seen"],
-  ["/dev/ui/throw", "error_seen"],
+for (const [path, event, state] of [
+  ["/no-such-page", "not_found_seen", undefined],
+  ["/admin", "no_access_seen", PLAYER_STATE],
+  ["/dev/ui/throw", "error_seen", undefined],
 ] as const) {
-  test(`${path} records the ${event} event`, async ({ page }) => {
+  test(`${path} records the ${event} event`, async ({ browser }) => {
+    const context = await browser.newContext(
+      state === undefined ? {} : { storageState: state },
+    );
+    const page = await context.newPage();
     const lines: string[] = [];
     page.on("console", (message) => lines.push(message.text()));
     await page.goto(path);

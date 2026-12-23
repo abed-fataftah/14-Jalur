@@ -249,7 +249,6 @@
     "signOut": "Sign out",
     "phone": {
       "change": "Change number",
-      "changeLabel": "Change your phone number",
       "title": "Change your number",
       "body": "We send a code to the new number. Your games and balance stay with you.",
       "newNumber": "New phone number",
@@ -337,6 +336,25 @@
       "back": "Back",
       "cancel": "Cancel",
       "done": "Moved. {name} now signs in with •••• {last4}."
+    },
+    "merge": {
+      "title": "Merge into this player",
+      "body": "For two records of the same person. Their bookings and balance join this player, who keeps this display name.",
+      "search": "Find the other record",
+      "submit": "Find",
+      "empty": "No other records match.",
+      "pick": "Merge {name} into this player",
+      "confirm": "Merge {name} into {keep}? You can undo it later.",
+      "yes": "Merge",
+      "cancel": "Cancel",
+      "done": "Merged.",
+      "live": "Merged into this player",
+      "none": "Nothing merged into this player.",
+      "undo": "Undo",
+      "undoLabel": "Undo the merge of {name}",
+      "undoConfirm": "Undo the merge of {name}? Their record comes back as it was.",
+      "undoYes": "Undo merge",
+      "undone": "Merge undone."
     }
   }
 }

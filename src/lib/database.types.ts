@@ -14,6 +14,9 @@ export type Database = {
             "complete_sign_up":
 { Args: { "display_name": string,"favourite_position"?: string,"request_id": string }; Returns: Json
                            },
+"merge_people":
+{ Args: { "keep_person_id": string,"merge_person_id": string,"request_id": string }; Returns: Json
+                           },
 "move_phone":
 { Args: { "person_id": string,"phone": string,"request_id": string }; Returns: Json
                            },
@@ -69,6 +72,9 @@ export type Database = {
                            },
 "system_set_owner":
 { Args: { "club_id": string,"display_name": string,"phone": string,"request_id": string }; Returns: Json
+                           },
+"undo_merge":
+{ Args: { "merge_id": string,"request_id": string }; Returns: Json
                            }
           }
           Enums: {

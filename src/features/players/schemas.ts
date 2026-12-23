@@ -21,6 +21,21 @@ export const movePhoneSchema = z.object({
   nationalNumber: z.string().min(1).max(30),
 });
 
+export const mergePeopleSchema = z.object({
+  requestId: z.uuid(),
+  memberId: z.uuid(),
+  keepPersonId: z.uuid(),
+  mergePersonId: z.uuid(),
+});
+
+export const undoMergeSchema = z.object({
+  requestId: z.uuid(),
+  memberId: z.uuid(),
+  mergeId: z.uuid(),
+});
+
+export type MergePeopleInput = z.infer<typeof mergePeopleSchema>;
+export type UndoMergeInput = z.infer<typeof undoMergeSchema>;
 export type MovePhoneInput = z.infer<typeof movePhoneSchema>;
 export type SetRoleInput = z.infer<typeof setRoleSchema>;
 export type SetHelperPowersInput = z.infer<typeof setHelperPowersSchema>;

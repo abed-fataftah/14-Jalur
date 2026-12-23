@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en.json" with { type: "json" };
+import { OWNER_STATE, PLAYER_STATE } from "./global-setup";
 
 // Spec 0003: AC-2 (dark theme), AC-3 (fonts), AC-5 (player shell), and the
 // axe scan of "/" from AC-15. Runs at phone, tablet and laptop sizes.
@@ -100,15 +101,30 @@ test("the logo is the club mark, named 14 Jalur, at its size for this screen", a
 });
 
 // Spec 0003, AC-5 and AC-6: a link is current only on its exact address.
-for (const [path, current, other] of [
-  ["/", messages.shell.nav.games, messages.shell.nav.me],
-  ["/me", messages.shell.nav.me, messages.shell.nav.games],
-  ["/admin", messages.shell.nav.games, messages.shell.owner.newGame],
-  ["/admin/games/new", messages.shell.owner.newGame, messages.shell.nav.games],
+// Since spec 0004, /me needs a signed in player and /admin a signed in owner.
+for (const [path, current, other, state] of [
+  ["/", messages.shell.nav.games, messages.shell.nav.me, undefined],
+  ["/me", messages.shell.nav.me, messages.shell.nav.games, PLAYER_STATE],
+  [
+    "/admin",
+    messages.shell.nav.games,
+    messages.shell.owner.newGame,
+    OWNER_STATE,
+  ],
+  [
+    "/admin/games/new",
+    messages.shell.owner.newGame,
+    messages.shell.nav.games,
+    OWNER_STATE,
+  ],
 ] as const) {
   test(`on ${path} only the ${current} link is marked current`, async ({
-    page,
+    browser,
   }) => {
+    const context = await browser.newContext(
+      state === undefined ? {} : { storageState: state },
+    );
+    const page = await context.newPage();
     await page.goto(path);
     const nav = page.getByRole("navigation", {
       name: messages.shell.nav.label,

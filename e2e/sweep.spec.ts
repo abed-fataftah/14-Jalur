@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { PLAYER_STATE } from "./global-setup";
 
 // Spec 0003 sweep: AC-15 (hit areas, keyboard, focus ring, sticky bars, 320
 // reflow) and AC-16 (reduced motion). The axe scans of every route are in
@@ -56,10 +57,15 @@ for (const route of ROUTES) {
   });
 }
 
+// /admin is checked as a signed in player, who gets the owners only screen.
 for (const route of ["/", "/admin", "/no-such-page"]) {
   test(`${route}: Tab reaches every control with the yellow ring, never under a sticky bar`, async ({
-    page,
+    browser,
   }) => {
+    const context = await browser.newContext(
+      route === "/admin" ? { storageState: PLAYER_STATE } : {},
+    );
+    const page = await context.newPage();
     await page.goto(route);
     await settle(page);
     // A support screen moves focus to its title once the page is live. Wait

@@ -7,6 +7,8 @@ const baseURL = `http://localhost:${PORT}`;
 /** Every screen is checked at three sizes: phone, tablet and laptop. */
 export default defineConfig({
   testDir: "./e2e",
+  // Signs in the seed owner and player once and saves their sessions.
+  globalSetup: "./e2e/global-setup.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

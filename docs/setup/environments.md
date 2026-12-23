@@ -14,7 +14,8 @@ Nothing to click. `supabase/config.jsonc` holds every local setting:
 
 - The exposed schemas (`public` and `api`).
 - The two Vault secrets (`app_base_url`, `jobs_secret`).
-- Phone sign in with fixed test numbers (`+60123456701` and `+60123456702`, code `123456`). They never call Twilio.
+- Phone sign in with fixed test numbers (`+60123456701` to `+60123456740`, code `123456`). They never call Twilio. `01` and `02` belong to the seed owner and player, so signing in with them takes over those records.
+- The sign in limits of spec 0004: one code per number every 60 seconds, 60 codes an hour, Turnstile on every code request, email sign in off.
 - Its own ports (API `54421`, database `54422`, Studio `54423`), so it can run beside another local Supabase project.
 
 Steps:
@@ -22,8 +23,10 @@ Steps:
 1. Start Docker Desktop.
 2. `pnpm install`
 3. `pnpm db:start` (the first run downloads images and applies the migrations).
-4. Copy `.env.example` to `.env.local`. Run `pnpm db:status` and paste the publishable key and the secret key. `DEFAULT_CLUB_ID` is already filled in: the migrations create that club row.
-5. `pnpm dev`, then open `http://localhost:3000`.
+4. Create `supabase/.env` with `SUPABASE_AUTH_CAPTCHA_SECRET=1x0000000000000000000000000000000AA` (Cloudflare's always pass test secret; see `supabase/README.md`). Do this before step 3, or run `pnpm db:stop` and `pnpm db:start` after.
+5. Copy `.env.example` to `.env.local`. Run `pnpm db:status` and paste the publishable key and the secret key. `DEFAULT_CLUB_ID` is already filled in: the migrations create that club row.
+6. `pnpm dev`, then open `http://localhost:3000`.
+7. The seed already has an owner on `+60123456701`. To make someone else the owner on an empty club, run `pnpm owner:set <E.164 phone> "<display name>"`.
 
 The database calls the app at port 3000 (the local `app_base_url`). If another app already uses port 3000, `pnpm dev` moves to 3001 and the minute tick reaches the wrong app. Stop the other app first, or run the browser tests with `PORT=3001 pnpm e2e`.
 
@@ -60,11 +63,26 @@ The first migration turns on `pg_cron` and `pg_net` and schedules `app-tick` eve
 - [ ] Dashboard, Integrations, Cron shows the job `app-tick` with schedule `* * * * *`.
 - [ ] After a minute, `select status, return_message from cron.job_run_details order by start_time desc limit 5;` shows `succeeded`.
 
-### 6. Phone sign in (feature 5 completes this)
-Dashboard, Authentication, Sign In / Providers, Phone.
-- [ ] Provider: Twilio Verify, with the Account SID, Auth Token and Verify Service SID.
-- [ ] In the Twilio Verify service: WhatsApp channel on, SMS fallback on.
-- [ ] Abuse limits (required before the test copy is shared): Verify limited to Malaysia plus the countries the owner allows, Twilio fraud guard on, Supabase rate limits on, code life 10 minutes or less.
+### 6. Phone sign in (spec 0004)
+Dashboard, Authentication, Sign In / Providers.
+- [ ] Phone provider: Twilio Verify, with the Account SID, Auth Token and Verify Service SID. Phone confirmations on.
+- [ ] Email provider off, anonymous sign in off: the only way in is a phone.
+- [ ] Rate limits: SMS sent 60 an hour. Phone, minimum time between codes: 60 seconds.
+- [ ] Sessions: no time box and no inactivity timeout (players stay signed in). JWT expiry 3600 seconds, refresh token rotation on.
+- [ ] Attack Protection: captcha on, provider Turnstile, with this environment's Turnstile secret key.
+
+Twilio console, the Verify service:
+- [ ] Code length 6. Code life 5 minutes (10 if Verify cannot go lower).
+- [ ] Fraud Guard on.
+- [ ] Geo permissions: exactly the countries in `clubs.allowed_phone_countries` (Malaysia only until the owner adds more). Adding a country is two steps: the club setting and this list.
+- [ ] WhatsApp channel on with the approved sender, and SMS on. Set `SIGN_IN_CHANNEL` to `whatsapp` only after a WhatsApp code has arrived in this environment.
+- [ ] Check once on the test copy: a WhatsApp code arrives, "Send by SMS instead" sends an SMS, and a code older than 5 minutes is refused.
+
+Cloudflare, Turnstile:
+- [ ] One widget for this environment, with the site address as its allowed host. Its site key goes in Vercel, its secret key in Supabase (above).
+
+The owner (once per project, after the migrations):
+- [ ] `node --env-file=<this project's env file> scripts/set-owner.ts <owner phone> "<display name>"`. It prints what it will do and asks to confirm. Run it again with a new phone to move the owner's account after a lost phone.
 
 ### 7. Live signals
 The first migration adds the Realtime rule (a policy on `realtime.messages`) that lets anyone listen on `game:<id>` topics and lets nobody but the database send.
@@ -75,6 +93,8 @@ The first migration adds the Realtime rule (a policy on `realtime.messages`) tha
 - [ ] `NEXT_PUBLIC_SITE_URL`
 - [ ] `JOBS_SECRET` (equal to the Vault `jobs_secret`)
 - [ ] `DEFAULT_CLUB_ID`: `00000000-0000-4000-8000-000000000014` (the club row the migrations create). Required: the app does not start without it.
+- [ ] `SIGN_IN_CHANNEL`: `sms` until WhatsApp codes are confirmed in this environment, then `whatsapp`.
+- [ ] `NEXT_PUBLIC_TURNSTILE_SITE_KEY`: this environment's Turnstile site key.
 - [ ] `UI_GALLERY`: leave it unset on the production deployment, so `/dev/ui` answers 404. Set it to `on` only on a preview you want the component gallery on. Locally `.env.local` has it `on`.
 - [ ] Functions region: Singapore (`sin1`).
 - [ ] Later: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` (feature 9).

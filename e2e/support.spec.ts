@@ -3,10 +3,11 @@ import { expect, test, type Page } from "@playwright/test";
 import messages from "../messages/en.json" with { type: "json" };
 
 // Spec 0003: AC-6 (owner shell), AC-7 (support screens and the /admin gate),
-// AC-8 (offline banner), AC-9 (holding pages). Runs at three sizes.
+// AC-8 (offline banner). Spec 0004 replaced the holding pages of AC-9 with
+// sign in and Me. Runs at three sizes.
 
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-const { support, shell, holding } = messages;
+const { support, shell, signIn } = messages;
 
 function widthOf(page: Page): number {
   return page.viewportSize()?.width ?? 0;
@@ -124,40 +125,35 @@ test("the offline banner shows while the browser is offline", async ({
   await expect(page.getByText(shell.offline)).toBeHidden();
 });
 
-for (const [path, copy] of [
-  ["/me", holding.me],
-  ["/sign-in", holding.signIn],
-] as const) {
-  test(`${path} shows its holding page in the player shell`, async ({
-    page,
-  }) => {
-    const response = await page.goto(path);
-    expect(response?.status()).toBe(200);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      copy.title,
-    );
-    await expect(page.getByText(copy.body)).toBeVisible();
-    await expect(
-      page.getByRole("main").getByRole("link", { name: holding.back }),
-    ).toHaveAttribute("href", "/");
-    await expect(page.getByRole("banner")).toBeVisible();
-    await expectNoIndex(page);
-  });
-}
+test("/sign-in opens in the player shell and is not indexed", async ({
+  page,
+}) => {
+  const response = await page.goto("/sign-in");
+  expect(response?.status()).toBe(200);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    signIn.titlePlain,
+  );
+  await expect(page.getByRole("banner")).toBeVisible();
+  await expectNoIndex(page);
+});
+
+test("a visitor opening /me is sent to sign in and back", async ({ page }) => {
+  await page.goto("/me");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fme$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    signIn.titlePlain,
+  );
+});
 
 test("the shell links and Sign in land on real pages", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: shell.nav.label });
   await nav.getByRole("link", { name: shell.nav.me, exact: true }).click();
-  await expect(page).toHaveURL(/\/me$/);
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fme$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    holding.me.title,
+    signIn.titlePlain,
   );
-  await expect(
-    page
-      .getByRole("navigation", { name: shell.nav.label })
-      .getByRole("link", { name: shell.nav.me, exact: true }),
-  ).toHaveAttribute("aria-current", "page");
+  await page.goto("/");
 
   await page
     .getByRole("banner")
@@ -165,7 +161,7 @@ test("the shell links and Sign in land on real pages", async ({ page }) => {
     .click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    holding.signIn.title,
+    signIn.titlePlain,
   );
 });
 

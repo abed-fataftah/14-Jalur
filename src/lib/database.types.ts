@@ -11,7 +11,10 @@ export type Database = {
             [_ in never]: never
           }
           Functions: {
-            "system_add_charge":
+            "complete_sign_up":
+{ Args: { "display_name": string,"favourite_position"?: string,"request_id": string }; Returns: Json
+                           },
+"system_add_charge":
 { Args: { "amount_sen": number,"booking_id"?: string,"club_id": string,"kind": string,"person_id": string,"pot": string,"reason"?: string,"request_id": string }; Returns: Json
                            },
 "system_balance":
@@ -43,6 +46,9 @@ export type Database = {
                            },
 "system_reverse_payment":
 { Args: { "payment_id": string,"reason": string,"request_id": string }; Returns: Json
+                           },
+"system_session_alive":
+{ Args: { "session_id": string }; Returns: boolean
                            }
           }
           Enums: {
@@ -205,14 +211,14 @@ isOneToOne: false
                   ]
                 },"club_members": {
                   Row: {
-                    "club_id": string,"created_at": string,"display_name": string,"id": string,"member_kind": string,"person_id": string,"role": string,"status": string
+                    "club_id": string,"created_at": string,"display_name": string,"favourite_position": string | null,"id": string,"member_kind": string,"person_id": string,"role": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "club_id": string,"created_at"?: string,"display_name": string,"id"?: string,"member_kind": string,"person_id": string,"role"?: string,"status"?: string
+                    "club_id": string,"created_at"?: string,"display_name": string,"favourite_position"?: string | null,"id"?: string,"member_kind": string,"person_id": string,"role"?: string,"status"?: string
                   }
                   Update: {
-                    "club_id"?: string,"created_at"?: string,"display_name"?: string,"id"?: string,"member_kind"?: string,"person_id"?: string,"role"?: string,"status"?: string
+                    "club_id"?: string,"created_at"?: string,"display_name"?: string,"favourite_position"?: string | null,"id"?: string,"member_kind"?: string,"person_id"?: string,"role"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -231,14 +237,14 @@ isOneToOne: false
                   ]
                 },"clubs": {
                   Row: {
-                    "created_at": string,"currency": string,"id": string,"name": string,"slug": string,"time_zone": string
+                    "allowed_phone_countries": (string)[],"created_at": string,"currency": string,"id": string,"name": string,"slug": string,"time_zone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"currency"?: string,"id"?: string,"name": string,"slug": string,"time_zone"?: string
+                    "allowed_phone_countries"?: (string)[],"created_at"?: string,"currency"?: string,"id"?: string,"name": string,"slug": string,"time_zone"?: string
                   }
                   Update: {
-                    "created_at"?: string,"currency"?: string,"id"?: string,"name"?: string,"slug"?: string,"time_zone"?: string
+                    "allowed_phone_countries"?: (string)[],"created_at"?: string,"currency"?: string,"id"?: string,"name"?: string,"slug"?: string,"time_zone"?: string
                   }
                   Relationships: [
                     

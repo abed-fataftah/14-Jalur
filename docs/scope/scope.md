@@ -99,7 +99,7 @@ Players sign up once with name and phone number, proven by a code. Roles separat
 spec [0004](../specs/0004-phone-sign-in-roles/index.md)
 - [x] Design it (spec): `/architect phone sign in & roles`
 - [ ] Build it: `/develop phone sign in & roles`
-  - [ ] Thin thread: phone, code and card, through Supabase Auth, the sign up action, the caller and the shell, at three sizes (AC-1, AC-2, AC-3, AC-5, AC-6, AC-7)
+  - [x] Thin thread: phone, code and card, through Supabase Auth, the sign up action, the caller and the shell, at three sizes (AC-1, AC-2, AC-3, AC-5, AC-6, AC-7)
   - [ ] Code limits and channels: Turnstile, the WhatsApp or SMS setting, every error state, the Twilio checks on the test copy (AC-4)
   - [ ] Roles and powers: helper powers, role changes, the one permission check, the owner script, admin gating and the players screen (AC-11, AC-12, AC-13, AC-14, AC-15, AC-18)
   - [ ] Takeover and numbers: claiming an owner entered record, changing your own number, the owner moving a lost phone (AC-8, AC-9, AC-10, AC-11)

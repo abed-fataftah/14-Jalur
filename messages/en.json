@@ -14,7 +14,8 @@
       "label": "Main",
       "games": "Games",
       "me": "Me",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "finishSignUp": "Finish sign up"
     },
     "owner": {
       "tag": "Owner",
@@ -45,17 +46,6 @@
       "body": "This page is for the people who run the club.",
       "otherNumber": "Sign in with another number",
       "signIn": "Sign in"
-    }
-  },
-  "holding": {
-    "back": "See all games",
-    "me": {
-      "title": "Me",
-      "body": "Your card and your games will show here soon."
-    },
-    "signIn": {
-      "title": "Sign in",
-      "body": "Sign in opens here soon."
     }
   },
   "common": {
@@ -106,7 +96,29 @@
     "pending": "Saving",
     "failed": "Not saved",
     "games": "{n} games",
-    "gamesUnknown": "[N] games"
+    "gamesUnknown": "[N] games",
+    "title": "Make your card",
+    "body": "This is what the others see on the pitch.",
+    "name": {
+      "label": "Display name",
+      "help": "No one else in the club can have the same name.",
+      "taken": "That name is taken. Try another.",
+      "suggestion": "How about {name}?",
+      "useSuggestion": "Use {name}"
+    },
+    "position": {
+      "label": "Favourite position",
+      "keeper": "Keeper",
+      "defender": "Defender",
+      "midfielder": "Midfielder",
+      "forward": "Forward",
+      "any": "Any"
+    },
+    "create": "Create my card",
+    "photo": {
+      "later": "You can add a photo later."
+    },
+    "preview": "Your card preview"
   },
   "gallery": {
     "title": "UI gallery",
@@ -182,6 +194,58 @@
     "general": "Something went wrong. Please try again.",
     "not_signed_in": "Please sign in to continue.",
     "not_allowed": "You are not allowed to do that.",
-    "invalid_input": "Please check what you entered and try again."
+    "invalid_input": "Please check what you entered and try again.",
+    "account_unavailable": "This account cannot be used. Ask the club for help.",
+    "phone_in_use": "That number is already on another player. Ask an admin to merge the two.",
+    "phone_change_failed": "We could not change your number. Try again.",
+    "owner_role_fixed": "The owner role cannot be changed here.",
+    "own_payment_not_allowed": "Nobody can approve their own payment.",
+    "merge_two_accounts": "Both players have their own sign in, so they cannot be merged.",
+    "merge_booking_clash": "Both players are booked in the same game. Remove one booking first.",
+    "merge_not_allowed": "These two records cannot be merged.",
+    "merge_undo_blocked": "This merge cannot be undone any more."
+  },
+  "signIn": {
+    "title": "Sign in to book",
+    "titlePlain": "Sign in",
+    "body": "Your spot is waiting. We send a code to your WhatsApp.",
+    "bodySms": "We send a code to your phone by SMS.",
+    "back": "Back",
+    "phone": {
+      "label": "Phone number",
+      "country": "Country",
+      "invalid": "Enter a mobile number, like 12 345 6789.",
+      "countryNotAllowed": "Numbers from that country cannot sign in here yet."
+    },
+    "send": "Send code",
+    "legal": "By continuing you agree to the Terms and the Privacy notice.",
+    "captcha": "Checking that you are not a bot",
+    "captchaFailed": "We could not check that you are not a bot. Try again.",
+    "tooMany": "Too many tries. Wait {time}, then try again.",
+    "sendFailed": "We could not send the code. Try again.",
+    "code": {
+      "title": "Enter the code",
+      "label": "Sign in code",
+      "sent": "Sent by WhatsApp to {phone}.",
+      "sentSms": "Sent by SMS to {phone}.",
+      "change": "Change number",
+      "verify": "Verify",
+      "wait": "Send again in {time}",
+      "resend": "Send again",
+      "sms": "Send by SMS instead",
+      "invalid": "That code is not right or has expired. Try again, or send a new one.",
+      "canSendAgain": "You can send again."
+    }
+  },
+  "me": {
+    "title": "Me",
+    "card": "{name}, {position}",
+    "details": {
+      "title": "My details",
+      "name": "Display name",
+      "position": "Favourite position",
+      "phone": "Phone number"
+    },
+    "signOut": "Sign out"
   }
 }

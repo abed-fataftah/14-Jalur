@@ -29,6 +29,26 @@ export const ERROR_MESSAGE_KEYS = {
   money_rows_are_final: "errors.general",
   // Design system (spec 0003): parseFormation's error, for feature 6's action.
   invalid_formation: "errors.invalid_input",
+  // Phone sign in and roles (spec 0004).
+  invalid_phone: "signIn.phone.invalid",
+  country_not_allowed: "signIn.phone.countryNotAllowed",
+  too_many_tries: "signIn.tooMany",
+  captcha_failed: "signIn.captchaFailed",
+  send_failed: "signIn.sendFailed",
+  code_invalid: "signIn.code.invalid",
+  display_name_taken: "card.name.taken",
+  account_unavailable: "errors.account_unavailable",
+  phone_in_use: "errors.phone_in_use",
+  phone_change_failed: "errors.phone_change_failed",
+  member_not_found: "errors.general",
+  owner_role_fixed: "errors.owner_role_fixed",
+  not_a_helper: "errors.general",
+  own_payment_not_allowed: "errors.own_payment_not_allowed",
+  merge_two_accounts: "errors.merge_two_accounts",
+  merge_booking_clash: "errors.merge_booking_clash",
+  merge_not_allowed: "errors.merge_not_allowed",
+  merge_not_found: "errors.general",
+  merge_undo_blocked: "errors.merge_undo_blocked",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;
@@ -37,24 +57,42 @@ export type ErrorMessageKey =
 
 export const GENERAL_ERROR_KEY = "errors.general" as const;
 
-/** What every Server Action returns. A screen shows success only after ok is true. */
+/**
+ * What every Server Action returns. A screen shows success only after ok is
+ * true. A failure may carry a detail for the screen, such as a suggested
+ * display name or a wait in seconds. A detail never holds personal data
+ * beyond what the caller may already see.
+ */
 export type ActionResult<T = undefined> =
   | { ok: true; data: T }
-  | { ok: false; error: ErrorName | "unknown"; messageKey: ErrorMessageKey };
+  | {
+      ok: false;
+      error: ErrorName | "unknown";
+      messageKey: ErrorMessageKey;
+      detail?: string;
+    };
 
+/** Wraps data in a success result. */
 export function ok<T>(data: T): ActionResult<T> {
   return { ok: true, data };
 }
 
-export function fail(error: ErrorName): ActionResult<never> {
-  return { ok: false, error, messageKey: ERROR_MESSAGE_KEYS[error] };
+/** A failure with its message key, and a detail when one is given. */
+export function fail(error: ErrorName, detail?: string): ActionResult<never> {
+  return detail === undefined
+    ? { ok: false, error, messageKey: ERROR_MESSAGE_KEYS[error] }
+    : { ok: false, error, messageKey: ERROR_MESSAGE_KEYS[error], detail };
 }
 
 function isErrorName(value: string): value is ErrorName {
   return Object.hasOwn(ERROR_MESSAGE_KEYS, value);
 }
 
-type DatabaseErrorLike = { code?: string | null; message?: string | null };
+type DatabaseErrorLike = {
+  code?: string | null;
+  message?: string | null;
+  details?: string | null;
+};
 
 /**
  * Turns an error from a database call into a result the screen can show.
@@ -66,7 +104,7 @@ export function failFromDatabase(
 ): ActionResult<never> {
   const name = error.message ?? "";
   if (error.code === "P0001" && isErrorName(name)) {
-    return fail(name);
+    return fail(name, error.details ?? undefined);
   }
   logger.error("action.unlisted_error", {
     action,

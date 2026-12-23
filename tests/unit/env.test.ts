@@ -11,6 +11,8 @@ const VALID = {
   SUPABASE_SECRET_KEY: "secret",
   JOBS_SECRET: "a-jobs-secret-of-enough-length",
   DEFAULT_CLUB_ID: "00000000-0000-4000-8000-000000000014",
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA",
+  SIGN_IN_CHANNEL: "sms",
 } as const;
 
 async function loadServerEnv(overrides: Record<string, string> = {}) {

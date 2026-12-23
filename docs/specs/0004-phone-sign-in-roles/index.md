@@ -1,7 +1,7 @@
 # 0004. Phone sign in and roles
 
 **Date**: 2026-12-23
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

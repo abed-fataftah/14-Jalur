@@ -9,6 +9,9 @@ const publicSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   NEXT_PUBLIC_SITE_URL: z.url(),
+  // The Cloudflare Turnstile widget on the sign in page. Local and CI use
+  // Cloudflare's always pass test key.
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1),
 });
 
 const serverSchema = z.object({
@@ -16,6 +19,9 @@ const serverSchema = z.object({
   JOBS_SECRET: z.string().min(16),
   // The club used when no record or membership names one.
   DEFAULT_CLUB_ID: z.uuid(),
+  // The first channel a sign in code goes by. "sms" until WhatsApp codes are
+  // confirmed to work in that environment (spec 0004).
+  SIGN_IN_CHANNEL: z.enum(["whatsapp", "sms"]),
   // Optional until feature 9 sends notices.
   TWILIO_ACCOUNT_SID: z.string().min(1).optional(),
   TWILIO_AUTH_TOKEN: z.string().min(1).optional(),
@@ -53,6 +59,7 @@ export const publicEnv = parse(publicSchema, {
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
   NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
 });
 
 let cachedServerEnv: z.infer<typeof serverSchema> | undefined;
@@ -66,6 +73,7 @@ export function serverEnv(): z.infer<typeof serverSchema> {
     SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY,
     JOBS_SECRET: process.env.JOBS_SECRET,
     DEFAULT_CLUB_ID: process.env.DEFAULT_CLUB_ID,
+    SIGN_IN_CHANNEL: process.env.SIGN_IN_CHANNEL,
     TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID,
     TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN,
     TWILIO_WHATSAPP_FROM: process.env.TWILIO_WHATSAPP_FROM,

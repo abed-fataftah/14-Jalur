@@ -74,7 +74,7 @@ export function AppHeader({ viewer, look, children }: AppHeaderProps) {
               className={cn(
                 VIEW_AS_PLAYER_LINK,
                 // A player finds it in the account menu under 1024.
-                viewer.kind === "visitor"
+                viewer.kind !== "player"
                   ? "hidden md:inline-flex"
                   : "hidden lg:inline-flex",
               )}
@@ -88,7 +88,7 @@ export function AppHeader({ viewer, look, children }: AppHeaderProps) {
       {owner && children === undefined ? (
         <div className="flex h-[45px] items-center gap-6 border-b border-hairline px-(--j-gutter-phone) md:hidden">
           <TopNav set="owner" />
-          {viewer.kind === "visitor" ? (
+          {viewer.kind !== "player" ? (
             // A visitor has no account menu, so View as player sits here.
             <Link href="/" className={cn(VIEW_AS_PLAYER_LINK, "ml-auto")}>
               {t("shell.owner.viewAsPlayer")}

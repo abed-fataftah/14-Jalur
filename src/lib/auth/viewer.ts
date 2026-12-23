@@ -6,21 +6,40 @@ import type { Caller } from "@/lib/auth/caller";
  */
 export type Viewer =
   | { readonly kind: "visitor" }
+  | { readonly kind: "unfinished" }
   | {
       readonly kind: "player";
-      readonly displayName: string | undefined;
+      readonly displayName: string;
       readonly canAdmin: boolean;
     };
 
-/**
- * Turns a caller into a viewer for the shell. Pure. Until feature 5 adds the
- * person record, a signed in person has no display name and cannot admin.
- */
+/** True for the owner and for an active helper who holds at least one live power. Pure. */
+export function canOpenAdmin(caller: Caller): boolean {
+  if (caller.kind !== "person") {
+    return false;
+  }
+  switch (caller.role) {
+    case "owner":
+      return true;
+    case "helper":
+      return caller.status === "active" && caller.powers.length > 0;
+    case "player":
+      return false;
+  }
+}
+
+/** Turns a caller into a viewer for the shell. Pure. */
 export function toViewer(caller: Caller): Viewer {
   switch (caller.kind) {
     case "visitor":
       return { kind: "visitor" };
+    case "unfinished":
+      return { kind: "unfinished" };
     case "person":
-      return { kind: "player", displayName: undefined, canAdmin: false };
+      return {
+        kind: "player",
+        displayName: caller.displayName,
+        canAdmin: canOpenAdmin(caller),
+      };
   }
 }

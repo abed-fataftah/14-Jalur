@@ -17,6 +17,10 @@ jobs:
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
       JOBS_SECRET: local-dev-jobs-secret
       DEFAULT_CLUB_ID: 00000000-0000-4000-8000-000000000014
+      SIGN_IN_CHANNEL: sms
+      # Cloudflare's always pass Turnstile test keys (spec 0004).
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+      SUPABASE_AUTH_CAPTCHA_SECRET: 1x0000000000000000000000000000000AA
     steps:
       - uses: actions/checkout@v4
 

@@ -31,14 +31,24 @@ export function systemClient() {
   );
 }
 
-/** Fixed test numbers and code from supabase/config.jsonc. They never call Twilio. */
+/**
+ * Fixed test numbers and code from supabase/config.jsonc. They never call
+ * Twilio. 01 and 02 belong to the seed people. Supabase allows one code per
+ * number every 60 seconds, so a test that signs in should use its own number.
+ */
 export const TEST_PHONES = ["+60123456701", "+60123456702"] as const;
 export const TEST_CODE = "123456";
+
+/** Cloudflare's dummy Turnstile token, accepted by the local test secret. */
+export const TEST_CAPTCHA_TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
 
 /** A signed in person, through the same door as the app: phone number and code. */
 export async function personClient(phone: string = TEST_PHONES[0]) {
   const client = visitorClient();
-  const sent = await client.auth.signInWithOtp({ phone });
+  const sent = await client.auth.signInWithOtp({
+    phone,
+    options: { captchaToken: TEST_CAPTCHA_TOKEN },
+  });
   if (sent.error) {
     throw sent.error;
   }

@@ -10,22 +10,64 @@ import { toViewer } from "@/lib/auth/viewer";
 // Spec 0003: AC-5 and AC-6 (which links the shells show and which one is
 // current), and the shell viewer from the verify value sourcing table.
 
+const PERSON = {
+  kind: "person",
+  authUserId: "secret-user-id",
+  personId: "secret-person-id",
+  memberId: "secret-member-id",
+  clubId: "club-1",
+  displayName: "Ali",
+  favouritePosition: "keeper",
+  phone: "+60123456701",
+  locale: "en",
+  role: "player",
+  status: "active",
+  powers: [],
+} as const;
+
 describe("toViewer", () => {
   it("turns a visitor into a visitor viewer", () => {
     expect(toViewer({ kind: "visitor" })).toEqual({ kind: "visitor" });
   });
 
-  it("turns a signed in person into a player who cannot admin yet", () => {
-    expect(toViewer({ kind: "person", authUserId: "user-1" })).toEqual({
+  it("turns an unfinished sign in into an unfinished viewer (spec 0004, AC-5)", () => {
+    expect(
+      toViewer({ kind: "unfinished", authUserId: "u1", phone: "+60123456701" }),
+    ).toEqual({ kind: "unfinished" });
+  });
+
+  it("turns a player into a viewer with their name who cannot admin", () => {
+    expect(toViewer(PERSON)).toEqual({
       kind: "player",
-      displayName: undefined,
+      displayName: "Ali",
       canAdmin: false,
     });
   });
 
-  it("never passes the auth user id on to the shell", () => {
-    const viewer = toViewer({ kind: "person", authUserId: "secret-user-id" });
-    expect(JSON.stringify(viewer)).not.toContain("secret-user-id");
+  it("lets the owner and an active helper with a power admin (spec 0004, AC-14)", () => {
+    expect(toViewer({ ...PERSON, role: "owner" })).toMatchObject({
+      canAdmin: true,
+    });
+    expect(
+      toViewer({ ...PERSON, role: "helper", powers: ["games"] }),
+    ).toMatchObject({ canAdmin: true });
+    expect(toViewer({ ...PERSON, role: "helper", powers: [] })).toMatchObject({
+      canAdmin: false,
+    });
+    expect(
+      toViewer({
+        ...PERSON,
+        role: "helper",
+        status: "blocked",
+        powers: ["games"],
+      }),
+    ).toMatchObject({ canAdmin: false });
+  });
+
+  it("never passes ids or the phone on to the shell", () => {
+    const shown = JSON.stringify(toViewer(PERSON));
+    expect(shown).not.toContain("secret");
+    expect(shown).not.toContain("+60123456701");
   });
 });
 

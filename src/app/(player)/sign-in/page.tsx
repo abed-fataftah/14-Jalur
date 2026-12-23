@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { SignInFlow } from "@/features/sign-in/components/sign-in-flow";
-import { getSignInSettings } from "@/features/sign-in/queries";
+import {
+  getClaimableRecord,
+  getSignInSettings,
+} from "@/features/sign-in/queries";
 import { getCaller } from "@/lib/auth/caller";
 import { safeNext, withSpot } from "@/lib/auth/safe-next";
 import { publicEnv } from "@/lib/env";
@@ -30,7 +33,10 @@ export default async function SignInPage({
     redirect(nextPath);
   }
 
-  const settings = await getSignInSettings(caller);
+  const [settings, prefilledName] = await Promise.all([
+    getSignInSettings(caller),
+    getClaimableRecord(caller),
+  ]);
 
   return (
     <SignInFlow
@@ -40,7 +46,7 @@ export default async function SignInPage({
       allowedCountries={settings.allowedCountries}
       channel={settings.channel}
       siteKey={publicEnv.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
-      prefilledName={undefined}
+      prefilledName={prefilledName}
     />
   );
 }

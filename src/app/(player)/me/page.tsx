@@ -4,6 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { PlayerCard } from "@/components/pitch/player-card";
 import { Button } from "@/components/ui/button";
 import { signOut } from "@/features/sign-in/actions";
+import { ChangeNumber } from "@/features/sign-in/components/change-number";
+import { getSignInSettings } from "@/features/sign-in/queries";
 import { getCaller } from "@/lib/auth/caller";
 import { signInPath } from "@/lib/auth/safe-next";
 
@@ -24,7 +26,10 @@ export default async function MePage() {
     redirect(signInPath("/me"));
   }
 
-  const t = await getTranslations();
+  const [t, settings] = await Promise.all([
+    getTranslations(),
+    getSignInSettings(caller),
+  ]);
   const position = t(`role.${caller.favouritePosition}`);
 
   return (
@@ -74,6 +79,9 @@ export default async function MePage() {
               <dd className="text-right tabular-nums">{caller.phone}</dd>
             </div>
           </dl>
+          <div className="mt-2 flex">
+            <ChangeNumber allowedCountries={settings.allowedCountries} />
+          </div>
         </section>
         <form action={signOut}>
           <Button

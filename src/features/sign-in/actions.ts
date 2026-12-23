@@ -1,6 +1,7 @@
 "use server";
 
 import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getCaller, readSignedInCaller } from "@/lib/auth/caller";
 import { HOME_PATH } from "@/lib/auth/safe-next";
@@ -10,12 +11,21 @@ import { parseMobile } from "@/lib/phone";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { LOCALE_COOKIE, LOCALES } from "@/i18n/request";
 import { toSignInError, type SignInError } from "./errors";
-import { getSignInSettings, type SignInChannel } from "./queries";
 import {
+  getClaimableRecord,
+  getSignInSettings,
+  isPhoneFree,
+  type SignInChannel,
+} from "./queries";
+import {
+  confirmPhoneChangeSchema,
   createCardSchema,
+  startPhoneChangeSchema,
   sendCodeSchema,
   verifyCodeSchema,
+  type ConfirmPhoneChangeInput,
   type CreateCardInput,
+  type StartPhoneChangeInput,
   type SendCodeInput,
   type VerifyCodeInput,
 } from "./schemas";
@@ -26,7 +36,13 @@ export type CodeSent = {
   readonly phone: string;
 };
 
-export type VerifyOutcome = "ready" | "needs_card";
+export type VerifyOutcome =
+  | { readonly status: "ready" }
+  | {
+      readonly status: "needs_card";
+      /** The name of the record this phone takes over, shown filled in. */
+      readonly prefilledName: string | undefined;
+    };
 
 const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
 
@@ -115,7 +131,10 @@ export async function verifyCode(
     outcome: caller.kind,
   });
   if (caller.kind !== "person") {
-    return ok("needs_card");
+    return ok({
+      status: "needs_card",
+      prefilledName: await getClaimableRecord(caller),
+    });
   }
 
   if (LOCALES.some((locale) => locale === caller.locale)) {
@@ -126,7 +145,7 @@ export async function verifyCode(
       maxAge: ONE_YEAR_SECONDS,
     });
   }
-  return ok("ready");
+  return ok({ status: "ready" });
 }
 
 /**
@@ -171,4 +190,83 @@ export async function signOut(): Promise<never> {
   const supabase = await createSupabaseServerClient();
   await supabase.auth.signOut({ scope: "local" });
   redirect(HOME_PATH);
+}
+
+/**
+ * Me, change number, step 1: checks the new number (allowed country, held by
+ * no other person), then asks Supabase Auth to send a code to it.
+ */
+export async function startPhoneChange(
+  input: StartPhoneChangeInput,
+): Promise<ActionResult<{ readonly phone: string }>> {
+  const parsed = startPhoneChangeSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_phone");
+  }
+  const caller = await getCaller();
+  if (caller.kind !== "person") {
+    return fail("not_signed_in");
+  }
+
+  const settings = await getSignInSettings(caller);
+  const phone = parseMobile(
+    parsed.data.country,
+    parsed.data.nationalNumber,
+    settings.allowedCountries,
+  );
+  if (!phone.ok) {
+    return fail(phone.error);
+  }
+  if (!(await isPhoneFree(caller, phone.e164))) {
+    return fail("phone_in_use");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.updateUser({ phone: phone.e164 });
+  if (error) {
+    const named = toSignInError(error);
+    logger.info("phone_change.code_refused", {
+      phone: maskPhone(phone.e164),
+      reason: named.name,
+      code: error.code ?? null,
+    });
+    return failSignIn(named);
+  }
+  logger.info("phone_change.code_sent", { phone: maskPhone(phone.e164) });
+  return ok({ phone: phone.e164 });
+}
+
+/**
+ * Me, change number, step 2: proves the new number. The database trigger
+ * copies it to the person in the same transaction.
+ */
+export async function confirmPhoneChange(
+  input: ConfirmPhoneChangeInput,
+): Promise<ActionResult<"changed">> {
+  const parsed = confirmPhoneChangeSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("code_invalid");
+  }
+  const caller = await getCaller();
+  if (caller.kind !== "person") {
+    return fail("not_signed_in");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.verifyOtp({
+    phone: parsed.data.phone,
+    token: parsed.data.code,
+    type: "phone_change",
+  });
+  if (error) {
+    const named = toSignInError(error);
+    // A refusal by the phone trigger comes back as a general error.
+    return named.name === "send_failed"
+      ? fail("phone_change_failed")
+      : failSignIn(named);
+  }
+
+  logger.info("phone_change.done", { phone: maskPhone(parsed.data.phone) });
+  revalidatePath("/me");
+  return ok("changed");
 }

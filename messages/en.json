@@ -246,7 +246,17 @@
       "position": "Favourite position",
       "phone": "Phone number"
     },
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "phone": {
+      "change": "Change number",
+      "changeLabel": "Change your phone number",
+      "title": "Change your number",
+      "body": "We send a code to the new number. Your games and balance stay with you.",
+      "newNumber": "New phone number",
+      "send": "Send code",
+      "cancel": "Cancel",
+      "done": "Your number is changed."
+    }
   },
   "admin": {
     "home": {
@@ -313,6 +323,20 @@
       "title": "Role changes",
       "empty": "No role changes yet.",
       "line": "{from} to {to}"
+    },
+    "move": {
+      "open": "Move to a new number",
+      "title": "Move to a new number",
+      "body": "For a player who lost their phone. Check who they are first. Every session on the old phone ends at once.",
+      "newNumber": "New phone number",
+      "next": "Continue",
+      "confirmTitle": "Move this account?",
+      "confirmBody": "{name} (•••• {old}) moves to {phone}. They sign in with the new number to get their account back.",
+      "confirmNoPhone": "{name} moves to {phone}. They sign in with the new number to get their account back.",
+      "confirm": "Move the account",
+      "back": "Back",
+      "cancel": "Cancel",
+      "done": "Moved. {name} now signs in with •••• {last4}."
     }
   }
 }

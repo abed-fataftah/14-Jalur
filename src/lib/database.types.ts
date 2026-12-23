@@ -14,6 +14,9 @@ export type Database = {
             "complete_sign_up":
 { Args: { "display_name": string,"favourite_position"?: string,"request_id": string }; Returns: Json
                            },
+"move_phone":
+{ Args: { "person_id": string,"phone": string,"request_id": string }; Returns: Json
+                           },
 "set_helper_powers":
 { Args: { "member_id": string,"powers": (string)[],"request_id": string }; Returns: Json
                            },
@@ -48,6 +51,9 @@ export type Database = {
 { Args: { "club_id": string,"from_time": string,"to_time": string }; Returns: {
               "charged_sen": number,"open_sen": number,"pot": string,"settled_grant_sen": number,"settled_money_sen": number
             }[]
+                           },
+"system_phone_free":
+{ Args: { "phone": string }; Returns: boolean
                            },
 "system_record_payment":
 { Args: { "amount_sen": number,"charge_ids"?: (string)[],"club_id": string,"direction": string,"method": string,"note"?: string,"payer_person_id": string,"received_at"?: string,"received_by_person_id"?: string,"request_id": string }; Returns: Json

@@ -39,3 +39,51 @@ export async function getSignInSettings(
     channel: env.SIGN_IN_CHANNEL,
   };
 }
+
+/**
+ * The display name of the record an unfinished caller's phone would take
+ * over at step 3 (a record the owner entered, with no sign in), so the card
+ * step can show it filled in. Undefined for anyone else.
+ */
+export async function getClaimableRecord(
+  caller: Caller,
+): Promise<string | undefined> {
+  if (caller.kind !== "unfinished" || caller.phone === undefined) {
+    return undefined;
+  }
+  const { data, error } = await createSupabaseAdminClient()
+    .from("people")
+    .select(
+      "id, club_members!club_members_person_id_fkey (club_id, display_name, status)",
+    )
+    .eq("phone", caller.phone)
+    .is("auth_user_id", null)
+    .is("merged_into_id", null)
+    .is("removed_at", null)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`sign_in.claimable_read_failed: ${error.code}`);
+  }
+  const member = data?.club_members.find(
+    (row) =>
+      row.club_id === serverEnv().DEFAULT_CLUB_ID && row.status !== "removed",
+  );
+  return member?.display_name;
+}
+
+/** True when no person holds this phone (E.164). For a signed in person only. */
+export async function isPhoneFree(
+  caller: Caller,
+  phone: string,
+): Promise<boolean> {
+  if (caller.kind !== "person") {
+    return false;
+  }
+  const { data, error } = await createSupabaseAdminClient()
+    .schema("api")
+    .rpc("system_phone_free", { phone });
+  if (error) {
+    throw new Error(`sign_in.phone_free_failed: ${error.code}`);
+  }
+  return data === true;
+}

@@ -174,9 +174,12 @@ export function SignInFlow({
     }
 
     trackEvent("otp_verified");
-    if (result.data === "ready") {
+    if (result.data.status === "ready") {
       finish();
       return;
+    }
+    if (result.data.prefilledName !== undefined && name === "") {
+      setName(result.data.prefilledName);
     }
     setPending(undefined);
     goTo("card");

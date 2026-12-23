@@ -27,6 +27,15 @@ export const createCardSchema = z.object({
   favouritePosition: z.enum(POSITIONS),
 });
 
+export const startPhoneChangeSchema = z.object({
+  country: z.string().regex(/^[A-Z]{2}$/),
+  nationalNumber: z.string().min(1).max(30),
+});
+
+export const confirmPhoneChangeSchema = verifyCodeSchema;
+
+export type StartPhoneChangeInput = z.infer<typeof startPhoneChangeSchema>;
+export type ConfirmPhoneChangeInput = z.infer<typeof confirmPhoneChangeSchema>;
 export type SendCodeInput = z.infer<typeof sendCodeSchema>;
 export type VerifyCodeInput = z.infer<typeof verifyCodeSchema>;
 export type CreateCardInput = z.infer<typeof createCardSchema>;

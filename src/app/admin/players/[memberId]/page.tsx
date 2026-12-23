@@ -3,8 +3,10 @@ import { notFound, redirect } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { SupportScreen } from "@/components/shell/support-screen";
 import { TextLink } from "@/components/text-link";
+import { MovePhone } from "@/features/players/components/move-phone";
 import { RoleControls } from "@/features/players/components/role-controls";
 import { getPlayer } from "@/features/players/queries";
+import { getSignInSettings } from "@/features/sign-in/queries";
 import { adminGate, isOwner } from "@/lib/auth/admin-gate";
 import { getCaller } from "@/lib/auth/caller";
 import { toViewer } from "@/lib/auth/viewer";
@@ -50,6 +52,7 @@ export default async function PlayerPage({
   const t = await getTranslations("players");
   const format = await getFormatter();
   const owner = isOwner(gate.caller);
+  const settings = await getSignInSettings(gate.caller);
   const phoneShown =
     player.phone ??
     (player.last4 === undefined
@@ -93,6 +96,16 @@ export default async function PlayerPage({
             player.kind === "account" && player.status === "active"
           }
           powers={player.powers}
+        />
+      ) : undefined}
+
+      {owner && player.role !== "owner" ? (
+        <MovePhone
+          memberId={player.memberId}
+          personId={player.personId}
+          displayName={player.displayName}
+          oldLast4={player.last4}
+          allowedCountries={settings.allowedCountries}
         />
       ) : undefined}
 

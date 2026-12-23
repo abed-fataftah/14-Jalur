@@ -62,6 +62,13 @@ for (const route of ["/", "/admin", "/no-such-page"]) {
   }) => {
     await page.goto(route);
     await settle(page);
+    // A support screen moves focus to its title once the page is live. Wait
+    // for that, so it never lands between two Tab presses and reads as a
+    // control (a title focused by script has no ring, by design).
+    const scriptFocusedTitle = page.locator('h1[tabindex="-1"]');
+    if ((await scriptFocusedTitle.count()) > 0) {
+      await expect(scriptFocusedTitle).toBeFocused();
+    }
     const seen = new Set<string>();
     for (let step = 0; step < 40; step += 1) {
       await page.keyboard.press("Tab");

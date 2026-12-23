@@ -83,6 +83,46 @@ test("a visitor sees the player shell for this screen size", async ({
   }
 });
 
+test("the logo is the club mark, named 14 Jalur, at its size for this screen", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const phone = await isPhoneWidth(page);
+  const logo = page
+    .getByRole("banner")
+    .getByRole("img", { name: messages.app.name, exact: true });
+  await expect(logo).toBeVisible();
+  await expect(logo).toHaveAttribute("src", /logo-mark\.png/);
+  const box = await logo.boundingBox();
+  expect([Math.round(box?.width ?? 0), Math.round(box?.height ?? 0)]).toEqual(
+    phone ? [34, 31] : [40, 36],
+  );
+});
+
+// Spec 0003, AC-5 and AC-6: a link is current only on its exact address.
+for (const [path, current, other] of [
+  ["/", messages.shell.nav.games, messages.shell.nav.me],
+  ["/me", messages.shell.nav.me, messages.shell.nav.games],
+  ["/admin", messages.shell.nav.games, messages.shell.owner.newGame],
+  ["/admin/games/new", messages.shell.owner.newGame, messages.shell.nav.games],
+] as const) {
+  test(`on ${path} only the ${current} link is marked current`, async ({
+    page,
+  }) => {
+    await page.goto(path);
+    const nav = page.getByRole("navigation", {
+      name: messages.shell.nav.label,
+    });
+    await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
+    await expect(
+      nav.getByRole("link", { name: current, exact: true }),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(
+      nav.getByRole("link", { name: other, exact: true }),
+    ).not.toHaveAttribute("aria-current", "page");
+  });
+}
+
 test("Tab reaches the skip link first and it moves past the top bar", async ({
   page,
 }) => {

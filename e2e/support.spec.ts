@@ -169,6 +169,42 @@ test("the shell links and Sign in land on real pages", async ({ page }) => {
   );
 });
 
+// Spec 0003, AC-7: each support screen records its one event in the browser,
+// and the error screen logs its line without the error message.
+for (const [path, event] of [
+  ["/no-such-page", "not_found_seen"],
+  ["/admin", "no_access_seen"],
+  ["/dev/ui/throw", "error_seen"],
+] as const) {
+  test(`${path} records the ${event} event`, async ({ page }) => {
+    const lines: string[] = [];
+    page.on("console", (message) => lines.push(message.text()));
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect
+      .poll(() => lines.filter((line) => line.includes(`"event":"${event}"`)))
+      .not.toHaveLength(0);
+  });
+}
+
+test("the error screen's log line leaves out the error message", async ({
+  page,
+}) => {
+  const lines: string[] = [];
+  page.on("console", (message) => lines.push(message.text()));
+  await page.goto("/dev/ui/throw");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    support.error.title,
+  );
+  await expect
+    .poll(() => lines.filter((line) => line.includes('"screen.error"')))
+    .not.toHaveLength(0);
+  const screenLines = lines.filter((line) => line.includes('"screen.error"'));
+  for (const line of screenLines) {
+    expect(line).not.toContain("Gallery sample error");
+  }
+});
+
 for (const path of ["/me", "/sign-in", "/admin", "/no-such-page"]) {
   test(`${path} passes the automatic accessibility scan`, async ({ page }) => {
     await page.goto(path);

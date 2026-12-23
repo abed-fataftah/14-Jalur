@@ -105,7 +105,7 @@ spec [0004](../specs/0004-phone-sign-in-roles/index.md) · code in `src/features
   - [x] Takeover and numbers: claiming an owner entered record, changing your own number, the owner moving a lost phone (AC-8, AC-9, AC-10, AC-11)
   - [x] Merge, undo and close the surface: merge and undo with their screen, error names, advisors, types, environments checklist, accessibility sweep (AC-16, AC-17, AC-19, AC-20)
 - [x] Verify it: `/check verify phone sign in & roles`
-- [ ] Test it: `/test phone sign in & roles`
+- [x] Test it: `/test phone sign in & roles`
 - [ ] Review it (fresh model): `/check review phone sign in & roles`
 - [ ] Document it: `/document phone sign in & roles`
 

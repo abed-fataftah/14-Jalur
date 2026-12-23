@@ -26,6 +26,7 @@ pnpm dev            # Dev server at http://localhost:3000 (keep port 3000, the d
 pnpm build          # Build
 pnpm lint           # ESLint
 pnpm typecheck      # Types
+pnpm format         # Prettier write (format:check is the CI check)
 pnpm test           # Vitest: unit and database tests (needs the local database)
 pnpm e2e            # Playwright at three screen sizes
 pnpm db:types       # Regenerate src/lib/database.types.ts, run after every migration
@@ -50,6 +51,8 @@ Architecture style: Functional.
 - No visible text inside a component: every string comes from `messages/en.json` through next-intl. Money is whole sen, shown only by `formatMoney()`.
 - Named exports only. Default exports only where Next.js or a tool requires one (page, layout, route and config files).
 - Every exported function in `src/lib/` and in a feature's `actions.ts` and `queries.ts` carries a short doc comment.
+- Design system: build all UI to `design.md` (art direction and the maximalist product bar); token values live in CSS (`src/app/tokens.css`, kept equal to `design-handoff/tokens.css` by a unit test). `design-handoff/` is the approved design record: read it, never import from it.
+- Shared UI lives in `src/components/`: `ui/` holds the restyled shadcn components, `shell/` the player and owner shells and support screens, `pitch/` the player card and pitch (position logic in `src/lib/pitch/`). No raw hex colour or millisecond value outside `tokens.css`. The `/dev/ui` gallery serves only when `UI_GALLERY` is `on`.
 - Accessibility baseline is WCAG AA: every screen works by touch, mouse, keyboard and screen reader at phone, tablet and laptop sizes.
 - Commit messages follow Conventional Commits (`feat:`, `fix:`, `chore:` and so on).
 - Testing gate: each feature ships with Vitest unit tests, database function tests that go through the `api` wrappers, and Playwright tests at all three sizes. Tests are written after the build with `/test`.

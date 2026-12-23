@@ -16,7 +16,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 1 | Stack & architecture | Foundation | done |
 | 2 | Coding standards & tooling | Foundation | done |
 | 3 | Data model | Foundation | done |
-| 4 | Design system & UI foundation | Foundation | in-progress |
+| 4 | Design system & UI foundation | Foundation | done |
 | 5 | Phone sign in & roles | Slice 1 | planned |
 | 6 | Game creation | Slice 1 | planned |
 | 7 | Pitch booking | Slice 1 | planned |
@@ -86,8 +86,8 @@ spec [0003](../specs/0003-design-system-ui-foundation/index.md) · code in `src/
   - [x] Shell complete: owner shell, support screens, holding pages and the offline banner (AC-6, AC-7, AC-8, AC-9)
   - [x] Player card and pitch: both skins, the position functions, both pitch modes, flat and tilted (AC-10, AC-11, AC-12, AC-13)
   - [x] Sweep: accessibility, reduced motion, text and size checks (AC-15, AC-16, AC-17, AC-18)
-- [ ] Verify it: `/check verify design system & UI foundation`
-- [ ] Test it: `/test design system & UI foundation`
+- [x] Verify it: `/check verify design system & UI foundation`
+- [x] Test it: `/test design system & UI foundation`
 
 ## Slice 1: Core booking loop
 

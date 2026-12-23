@@ -6,48 +6,48 @@ Local setup for these steps: `pnpm db:start`, `.env.local` with `UI_GALLERY=on`,
 
 ## UI / manual
 
-- [ ] Open `/` at 390, 820 and 1366 wide → dark page (`--j-night`), `html` has class `dark`, title in Big Shoulders (Display cut), body in Figtree → AC-2, AC-3
-- [ ] DevTools Network on `/` → no request to `fonts.googleapis.com` or `fonts.gstatic.com` → AC-3
-- [ ] `/` at 390 → top bar 52 high, bottom tabs 60 high with Games (current, yellow) and Me; at 820 → top bar 64 with both links, no bottom bar; a visitor sees Sign in in the top bar → AC-5
-- [ ] Click Me, then Sign in → each lands on a holding page (one `h1`, one line, See all games button), not the not found screen → AC-9
-- [ ] `/admin` and `/admin/games/new` at 1366 → Owner tag, View as player link to `/`, sidebar 220 wide with Games and New game, Owners only screen, Sign in link to `/sign-in` → AC-6, AC-7
-- [ ] `/admin` at 390 and 320 → owner links in a second top bar row, View as player at its end, no bottom tabs, nothing scrolls sideways → AC-6, AC-15
-- [ ] `/no-such-page` → status 404, "No game here", focus on the title, See all games → AC-7
-- [ ] `/dev/ui/throw` → "That did not work"; press Try again → spinner in the button while it fetches again, the same screen comes back → AC-7
-- [ ] Any page, DevTools Network set to Offline → banner "You are offline. We will try again when you are back." at the top; back online → it goes → AC-8
-- [ ] `/dev/ui` → every base component, both card skins in three sizes and five states, the three pitches → AC-4, AC-10, AC-12, AC-14
-- [ ] `/dev/ui` at 1366 → the 7 a side pitch is tilted, far cards smaller, near cards larger, the nearer card drawn on top; at 390 → the same pitch flat with compact cards → AC-12, AC-13
-- [ ] `/dev/ui`, tilted pitch → tap "+ DEF" → yellow target; tap again → cleared. The Closed spot cannot be focused or pressed → AC-12
-- [ ] Production deployment without `UI_GALLERY` → `/dev/ui` answers 404 → AC-14
-- [ ] With the OS set to reduce motion → dialogs, the sheet and the menu open with no movement; nothing is left half shown → AC-16
-- [ ] Keyboard only on `/`, `/admin`, `/dev/ui` → first Tab is the skip link; every control shows the yellow ring and is never under the top bar or tabs → AC-15
+- [x] Open `/` at 390, 820 and 1366 wide → dark page (`--j-night`), `html` has class `dark`, title in Big Shoulders (Display cut), body in Figtree → AC-2, AC-3
+- [x] DevTools Network on `/` → no request to `fonts.googleapis.com` or `fonts.gstatic.com` → AC-3
+- [x] `/` at 390 → top bar 52 high, bottom tabs 60 high with Games (current, yellow) and Me; at 820 → top bar 64 with both links, no bottom bar; a visitor sees Sign in in the top bar → AC-5
+- [x] Click Me, then Sign in → each lands on a holding page (one `h1`, one line, See all games button), not the not found screen → AC-9
+- [x] `/admin` and `/admin/games/new` at 1366 → Owner tag, View as player link to `/`, sidebar 220 wide with Games and New game, Owners only screen, Sign in link to `/sign-in` → AC-6, AC-7
+- [x] `/admin` at 390 and 320 → owner links in a second top bar row, View as player at its end, no bottom tabs, nothing scrolls sideways → AC-6, AC-15
+- [x] `/no-such-page` → status 404, "No game here", focus on the title, See all games → AC-7
+- [x] `/dev/ui/throw` → "That did not work"; press Try again → spinner in the button while it fetches again, the same screen comes back → AC-7
+- [x] Any page, DevTools Network set to Offline → banner "You are offline. We will try again when you are back." at the top; back online → it goes → AC-8
+- [x] `/dev/ui` → every base component, both card skins in three sizes and five states, the three pitches → AC-4, AC-10, AC-12, AC-14
+- [x] `/dev/ui` at 1366 → the 7 a side pitch is tilted, far cards smaller, near cards larger, the nearer card drawn on top; at 390 → the same pitch flat with compact cards → AC-12, AC-13
+- [x] `/dev/ui`, tilted pitch → tap "+ DEF" → yellow target; tap again → cleared. The Closed spot cannot be focused or pressed → AC-12
+- [x] Production deployment without `UI_GALLERY` → `/dev/ui` answers 404 → AC-14
+- [x] With the OS set to reduce motion → dialogs, the sheet and the menu open with no movement; nothing is left half shown → AC-16
+- [x] Keyboard only on `/`, `/admin`, `/dev/ui` → first Tab is the skip link; every control shows the yellow ring and is never under the top bar or tabs → AC-15
 
 ## Commands
 
-- [ ] `pnpm vitest run tests/unit/tokens.test.ts` → every package token present with the same value, only the two font tokens differ → AC-1
-- [ ] `pnpm vitest run tests/unit/pitch.test.ts` → presets and check values in both modes, fallbacks never throw, `projectSpot` 1 at centre, about 0.92 and 1.10 at the ends → AC-11, AC-13
-- [ ] `pnpm vitest run tests/unit/gallery.test.ts` → the gallery is on only for exactly `on` → AC-14
-- [ ] `pnpm vitest run tests/unit/raw-values.test.ts` → no raw hex and no raw millisecond value in `src/components` or `src/app` (outside `tokens.css`) → AC-4
-- [ ] `pnpm vitest run tests/unit/dependencies.test.ts` → no motion, drag or theme switcher library → AC-18
-- [ ] `pnpm lint` → the literal text rule (plus `aria-label`, `alt`, `title`, `placeholder`) reports nothing → AC-17
-- [ ] `PORT=3100 pnpm e2e` → shell, gallery, support, pitch and sweep specs pass at phone, tablet and laptop, including the axe scans of `/`, `/me`, `/sign-in`, `/admin`, an unknown address and `/dev/ui` → AC-4 to AC-16
-- [ ] `pnpm build`, then `pnpm start --port 3200` and `PORT=3200 E2E_PROD=1 pnpm exec playwright test e2e/bundle.spec.ts --project=laptop` → scripts on the first load of `/` under 220 KB (211.2 KB on 2026-12-23) → AC-18
+- [x] `pnpm vitest run tests/unit/tokens.test.ts` → every package token present with the same value, only the two font tokens differ → AC-1
+- [x] `pnpm vitest run tests/unit/pitch.test.ts` → presets and check values in both modes, fallbacks never throw, `projectSpot` 1 at centre, about 0.92 and 1.10 at the ends → AC-11, AC-13
+- [x] `pnpm vitest run tests/unit/gallery.test.ts` → the gallery is on only for exactly `on` → AC-14
+- [x] `pnpm vitest run tests/unit/raw-values.test.ts` → no raw hex and no raw millisecond value in `src/components` or `src/app` (outside `tokens.css`) → AC-4
+- [x] `pnpm vitest run tests/unit/dependencies.test.ts` → no motion, drag or theme switcher library → AC-18
+- [x] `pnpm lint` → the literal text rule (plus `aria-label`, `alt`, `title`, `placeholder`) reports nothing → AC-17
+- [x] `PORT=3100 pnpm e2e` → shell, gallery, support, pitch and sweep specs pass at phone, tablet and laptop, including the axe scans of `/`, `/me`, `/sign-in`, `/admin`, an unknown address and `/dev/ui` → AC-4 to AC-16
+- [x] `pnpm build`, then `pnpm start --port 3200` and `PORT=3200 E2E_PROD=1 pnpm exec playwright test e2e/bundle.spec.ts --project=laptop` → scripts on the first load of `/` under 220 KB (211.2 KB on 2026-12-23) → AC-18
 
 ## Value sourcing
 
 - [ ] Tokens: change a colour in `src/app/tokens.css` only → the token test fails; change it in both files → it passes (source: `design-handoff/tokens.css`)
-- [ ] Fonts: `--j-font-display` computes with the `next/font` face first (source: `next/font/google` in `src/app/fonts.ts`)
+- [x] Fonts: `--j-font-display` computes with the `next/font` face first (source: `next/font/google` in `src/app/fonts.ts`)
 - [ ] Shell viewer: as a visitor the top bar shows Sign in; with a signed in session it shows the round account button, whose menu holds Me (source: `toViewer(await getCaller())`)
 - [ ] Current link: `/me` marks Me, `/admin/games/new` marks New game only, `/admin` marks Games only (source: `usePathname()` exact match)
 - [ ] Shell words, support copy, holding copy: edit a value in `messages/en.json` → the screen changes (source: `shell.*`, `support.*`, `holding.*`)
 - [ ] Logo: `public/logo-mark.png`, 40 by 36 from 768, 34 by 31 under it, alt "14 Jalur" (source: `app.name`)
-- [ ] Retry: Try again triggers a fresh request for the page (source: `retry()` from Next.js)
+- [x] Retry: Try again triggers a fresh request for the page (source: `retry()` from Next.js)
 - [ ] No access link: visitor sees "Sign in", a signed in person sees "Sign in with another number", both to `/sign-in` (source: `viewer.kind`)
 - [ ] Card: name, role, photo, state come from props; with no games count the full card shows "[N] games" (source: props, `card.gamesUnknown`)
 - [ ] Role words: `role.*` and `role.short.*` drive the card and spot text
 - [ ] Pitch places: change the gallery formation or `playersPerSide` → spots move to the new lines; a bad formation falls back to the first preset (source: `resolveLines`, `spotPositions`)
-- [ ] Target: `selectedSlotNo` drives the yellow target spot
-- [ ] Gallery flag: unset `UI_GALLERY` and restart → `/dev/ui` is 404 without a rebuild (source: `UI_GALLERY` through `src/lib/env.ts`, read per request)
+- [x] Target: `selectedSlotNo` drives the yellow target spot
+- [x] Gallery flag: unset `UI_GALLERY` and restart → `/dev/ui` is 404 without a rebuild (source: `UI_GALLERY` through `src/lib/env.ts`, read per request)
 - [ ] Events: the support screens write one `not_found_seen`, `error_seen` or `no_access_seen` line to the console (source: `trackEvent`, fixed by the screen kind)
 
 ## Build notes (decided during the build)

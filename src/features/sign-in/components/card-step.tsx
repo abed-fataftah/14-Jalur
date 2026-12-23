@@ -7,7 +7,7 @@ import { cn } from "cn";
 import { PlayerCard } from "@/components/pitch/player-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import type { Position } from "@/lib/auth/caller";
+import type { Position } from "@/lib/auth/roles";
 import { POSITIONS } from "../schemas";
 import { ErrorLine, type ShownError } from "./shown-error";
 import { StepHeading } from "./step-heading";

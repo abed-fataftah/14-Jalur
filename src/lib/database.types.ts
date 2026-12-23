@@ -14,6 +14,12 @@ export type Database = {
             "complete_sign_up":
 { Args: { "display_name": string,"favourite_position"?: string,"request_id": string }; Returns: Json
                            },
+"set_helper_powers":
+{ Args: { "member_id": string,"powers": (string)[],"request_id": string }; Returns: Json
+                           },
+"set_role":
+{ Args: { "member_id": string,"request_id": string,"role": string }; Returns: Json
+                           },
 "system_add_charge":
 { Args: { "amount_sen": number,"booking_id"?: string,"club_id": string,"kind": string,"person_id": string,"pot": string,"reason"?: string,"request_id": string }; Returns: Json
                            },
@@ -33,6 +39,11 @@ export type Database = {
 "system_finish_job":
 { Args: { "error"?: string,"job_id": string,"ok": boolean }; Returns: string
                            },
+"system_list_players":
+{ Args: { "after_key"?: string,"after_member_id"?: string,"club_id": string,"except_member_id"?: string,"max_rows"?: number,"search"?: string }; Returns: {
+              "display_name": string,"last4": string,"member_id": string,"member_kind": string,"name_key": string,"person_id": string,"role": string,"status": string
+            }[]
+                           },
 "system_money_by_pot":
 { Args: { "club_id": string,"from_time": string,"to_time": string }; Returns: {
               "charged_sen": number,"open_sen": number,"pot": string,"settled_grant_sen": number,"settled_money_sen": number
@@ -49,6 +60,9 @@ export type Database = {
                            },
 "system_session_alive":
 { Args: { "session_id": string }; Returns: boolean
+                           },
+"system_set_owner":
+{ Args: { "club_id": string,"display_name": string,"phone": string,"request_id": string }; Returns: Json
                            }
           }
           Enums: {
@@ -295,6 +309,44 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"helper_powers": {
+                  Row: {
+                    "club_id": string,"created_at": string,"granted_by_person_id": string | null,"id": string,"member_id": string,"power": string,"revoked_at": string | null,"revoked_by_person_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": string,"created_at"?: string,"granted_by_person_id"?: string | null,"id"?: string,"member_id": string,"power": string,"revoked_at"?: string | null,"revoked_by_person_id"?: string | null
+                  }
+                  Update: {
+                    "club_id"?: string,"created_at"?: string,"granted_by_person_id"?: string | null,"id"?: string,"member_id"?: string,"power"?: string,"revoked_at"?: string | null,"revoked_by_person_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "helper_powers_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "helper_powers_granted_by_person_id_fkey"
+      columns: ["granted_by_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "helper_powers_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "club_members"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "helper_powers_revoked_by_person_id_fkey"
+      columns: ["revoked_by_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"jobs": {
                   Row: {
                     "created_at": string,"due_at": string,"finished_at": string | null,"id": string,"kind": string,"last_error": string | null,"lease_until": string | null,"payload": NonNullable<Json>,"record_id": string | null,"runner": string,"status": string,"tries": number
@@ -510,6 +562,38 @@ isOneToOne: false
       columns: ["actor_person_id"]
 isOneToOne: false
       referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"role_changes": {
+                  Row: {
+                    "actor_kind": string,"actor_person_id": string | null,"club_id": string,"created_at": string,"id": string,"member_id": string,"new_role": string,"old_role": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_kind": string,"actor_person_id"?: string | null,"club_id": string,"created_at"?: string,"id"?: string,"member_id": string,"new_role": string,"old_role": string
+                  }
+                  Update: {
+                    "actor_kind"?: string,"actor_person_id"?: string | null,"club_id"?: string,"created_at"?: string,"id"?: string,"member_id"?: string,"new_role"?: string,"old_role"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "role_changes_actor_person_id_fkey"
+      columns: ["actor_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "role_changes_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "role_changes_member_id_fkey"
+      columns: ["member_id"]
+isOneToOne: false
+      referencedRelation: "club_members"
       referencedColumns: ["id"]
     }
                   ]

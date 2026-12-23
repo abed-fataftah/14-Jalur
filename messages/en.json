@@ -247,5 +247,72 @@
       "phone": "Phone number"
     },
     "signOut": "Sign out"
+  },
+  "admin": {
+    "home": {
+      "title": "Owner pages",
+      "body": "Run the club from here. More tools arrive with later features.",
+      "players": "Players"
+    }
+  },
+  "players": {
+    "title": "Players",
+    "search": {
+      "label": "Search by name or last 4 digits",
+      "submit": "Search"
+    },
+    "empty": "No players match.",
+    "count": "{count, plural, one {# player} other {# players}} on this page",
+    "next": "Next page",
+    "first": "Back to the first page",
+    "last4": "•••• {digits}",
+    "noPhone": "No phone",
+    "kind": {
+      "account": "Account",
+      "managed": "Saved profile",
+      "guest": "Guest",
+      "walk_up": "Walk up"
+    },
+    "role": {
+      "owner": "Owner",
+      "helper": "Helper",
+      "player": "Player"
+    },
+    "status": {
+      "active": "Active",
+      "blocked": "Blocked",
+      "removed": "Removed"
+    },
+    "back": "All players",
+    "detail": {
+      "phone": "Phone number",
+      "kind": "Kind",
+      "role": "Role",
+      "status": "Status"
+    },
+    "roleForm": {
+      "title": "Role",
+      "help": "Only active players with their own sign in can be helpers.",
+      "save": "Save role",
+      "saved": "Role saved."
+    },
+    "powers": {
+      "title": "Helper powers",
+      "help": "A helper can only do what you tick here.",
+      "save": "Save powers",
+      "saved": "Powers saved.",
+      "none": "No powers yet.",
+      "bookings": "Bookings",
+      "games": "Games",
+      "payments": "Payments",
+      "cash": "Cash",
+      "players": "Players",
+      "team": "Team"
+    },
+    "history": {
+      "title": "Role changes",
+      "empty": "No role changes yet.",
+      "line": "{from} to {to}"
+    }
   }
 }

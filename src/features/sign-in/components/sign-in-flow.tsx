@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeftIcon, XIcon } from "lucide-react";
-import type { Position } from "@/lib/auth/caller";
+import type { Position } from "@/lib/auth/roles";
 import type { ActionResult } from "@/lib/errors";
 import { ERROR_MESSAGE_KEYS } from "@/lib/errors";
 import { HOME_COUNTRY, parseMobile } from "@/lib/phone";

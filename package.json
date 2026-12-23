@@ -19,6 +19,7 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --schema public --schema api > src/lib/database.types.ts",
     "db:advisors": "supabase db advisors --type security --fail-on warn",
+    "owner:set": "node --env-file=.env.local scripts/set-owner.ts",
     "prepare": "husky"
   },
   "lint-staged": {

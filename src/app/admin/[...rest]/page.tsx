@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { SupportScreen } from "@/components/shell/support-screen";
 import { getCaller } from "@/lib/auth/caller";
+import { signInPath } from "@/lib/auth/safe-next";
 import { toViewer } from "@/lib/auth/viewer";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -9,10 +11,19 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("title"), robots: { index: false, follow: false } };
 }
 
-// Every path under /admin. Until feature 5 adds roles, every caller is denied:
-// a missed check later can never open an admin page by accident.
+// Every admin path no feature has built yet. A visitor signs in first;
+// everyone else is denied, so a missed check can never open a page by accident.
 export default async function AdminGatePage() {
-  const viewer = toViewer(await getCaller());
+  const caller = await getCaller();
+  if (caller.kind !== "person") {
+    redirect(signInPath("/admin"));
+  }
 
-  return <SupportScreen kind="noAccess" viewer={viewer} onRetry={undefined} />;
+  return (
+    <SupportScreen
+      kind="noAccess"
+      viewer={toViewer(caller)}
+      onRetry={undefined}
+    />
+  );
 }

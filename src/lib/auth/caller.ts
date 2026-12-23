@@ -4,19 +4,16 @@ import { serverEnv } from "@/lib/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const POWERS = [
-  "bookings",
-  "games",
-  "payments",
-  "cash",
-  "players",
-  "team",
-] as const;
-export type Power = (typeof POWERS)[number];
+import {
+  POWERS,
+  type MemberStatus,
+  type Position,
+  type Power,
+  type Role,
+} from "@/lib/auth/roles";
 
-export type Role = "owner" | "helper" | "player";
-export type MemberStatus = "active" | "blocked" | "merged" | "removed";
-export type Position = "keeper" | "defender" | "midfielder" | "forward" | "any";
+export { POWERS };
+export type { MemberStatus, Position, Power, Role };
 
 /** A signed in caller with a person and a member row in the club. */
 export type PersonCaller = {
@@ -188,8 +185,16 @@ export async function readSignedInCaller(
   };
 }
 
-// Feature 5 build step 3 adds helper_powers. Until then a helper holds none.
+/** A helper's live powers in the order of POWERS. Unknown names are dropped. */
 async function livePowers(memberId: string): Promise<readonly Power[]> {
-  void memberId;
-  return [];
+  const { data, error } = await createSupabaseAdminClient()
+    .from("helper_powers")
+    .select("power")
+    .eq("member_id", memberId)
+    .is("revoked_at", null);
+  if (error) {
+    throw new Error(`caller.powers_read_failed: ${error.code}`);
+  }
+  const held = new Set(data.map((row) => row.power));
+  return POWERS.filter((power) => held.has(power));
 }

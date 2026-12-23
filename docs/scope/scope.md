@@ -17,7 +17,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 2 | Coding standards & tooling | Foundation | done |
 | 3 | Data model | Foundation | done |
 | 4 | Design system & UI foundation | Foundation | done |
-| 5 | Phone sign in & roles | Slice 1 | planned |
+| 5 | Phone sign in & roles | Slice 1 | in-progress |
 | 6 | Game creation | Slice 1 | planned |
 | 7 | Pitch booking | Slice 1 | planned |
 | 26 | Activity record & undo | Slice 2 | planned |
@@ -93,10 +93,21 @@ spec [0003](../specs/0003-design-system-ui-foundation/index.md) · code in `src/
 
 The walking skeleton. The owner creates one game, a player signs in and drags their name onto the pitch, and the owner sees the list. Real sign in, real data, real screens, nothing else yet.
 
-### 5. Phone sign in & roles · needs a decision · GA
+### 5. Phone sign in & roles · GA · in-progress
 Players sign up once with name and phone number, proven by a code. Roles separate the owner, helper admins, squad players and social players. Holds personal data, so it gets the full review chain.
 **Done when:** a new player can sign up and return later still signed in, sign in can accept numbers from outside Malaysia if the owner wants those players, the owner role can reach admin screens and a player cannot, only the owner can change a person's role (a social player can never make themselves a squad player, and a helper gets only the day to day powers the owner allows), nobody can approve their own payment, a phone number maps to exactly one person, a signed in player can change their number by proving the new one (an admin can move the account when the old phone is lost, after checking who they are), someone who signs up with a number the owner already entered takes over that record, an admin can merge two player records so balances and history join, and each player has a display name no other club member uses (admin screens also show the last 4 digits of the phone number). Every new player gets a basic player card the moment they sign up (display name first, photo and favorite position when they add them), so there is a card to drag from the first booking.
-- [ ] Design it (spec): `/architect phone sign in & roles`
+spec [0004](../specs/0004-phone-sign-in-roles/index.md)
+- [x] Design it (spec): `/architect phone sign in & roles`
+- [ ] Build it: `/develop phone sign in & roles`
+  - [ ] Thin thread: phone, code and card, through Supabase Auth, the sign up action, the caller and the shell, at three sizes (AC-1, AC-2, AC-3, AC-5, AC-6, AC-7)
+  - [ ] Code limits and channels: Turnstile, the WhatsApp or SMS setting, every error state, the Twilio checks on the test copy (AC-4)
+  - [ ] Roles and powers: helper powers, role changes, the one permission check, the owner script, admin gating and the players screen (AC-11, AC-12, AC-13, AC-14, AC-15, AC-18)
+  - [ ] Takeover and numbers: claiming an owner entered record, changing your own number, the owner moving a lost phone (AC-8, AC-9, AC-10, AC-11)
+  - [ ] Merge, undo and close the surface: merge and undo with their screen, error names, advisors, types, environments checklist, accessibility sweep (AC-16, AC-17, AC-19, AC-20)
+- [ ] Verify it: `/check verify phone sign in & roles`
+- [ ] Test it: `/test phone sign in & roles`
+- [ ] Review it (fresh model): `/check review phone sign in & roles`
+- [ ] Document it: `/document phone sign in & roles`
 
 ### 6. Game creation
 The owner adds a game: field, date, time, format (for example 5 a side futsal, 9 a side or 11 a side), price and player limit. Replaces writing the details by hand in every post.
@@ -248,8 +259,8 @@ Only the club owner can answer these. Each one is settled when its feature reach
 - Answered: for social games, payment is due within 3 days, then reminders start, and booking is blocked after 10 days until the player pays (an admin can give an exception). Team fees are open, with no limit and no block. (8, 9, 22)
 - Answered: every payment carries a receipt picture, and the app checks it (reads it, flags reuse, matches it to the bank statement). Paying inside the app stays deferred until the owner asks for it. (8)
 - If someone overpays, does the extra become credit or is it refunded? (8)
-- Exactly what may helpers do: approve receipts, hold cash, edit stats, move players into the squad? (5, 8, 13)
-- Should foreign phone numbers be able to sign up? (5)
+- Answered: helpers get only the powers the owner ticks for each one, from six: bookings, games, payments, cash, players, team. Roles, phone moves, merge undo and balance changes stay with the owner, and nobody (the owner included) approves their own payment. (5, 8, 13)
+- Answered: foreign numbers can sign up from a country list the owner keeps, Malaysia only to start. (5)
 - Are players under 18 allowed, and can a parent book for them? (29, 24)
 - For waitlist offers, how long is each offer and what are the quiet hours? (10)
 - Can guests join the waitlist, and what is the guest limit? If "me plus two" is waiting and one spot opens, is it offered to the host alone or held until enough spots open? (10, 12)

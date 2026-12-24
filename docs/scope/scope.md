@@ -107,7 +107,7 @@ spec [0004](../specs/0004-phone-sign-in-roles/index.md) · code in `src/features
 - [x] Verify it: `/check verify phone sign in & roles`
 - [x] Test it: `/test phone sign in & roles`
 - [x] Review it (fresh model): `/check review phone sign in & roles`
-- [ ] Document it: `/document phone sign in & roles`
+- [x] Document it: `/document phone sign in & roles`
 
 ### 6. Game creation
 The owner adds a game: field, date, time, format (for example 5 a side futsal, 9 a side or 11 a side), price and player limit. Replaces writing the details by hand in every post.

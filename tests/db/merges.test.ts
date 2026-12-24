@@ -194,7 +194,7 @@ describe("api.merge_people (AC-16)", () => {
     const { clubId, owner } = await clubWithOwner();
     const keep = await newPerson(clubId, { kind: "walk_up", phone: null });
     const lose = await newPerson(clubId, { kind: "walk_up", phone: null });
-    const { gameId, spotIds } = await newGame(clubId, 2);
+    const { gameId, spotIds } = await newGame(clubId);
     const bookingId = await book(
       clubId,
       gameId,
@@ -221,7 +221,7 @@ describe("api.merge_people (AC-16)", () => {
     const { clubId, owner } = await clubWithOwner();
     const keep = await newPerson(clubId, { kind: "walk_up", phone: null });
     const lose = await newPerson(clubId, { kind: "walk_up", phone: null });
-    const { gameId, spotIds } = await newGame(clubId, 2);
+    const { gameId, spotIds } = await newGame(clubId);
     await book(clubId, gameId, spotIds[0] ?? "", keep.personId);
     await book(clubId, gameId, spotIds[1] ?? "", lose.personId);
 
@@ -409,7 +409,7 @@ describe("api.undo_merge (AC-17)", () => {
       displayName: "Faiz Walkup",
     });
     const real = await newSignedInPerson(clubId, { displayName: "Faiz Real" });
-    const { gameId, spotIds } = await newGame(clubId, 2);
+    const { gameId, spotIds } = await newGame(clubId);
     await book(clubId, gameId, spotIds[0] ?? "", real.personId);
     const before = await snapshot([walkUp.personId, real.personId]);
     const mergeId = mergeIdOf(

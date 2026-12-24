@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14 Jalur motion study: a card lands on the pitch</title>
+<meta name="claude:search" content="A working motion study for the 14 Jalur football booking app. Drag a gold player card onto an open spot on a dark, floodlit vertical pitch and watch it lift, land, save and shine. Controls switch the server answer, the formation and reduced motion. A design prototype, also called an interaction demo.">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0A0C10;--s1:#10141B;--s2:#171C26;--hair:#262C3A;--edge:#6B7588;--text:#F3F5F8;--muted:#9AA3B2;--action:#D0232B;--hi:#F4C942;--ok:#4ADE80;--bad:#FF7A80;--disp:"Big Shoulders Display","Arial Narrow",sans-serif;--body:Figtree,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--night);color:var(--text);font:400 16px/1.5 var(--body)}
+h1,h2{font-family:var(--disp);font-weight:800;line-height:1.05;margin:0}
+button{font-family:var(--disp);font-weight:800;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:none;box-shadow:0 0 0 2px var(--night),0 0 0 4px var(--hi)}
+.crest{clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%)}
+.gold{background:linear-gradient(135deg,#F9E79A 0%,#D8A738 38%,#FBEBA8 56%,#B9872A 100%)}
+.panel{background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:20px}
+.muted{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{max-width:1040px;margin:0 auto;padding:28px 20px 8px}
+.top h1{font-size:40px;font-weight:900}
+.top p{margin:6px 0 0;color:var(--muted)}
+</style>
+<header class="top">
+<h1>A card lands on the pitch</h1>
+<p>Motion study for the 14 Jalur game page. Drag your gold card from below the pitch onto an open spot. You can also tap a spot, or use the keyboard. Sample players.</p>
+</header>
+
+<style>
+.wrap{max-width:1040px;margin:0 auto;padding:12px 20px 20px;display:grid;grid-template-columns:398px minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stagebox{padding:20px;display:flex;justify-content:center}
+.stage{position:relative;width:358px;height:700px;touch-action:none;user-select:none;-webkit-user-select:none}
+.pitch{position:absolute;left:0;top:0;width:358px;height:584px;border-radius:10px;overflow:hidden;background:repeating-linear-gradient(0deg,#2B6631 0 36px,#33743A 36px 72px)}
+.pitch i{position:absolute;border:2px solid #D8E6D9}
+.flood{position:absolute;inset:0;background:radial-gradient(ellipse at 0% 0%,rgba(255,255,255,.3),transparent 50%),radial-gradient(ellipse at 100% 0%,rgba(255,255,255,.3),transparent 50%)}
+.dock{position:absolute;left:0;top:596px;width:358px;height:104px;border:1px dashed var(--edge);border-radius:12px;display:flex;align-items:center;padding-left:118px;font-size:14px;color:var(--muted)}
+.spot{position:absolute;left:0;top:0;width:50px;height:60px;border:2px dashed #fff;border-radius:8px;background:rgba(10,12,16,.55);color:#fff;font:600 12px var(--body);padding:0;transition:transform .4s cubic-bezier(.4,.14,.3,1),background .07s,border-color .07s}
+.spot.target{border:2px solid var(--hi);background:rgba(244,201,66,.3)}
+.card{position:absolute;left:0;top:0;width:56px;height:74px;padding:0;border:0;background:none;transition:transform .4s cubic-bezier(.4,.14,.3,1),opacity .15s}
+.card .rim{display:block;padding:2px;transition:transform .11s cubic-bezier(.2,0,.38,.9),filter .11s}
+.card .in{position:relative;display:block;width:52px;height:70px;text-align:center;color:#1A1405;overflow:hidden}
+.card .ph{display:block;position:relative;margin:4px 4px 0;height:33px;overflow:hidden;background:linear-gradient(#2A2870,#121038)}
+.card .ph svg{position:absolute;left:50%;bottom:0;transform:translateX(-50%);fill:#8D8AC9}
+.card .nm{display:block;font:800 13px/1.05 var(--disp);margin-top:3px}
+.card.other{filter:drop-shadow(0 6px 6px rgba(0,0,0,.45))}
+.card.arrive{animation:arrive .24s cubic-bezier(0,0,.3,1)}
+@keyframes arrive{from{opacity:0;scale:.9}to{opacity:1;scale:1}}
+#me{z-index:5;transition:opacity .15s;cursor:grab}
+#me .rim{background:#fff;filter:drop-shadow(0 8px 8px rgba(0,0,0,.45))}
+#me.lifted{cursor:grabbing}
+#me.lifted .rim{transform:scale(1.08) rotate(-4deg);filter:drop-shadow(0 18px 14px rgba(0,0,0,.55))}
+#me.saving{opacity:.55}
+#me.failed .rim{background:var(--bad)}
+#me.failed{opacity:.8}
+#me .in::after{content:"";position:absolute;top:0;bottom:0;left:0;width:60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:translateX(-170%)}
+#me.sweep .in::after{animation:sweep .7s linear}
+@keyframes sweep{from{transform:translateX(-170%)}to{transform:translateX(270%)}}
+.reduced #me.lifted .rim{transform:none}
+.reduced .spot,.reduced .card{transition:opacity .15s}
+.reduced .card.arrive{animation:fadeonly .15s}
+@keyframes fadeonly{from{opacity:0}to{opacity:1}}
+</style>
+<main class="wrap">
+<section class="panel stagebox" aria-label="Pitch">
+<div class="stage" id="stage">
+<div class="pitch" id="pitch"><div class="flood"></div><i style="inset:10px;border-radius:4px"></i><i style="top:50%;left:10px;right:10px;border-width:2px 0 0 0"></i><i style="left:50%;top:50%;width:84px;height:84px;border-radius:50%;transform:translate(-50%,-50%)"></i></div>
+<div class="dock">Your card starts here</div>
+</div>
+</section>
+
+<style>
+.side{display:flex;flex-direction:column;gap:16px}
+.count{font:900 56px/1 var(--disp);color:var(--hi)}
+.count.tick{animation:tick .24s cubic-bezier(0,0,.38,.9)}
+@keyframes tick{from{opacity:.2;translate:0 -8px}to{opacity:1;translate:0 0}}
+.chip{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--ok);color:var(--ok);font-weight:600;font-size:14px}
+.msg{min-height:24px;font-weight:500}
+.btn{height:48px;padding:0 20px;border-radius:12px;border:0;background:var(--action);color:#fff;font-size:20px;letter-spacing:.3px;transition:background .11s,transform .11s}
+.btn:hover{background:#DC2F37}.btn:active{background:#B11B20;transform:scale(.98)}
+.btn.sec{background:var(--s2);border:1px solid var(--edge)}
+.btn.sec:hover{background:#1E2532}
+.btn.on{background:var(--hi);color:#1A1405;border-color:var(--hi)}
+.rowb{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+fieldset{border:0;padding:0;margin:0}
+legend{padding:0;font-weight:600;font-size:14px;margin-bottom:8px}
+.opt{display:flex;align-items:center;gap:8px;min-height:36px}
+.opt input{width:20px;height:20px;accent-color:var(--hi);margin:0}
+[hidden]{display:none!important}
+</style>
+<section class="side">
+<div class="panel">
+<div class="rowb" style="justify-content:space-between">
+<div><div class="count" id="count">6</div><div class="muted" style="font-size:14px">spots left of 14</div></div>
+<span class="chip" id="chip" hidden>✓ You're in</span>
+</div>
+<p class="msg" id="msg" aria-live="polite" aria-atomic="true">Drag your card to an open spot.</p>
+<div class="rowb">
+<button class="btn" id="bookBtn">Book a spot</button>
+<button class="btn" id="retryBtn" hidden>Retry</button>
+<button class="btn sec" id="leaveBtn" hidden>Leave game</button>
+</div>
+</div>
+
+<div class="panel">
+<h2 style="font-size:22px;margin-bottom:12px">Try the other cases</h2>
+<fieldset>
+<legend>What the server answers after a drop</legend>
+<label class="opt" for="o-saved"><input type="radio" name="outcome" id="o-saved" value="saved" checked>Saved</label>
+<label class="opt" for="o-taken"><input type="radio" name="outcome" id="o-taken" value="taken">Spot taken by someone faster</label>
+<label class="opt" for="o-failed"><input type="radio" name="outcome" id="o-failed" value="failed">Not saved (no signal)</label>
+</fieldset>
+<label class="opt" for="reduced" style="margin-top:8px"><input type="checkbox" id="reduced">Reduced motion (for people who turn animations off)</label>
+<div style="font-weight:600;font-size:14px;margin:14px 0 8px">Formation (the owner changes this)</div>
+<div class="rowb" id="forms"></div>
+<div class="rowb" style="margin-top:16px">
+<button class="btn sec" id="otherBtn">Someone else books</button>
+<button class="btn sec" id="resetBtn">Start again</button>
+</div>
+</div>
+</section>
+</main>
+
+<style>
+.below{max-width:1040px;margin:0 auto;padding:0 20px 40px;display:grid;gap:24px}
+.frames{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:14px}
+@media (max-width:860px){.frames{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.frame{background:var(--s2);border-radius:12px;padding:14px}
+.fpic{height:112px;border-radius:8px;background:#2F6B35;display:flex;align-items:center;justify-content:center;margin-bottom:10px;position:relative}
+.mini{width:44px;height:60px}
+.time{font:900 22px/1 var(--disp);color:var(--hi)}
+.frame p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+@media (max-width:860px){.notes{grid-template-columns:minmax(0,1fr)}}
+.notes ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:15px}
+</style>
+<section class="below">
+<div class="panel">
+<h2 style="font-size:22px">Storyboard</h2>
+<div class="frames">
+<div class="frame"><div class="fpic"><div class="mini gold crest" style="transform:scale(1.08) rotate(-4deg);filter:drop-shadow(0 14px 10px rgba(0,0,0,.55))"></div></div><div class="time">0 ms</div><p>Lift. The card grows a little, tilts, and its shadow deepens. Takes 110 ms.</p></div>
+<div class="frame"><div class="fpic"><div style="width:44px;height:54px;border:2px solid #F4C942;border-radius:8px;background:rgba(244,201,66,.3)"></div><div class="mini gold crest" style="position:absolute;left:58%;top:18%;transform:scale(1.08) rotate(-4deg)"></div></div><div class="time">while dragging</div><p>Aim. The open spot under the card turns yellow. One target at a time.</p></div>
+<div class="frame"><div class="fpic"><div class="mini gold crest" style="opacity:.55"></div></div><div class="time">about 450 ms</div><p>Drop. The card springs into the spot with one small overshoot, then waits faded while it saves.</p></div>
+<div class="frame"><div class="fpic"><div class="mini gold crest" style="position:relative;overflow:hidden"><div style="position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.85) 50%,transparent 70%)"></div></div></div><div class="time">save + 700 ms</div><p>Saved. The card turns solid, one band of light crosses the gold, the number counts down.</p></div>
+</div>
+</div>
+<div class="notes">
+<div class="panel"><h2 style="font-size:22px">What really moves here</h2><ul><li>Dragging, the lift, the yellow target and the spring landing (stiffness 300, damping 22).</li><li>The saving state, the light sweep and the number tick.</li><li>The card going back when the spot is taken, and the Retry state.</li><li>Cards gliding when the formation changes, and a new card arriving.</li><li>Tap and keyboard paths: tap an open spot, or focus your card and press Space, arrow keys, Space.</li></ul></div>
+<div class="panel"><h2 style="font-size:22px">What is simulated</h2><ul><li>The server: a 0.6 second timer plays the answer you picked.</li><li>Other players, sign in and real photos.</li><li>The laptop tilt is not in this study. The pitch here is the flat phone version.</li><li>This page is hand written for the study and does not use the motion library planned for the build. It proves the feel, it is not production code.</li></ul></div>
+</div>
+</section>
+
+<script>
+(function(){
+var PW=358,PH=584,HOME={x:60,y:648};
+var stage=document.getElementById('stage'),msg=document.getElementById('msg'),countEl=document.getElementById('count'),chip=document.getElementById('chip');
+var bookBtn=document.getElementById('bookBtn'),retryBtn=document.getElementById('retryBtn'),leaveBtn=document.getElementById('leaveBtn');
+var redBox=document.getElementById('reduced');
+var FORMS=['2-3-1','3-2-1','3-1-2'],form='2-3-1';
+var FIG='<svg width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15" r="8"></circle><path d="M4 40c0-10 7-15 16-15s16 5 16 15z"></path></svg>';
+var EXTRA=['Zul','Imran','Ravi','Hakim','Chong','Farid'];
+var occ,spots=[],cards={},me,pos,state,mySlot,target,origin,kb,extraI,raf;
+
+function reduced(){return redBox.checked;}
+function slots(f){var L=f.split('-').map(Number),ys=[18,30.5,43],side=[{x:50,y:7.5,r:'GK'}];
+L.forEach(function(m,i){var xs=m===1?[50]:m===2?[31,69]:m===3?[20,50,80]:[14,38,62,86];for(var k=0;k<m;k++)side.push({x:xs[k],y:ys[i],r:i===0?'DEF':(i===L.length-1?'FWD':'MID')});});
+return side.concat(side.map(function(p){return {x:p.x,y:100-p.y,r:p.r};})).map(function(p){return {x:p.x*PW/100,y:p.y*PH/100,r:p.r};});}
+function say(t){msg.textContent=t;}
+function left(){return occ.filter(function(o){return o===null||o==='PENDING';}).length;}
+function showCount(){var n=String(left());if(countEl.textContent!==n){countEl.textContent=n;countEl.classList.remove('tick');void countEl.offsetWidth;if(!reduced())countEl.classList.add('tick');}}
+function cardHTML(name){return '<span class="rim crest"><span class="in gold crest"><span class="ph">'+FIG+'</span><span class="nm"></span></span></span>';}
+function place(el,p,w,h){el.style.transform='translate('+(p.x-w/2)+'px,'+(p.y-h/2)+'px)';}
+function drawMe(){me.style.transform='translate('+(pos.x-28)+'px,'+(pos.y-37)+'px)';}
+
+function layout(animated){var S=slots(form);
+spots.forEach(function(b,i){b.style.transitionDelay=animated&&!reduced()?Math.min(i*40,400)+'ms':'0ms';place(b,S[i],50,60);b.textContent='+ '+S[i].r;b.setAttribute('aria-label','Open '+S[i].r+' spot');b.hidden=occ[i]!==null;b.classList.toggle('target',i===target);});
+Object.keys(cards).forEach(function(i){cards[i].style.transitionDelay=animated&&!reduced()?Math.min(i*40,400)+'ms':'0ms';place(cards[i],S[i],56,74);});
+if(mySlot!==null&&state==='booked'){if(animated)moveTo(S[mySlot],400);else{pos={x:S[mySlot].x,y:S[mySlot].y};drawMe();}}
+showCount();}
+
+function addOther(i,name,arrive){var c=document.createElement('div');c.className='card other'+(arrive?' arrive':'');c.innerHTML=cardHTML();c.querySelector('.nm').textContent=name;stage.appendChild(c);cards[i]=c;occ[i]=name;}
+
+function build(){cancelAnimationFrame(raf);stage.querySelectorAll('.spot,.card').forEach(function(e){e.remove();});
+occ=[];spots=[];cards={};for(var i=0;i<14;i++)occ.push(null);
+state='idle';mySlot=null;target=null;origin=null;kb=false;extraI=0;
+for(i=0;i<14;i++){(function(i){var b=document.createElement('button');b.className='spot';b.addEventListener('click',function(){if(state==='idle'||state==='booked'){pick(i);}});stage.appendChild(b);spots.push(b);})(i);}
+var init={0:'Aiman',1:'Hafiz',3:'Wei Jie',4:'Arjun',8:'Faris',9:'Syafiq',10:'Kumar',12:'Jun Hao'};
+Object.keys(init).forEach(function(i){addOther(+i,init[i],false);});
+me=document.createElement('button');me.id='me';me.className='card';me.innerHTML=cardHTML();me.querySelector('.nm').textContent='Danial';me.setAttribute('aria-label','Your card. Press Space to pick it up, arrow keys to choose a spot, Space to drop');
+stage.appendChild(me);pos={x:HOME.x,y:HOME.y};drawMe();
+me.addEventListener('pointerdown',down);me.addEventListener('keydown',keys);
+chip.hidden=true;retryBtn.hidden=true;leaveBtn.hidden=true;bookBtn.hidden=false;bookBtn.textContent='Book a spot';
+layout(false);say('Drag your card to an open spot.');}
+
+function moveTo(p,dur,cb){cancelAnimationFrame(raf);if(reduced()){pos={x:p.x,y:p.y};drawMe();if(cb)cb();return;}
+var s={x:pos.x,y:pos.y},t0=performance.now();
+(function step(now){var k=Math.min((now-t0)/dur,1),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;pos={x:s.x+(p.x-s.x)*e,y:s.y+(p.y-s.y)*e};drawMe();if(k<1)raf=requestAnimationFrame(step);else if(cb)cb();})(t0);}
+function springTo(p,cb){cancelAnimationFrame(raf);if(reduced()){pos={x:p.x,y:p.y};drawMe();cb();return;}
+var vx=0,vy=0,last=performance.now(),K=300,C=22;
+(function step(now){var dt=Math.min((now-last)/1000,.032);last=now;
+var ax=-K*(pos.x-p.x)-C*vx,ay=-K*(pos.y-p.y)-C*vy;vx+=ax*dt;vy+=ay*dt;pos={x:pos.x+vx*dt,y:pos.y+vy*dt};drawMe();
+if(Math.abs(vx)+Math.abs(vy)<3&&Math.abs(pos.x-p.x)+Math.abs(pos.y-p.y)<.5){pos={x:p.x,y:p.y};drawMe();cb();}else raf=requestAnimationFrame(step);})(last);}
+
+function nearest(){var S=slots(form),best=null,bd=46;for(var i=0;i<14;i++){if(occ[i]!==null)continue;var d=Math.hypot(S[i].x-pos.x,S[i].y-pos.y);if(d<bd){bd=d;best=i;}}return best;}
+function setTarget(i){target=i;spots.forEach(function(b,j){b.classList.toggle('target',j===i);});}
+function startMove(){origin=mySlot;if(mySlot!==null){occ[mySlot]=null;spots[mySlot].hidden=false;}me.classList.remove('sweep','failed');me.classList.add('lifted');}
+function down(e){if(state!=='idle'&&state!=='booked')return;e.preventDefault();cancelAnimationFrame(raf);me.setPointerCapture(e.pointerId);
+var r=stage.getBoundingClientRect(),ox=e.clientX-r.left-pos.x,oy=e.clientY-r.top-pos.y;startMove();state='drag';
+function mv(ev){pos={x:ev.clientX-r.left-ox,y:ev.clientY-r.top-oy};drawMe();setTarget(nearest());}
+function up(){me.removeEventListener('pointermove',mv);me.removeEventListener('pointerup',up);me.removeEventListener('pointercancel',up);me.classList.remove('lifted');
+if(target!==null)drop(target);else back('Dropped outside a spot. Your card went back.');}
+me.addEventListener('pointermove',mv);me.addEventListener('pointerup',up);me.addEventListener('pointercancel',up);}
+
+function back(text){var S=slots(form);setTarget(null);me.classList.remove('lifted','saving');
+if(origin!==null){occ[origin]='YOU';spots[origin].hidden=true;mySlot=origin;moveTo(S[origin],400,function(){state='booked';});}
+else{mySlot=null;moveTo(HOME,400,function(){state='idle';});}
+showCount();say(text);}
+
+function pick(i){if(state==='idle'||state==='booked'){startMove();me.classList.remove('lifted');state='drag';drop(i);}}
+
+function drop(i){var S=slots(form);state='saving';setTarget(null);me.classList.remove('lifted');spots[i].hidden=true;occ[i]='PENDING';
+springTo(S[i],function(){me.classList.add('saving');say('Saving your spot…');
+setTimeout(function(){answer(i);},600);});}
+
+function answer(i){var out=document.querySelector('input[name=outcome]:checked').value,S=slots(form);
+if(out==='saved')return saved(i);
+if(out==='taken'){me.classList.remove('saving');addOther(i,EXTRA[extraI++%EXTRA.length],true);place(cards[i],S[i],56,74);back('That spot just went. Pick another.');return;}
+state='failed';me.classList.remove('saving');me.classList.add('failed');retryBtn.hidden=false;bookBtn.hidden=true;retryBtn.onclick=function(){retryBtn.hidden=true;me.classList.remove('failed');me.classList.add('saving');say('Saving your spot…');setTimeout(function(){saved(i);},600);};
+say('Not saved. Check your signal, then tap Retry.');}
+
+function saved(i){occ[i]='YOU';mySlot=i;state='booked';me.classList.remove('saving','failed');
+if(!reduced()){me.classList.remove('sweep');void me.offsetWidth;me.classList.add('sweep');}
+chip.hidden=false;bookBtn.hidden=true;leaveBtn.hidden=false;retryBtn.hidden=true;showCount();say('You\'re in. Drag your card to move to another spot.');}
+
+function keys(e){if(state!=='idle'&&state!=='booked'&&!kb)return;
+var open=[];for(var i=0;i<14;i++)if(occ[i]===null)open.push(i);
+if(!kb&&(e.key===' '||e.key==='Enter')){e.preventDefault();if(!open.length)return;kb=true;startMove();open=[];for(i=0;i<14;i++)if(occ[i]===null)open.push(i);state='drag';setTarget(open[0]);say('Picked up. '+spots[open[0]].getAttribute('aria-label')+'. Arrow keys to change, Space to drop, Escape to cancel.');return;}
+if(!kb)return;
+if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();var d=(e.key==='ArrowRight'||e.key==='ArrowDown')?1:-1,n=open[(open.indexOf(target)+d+open.length)%open.length];setTarget(n);say(spots[n].getAttribute('aria-label'));}
+else if(e.key===' '||e.key==='Enter'){e.preventDefault();kb=false;drop(target);}
+else if(e.key==='Escape'){kb=false;back('Cancelled. Your card went back.');}}
+
+bookBtn.addEventListener('click',function(){if(state!=='idle')return;for(var i=0;i<14;i++)if(occ[i]===null){pick(i);return;}say('This game is full.');});
+leaveBtn.addEventListener('click',function(){if(state!=='booked')return;occ[mySlot]=null;spots[mySlot].hidden=false;mySlot=null;state='drag';chip.hidden=true;leaveBtn.hidden=true;bookBtn.hidden=false;me.classList.remove('sweep');moveTo(HOME,400,function(){state='idle';});showCount();say('You left the game. Your spot is open again.');});
+document.getElementById('otherBtn').addEventListener('click',function(){var open=[];for(var i=0;i<14;i++)if(occ[i]===null&&i!==target)open.push(i);if(!open.length){say('No open spots left.');return;}
+var i=open[Math.floor(Math.random()*open.length)],S=slots(form);addOther(i,EXTRA[extraI++%EXTRA.length],true);place(cards[i],S[i],56,74);spots[i].hidden=true;showCount();say(occ[i]+' just booked. '+left()+' spots left.');});
+document.getElementById('resetBtn').addEventListener('click',build);
+redBox.addEventListener('change',function(){document.body.classList.toggle('reduced',reduced());});
+var fwrap=document.getElementById('forms');
+FORMS.forEach(function(f){var b=document.createElement('button');b.className='btn sec'+(f===form?' on':'');b.textContent=f;b.setAttribute('aria-pressed',f===form?'true':'false');
+b.addEventListener('click',function(){if(state!=='idle'&&state!=='booked')return;form=f;fwrap.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b?'true':'false');});layout(true);say('Formation changed to '+f+'. Nobody lost a spot.');});fwrap.appendChild(b);});
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){redBox.checked=true;document.body.classList.add('reduced');}
+build();
+})();
+</script>
+</body>
+</html>

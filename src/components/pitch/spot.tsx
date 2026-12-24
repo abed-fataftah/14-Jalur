@@ -1,0 +1,119 @@
+import { useTranslations } from "next-intl";
+import { cn } from "cn";
+import type { SpotRole } from "@/lib/pitch/types";
+import type { GrowsFrom } from "./player-card";
+
+type SpotProps = {
+  readonly slotNo: number;
+  readonly spotRole: SpotRole;
+  readonly size: "compact" | "medium";
+  /** Only with size compact: the spot turns medium size from this width. */
+  readonly growsFrom?: GrowsFrom;
+  /** False in an any spot game: the label is a plus only. */
+  readonly positionsMatter: boolean;
+  readonly status: "open" | "closed";
+  /** The spot the player has picked as the target. */
+  readonly selected: boolean;
+  /** Given: an open spot is a button. Not given: a still picture. */
+  readonly onPick: ((slotNo: number) => void) | undefined;
+};
+
+const BOX: Readonly<Record<string, string>> = {
+  compact: "h-[70px] w-[52px]",
+  medium: "h-[84px] w-[62px]",
+  "compact-md": "h-[70px] w-[52px] md:h-[84px] md:w-[62px]",
+  "compact-lg": "h-[70px] w-[52px] lg:h-[84px] lg:w-[62px]",
+};
+
+/**
+ * A place on the pitch with nobody in it, the size of the card it would hold.
+ * Open: dashed white outline and the short position ("+ DEF"), or a plus only
+ * when positions do not matter. Selected: the yellow target. Closed: not a
+ * button, it just says Closed.
+ */
+export function Spot({
+  slotNo,
+  spotRole,
+  size,
+  growsFrom,
+  positionsMatter,
+  status,
+  selected,
+  onPick,
+}: SpotProps) {
+  const t = useTranslations();
+  const box =
+    BOX[
+      size === "compact" && growsFrom !== undefined
+        ? `compact-${growsFrom}`
+        : size
+    ];
+  const base =
+    "flex flex-none items-center justify-center rounded-sm border-2 text-center leading-tight font-semibold";
+
+  if (status === "closed") {
+    return (
+      <span
+        className={cn(
+          base,
+          box,
+          "border-(--j-kit-white)/35 bg-(--j-spot-chip) text-xs text-pitch-line",
+        )}
+      >
+        {t("spot.closed")}
+      </span>
+    );
+  }
+
+  // Positions matter: "+ GK" and so on, and "+ ANY" for a spot open to all.
+  const named = positionsMatter && spotRole !== "any";
+  const role = t(`role.${spotRole}`);
+  const short = t(`role.short.${spotRole}`);
+  const text = positionsMatter
+    ? t("spot.open", { roleShort: short })
+    : t("spot.openAny");
+  // The name starts with what the spot shows (WCAG 2.5.3): "+ DEF" is named
+  // "+ DEF, open Defender spot. Book it". A lone "+" (any spot game) keeps
+  // "Open spot. Book it", since a sign is not a word to say.
+  const buttonLabel = named
+    ? t("spot.openLabel", { shown: text, role })
+    : positionsMatter
+      ? t("spot.openLabelAnyShown", { shown: text })
+      : t("spot.openLabelAny");
+  const stillLabel = named
+    ? t("spot.openStill", { shown: text, role })
+    : positionsMatter
+      ? t("spot.openStillAnyShown", { shown: text })
+      : t("spot.openStillAny");
+  const look = cn(
+    base,
+    box,
+    "text-[13px] text-(--j-kit-white)",
+    selected
+      ? "border-solid border-highlight bg-highlight/25"
+      : "border-dashed border-(--j-kit-white) bg-(--j-spot-chip)",
+  );
+
+  if (onPick === undefined) {
+    return (
+      <span role="img" aria-label={stillLabel} className={look}>
+        <span aria-hidden="true">{text}</span>
+      </span>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      aria-label={buttonLabel}
+      aria-pressed={selected}
+      onClick={() => onPick(slotNo)}
+      className={cn(
+        look,
+        "cursor-pointer transition-[border-color,background-color] duration-(--dur-fast-1) ease-(--ease-standard) hover:border-solid focus-visible:border-solid",
+      )}
+    >
+      <span aria-hidden="true">{text}</span>
+    </button>
+  );
+}

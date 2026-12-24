@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in, three steps</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F3F5F8}a:hover{color:#F4C942}
+.batik{background:radial-gradient(circle at 22% 30%,#F4C942 0 13%,transparent 14%),radial-gradient(circle at 70% 62%,#E8703A 0 17%,transparent 18%),radial-gradient(circle at 48% 95%,#fff 0 6%,transparent 7%),radial-gradient(circle at 92% 12%,#181647 0 12%,transparent 13%),#B11B20;background-size:22px 22px}
+.turf{background:repeating-linear-gradient(0deg,#2B6631 0 36px,#33743A 36px 72px)}
+.flood{background:radial-gradient(ellipse at 0% 0%,rgba(255,255,255,.3),transparent 50%),radial-gradient(ellipse at 100% 0%,rgba(255,255,255,.3),transparent 50%)}
+.crest{clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%)}
+.gold{background:linear-gradient(135deg,#F9E79A 0%,#D8A738 38%,#FBEBA8 56%,#B9872A 100%)}
+.ph{position:relative;overflow:hidden;background:linear-gradient(#2A2870,#121038)}
+.sil{position:absolute;left:50%;bottom:0;transform:translateX(-50%);fill:#8D8AC9}
+.cn{font-family:'Big Shoulders Display',sans-serif;font-weight:800;line-height:1.05}
+.in{height:48px;box-sizing:border-box;border-radius:8px;border:1px solid #6B7588;background:#171C26;color:#F3F5F8;font:400 16px Figtree,sans-serif;padding:0 14px;width:100%}
+.btn{height:48px;padding:0 20px;border:0;border-radius:12px;font:800 20px 'Big Shoulders Display',sans-serif;letter-spacing:.3px;color:#fff;background:#D0232B;width:100%}
+.sec{background:#171C26;border:1px solid #6B7588}
+.lb{font-size:14px;font-weight:600;display:block;margin-bottom:6px}
+.muted{color:#9AA3B2}
+.ph390{width:390px;height:610px;box-sizing:border-box;background:#0A0C10;border:1px solid #262C3A;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.bar{height:52px;flex:none;padding:0 16px;display:flex;align-items:center;gap:10px;background:#10141B;border-bottom:1px solid #262C3A}
+.body{flex:1;padding:24px 20px;display:flex;flex-direction:column;gap:16px}
+.chipb{display:inline-flex;align-items:center;height:40px;padding:0 14px;border-radius:999px;border:1px solid #6B7588;background:transparent;color:#F3F5F8;font:600 14px Figtree,sans-serif}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid #262C3A;font-size:15px}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1470px; box-sizing: border-box; padding: 40px 48px; background: #05060A; color: #F3F5F8; font-family: Figtree, sans-serif">
+<h1 style="margin: 0 0 6px; font: 900 44px/1 'Big Shoulders Display', sans-serif">Sign in</h1>
+<p class="muted" style="margin: 0 0 28px; font-size: 17px">Asked only when a visitor presses Book. Three short steps, the third only the first time. Sample number.</p>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 57px">
+<div><div style="font: 600 16px Figtree, sans-serif; margin-bottom: 10px">1. Phone number</div>
+<div class="ph390"><div class="bar"><a href="#" aria-label="Back to the game" style="width: 44px; height: 44px; margin-left: -12px; display: flex; align-items: center; justify-content: center; font-size: 22px; text-decoration: none">←</a><span class="muted" style="font-size: 14px">Saturday 7 a side</span></div>
+<div class="body">
+<h2 style="margin: 0; font: 900 40px/1 'Big Shoulders Display', sans-serif">Sign in to book</h2>
+<p class="muted" style="margin: 0; font-size: 16px">Your spot is waiting. We send a code to your WhatsApp.</p>
+<div><label class="lb" for="p1">Phone number</label>
+<div style="display: flex; gap: 8px"><button class="in" style="width: 96px; flex: none; text-align: left" aria-label="Country code, Malaysia plus 60">+60 ▾</button><input id="p1" class="in" inputmode="tel" value="12 345 6701"></div></div>
+<button class="btn">Send code</button>
+<p class="muted" style="margin: 0; font-size: 13px">By continuing you agree to the <a href="#">Terms</a> and the <a href="#">Privacy notice</a>.</p>
+</div></div>
+<div class="muted" style="font-size: 14px; margin-top: 10px; width: 390px">The top bar shows the game the player came from. After sign in they land back there with the spot they picked.</div></div>
+<div><div style="font: 600 16px Figtree, sans-serif; margin-bottom: 10px">2. Code</div>
+<div class="ph390"><div class="bar"><a href="#" aria-label="Back to the game" style="width: 44px; height: 44px; margin-left: -12px; display: flex; align-items: center; justify-content: center; font-size: 22px; text-decoration: none">←</a><span class="muted" style="font-size: 14px">Saturday 7 a side</span></div>
+<div class="body">
+<h2 style="margin: 0; font: 900 40px/1 'Big Shoulders Display', sans-serif">Enter the code</h2>
+<p class="muted" style="margin: 0; font-size: 16px">Sent by WhatsApp to +60 12 345 6701. <a href="#">Change number</a></p>
+<div role="group" aria-label="Six digit code" style="display: flex; gap: 8px">
+<input class="in" aria-label="Digit 1" value="4" style="width: 50px; height: 56px; padding: 0; text-align: center; font: 800 28px 'Big Shoulders Display', sans-serif">
+<input class="in" aria-label="Digit 2" value="1" style="width: 50px; height: 56px; padding: 0; text-align: center; font: 800 28px 'Big Shoulders Display', sans-serif">
+<input class="in" aria-label="Digit 3" value="" style="width: 50px; height: 56px; padding: 0; border-color: #F4C942; box-shadow: 0 0 0 2px #0A0C10, 0 0 0 4px #F4C942">
+<input class="in" aria-label="Digit 4" value="" style="width: 50px; height: 56px; padding: 0">
+<input class="in" aria-label="Digit 5" value="" style="width: 50px; height: 56px; padding: 0">
+<input class="in" aria-label="Digit 6" value="" style="width: 50px; height: 56px; padding: 0">
+</div>
+<button class="btn">Verify</button>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 15px"><span class="muted">Send again in 0:42</span><a href="#" style="min-height: 44px; display: flex; align-items: center">Send by SMS instead</a></div>
+</div></div>
+<div class="muted" style="font-size: 14px; margin-top: 10px; width: 390px">The code checks itself when the sixth digit is typed. Wrong code: the boxes turn red with "That code is not right. Try again."</div></div>
+<div><div style="font: 600 16px Figtree, sans-serif; margin-bottom: 10px">3. Make your card (first time only)</div>
+<div class="ph390"><div class="bar"><span class="muted" style="font-size: 14px">Almost there</span></div>
+<div class="body" style="gap: 14px; padding-top: 18px">
+<div style="display: flex; gap: 16px; align-items: center"><div class="gold crest" style="width: 110px; height: 158px; flex: none; text-align: center; color: #1A1405">
+<div class="ph" style="margin: 5px 5px 0; height: 80px"><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#F3F5F8;font:600 13px Figtree,sans-serif">Add photo</div></div>
+<div class="batik" style="margin: 0 5px; height: 6px"></div>
+<div class="cn" style="font-weight: 900; font-size: 19px; margin-top: 6px">Danial</div>
+<div style="font-size: 11px; font-weight: 600">Forward</div>
+</div>
+<div><h2 style="margin: 0; font: 900 34px/1 'Big Shoulders Display', sans-serif">Make your card</h2><p class="muted" style="margin: 6px 0 0; font-size: 14px">This is what the others see on the pitch.</p></div></div>
+<div><label class="lb" for="n1">Display name</label><input id="n1" class="in" value="Danial"><div class="muted" style="font-size: 13px; margin-top: 4px">No one else in the club can have the same name.</div></div>
+<div><div class="lb" id="posl">Favourite position</div>
+<div role="radiogroup" aria-labelledby="posl" style="display: flex; flex-wrap: wrap; gap: 8px"><button class="chipb" role="radio" aria-checked="false">Keeper</button><button class="chipb" role="radio" aria-checked="false">Defender</button><button class="chipb" role="radio" aria-checked="false">Midfielder</button><button class="chipb" role="radio" aria-checked="true" style="background: #F4C942; color: #1A1405; border-color: #F4C942">✓ Forward</button><button class="chipb" role="radio" aria-checked="false">Any</button></div></div>
+<button class="btn sec" style="height: 44px">Add a photo</button>
+<button class="btn">Create my card</button>
+<p class="muted" style="margin: 0; font-size: 13px; text-align: center">You can add or change your photo later.</p>
+</div></div>
+<div class="muted" style="font-size: 14px; margin-top: 10px; width: 390px">The card at the top updates as the player types. The photo is optional, so nobody is stopped from booking.</div></div>
+</div>
+<div style="margin-top: 36px"><div><div style="font: 600 16px Figtree, sans-serif; margin-bottom: 10px">Laptop: the same three steps in a centred panel over a dimmed pitch</div>
+<div style="position: relative; width: 1344px; height: 520px; border: 1px solid #262C3A; border-radius: 12px; overflow: hidden; background: #0A0C10; display: flex; align-items: center; justify-content: center">
+<div class="turf" style="position: absolute; left: 50%; top: 50%; width: 520px; height: 800px; transform: translate(-50%,-50%) perspective(1400px) rotateX(20deg); opacity: .22; border-radius: 10px"><div class="flood" style="position: absolute; inset: 0"></div></div>
+<div style="position: relative; width: 440px; box-sizing: border-box; background: #10141B; border: 1px solid #262C3A; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font: 900 40px/1 'Big Shoulders Display', sans-serif">Sign in to book</h2>
+<p class="muted" style="margin: 0; font-size: 16px">Your spot is waiting. We send a code to your WhatsApp.</p>
+<div><label class="lb" for="p2">Phone number</label><div style="display: flex; gap: 8px"><button class="in" style="width: 96px; flex: none; text-align: left" aria-label="Country code, Malaysia plus 60">+60 ▾</button><input id="p2" class="in" value="12 345 6701"></div></div>
+<button class="btn">Send code</button>
+<p class="muted" style="margin: 0; font-size: 13px">By continuing you agree to the <a href="#">Terms</a> and the <a href="#">Privacy notice</a>.</p>
+</div></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1470}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

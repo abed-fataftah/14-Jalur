@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game page, other states, phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.turf{background:repeating-linear-gradient(0deg,#2B6631 0 36px,#33743A 36px 72px)}
+.flood{background:radial-gradient(ellipse at 0% 0%,rgba(255,255,255,.3),transparent 50%),radial-gradient(ellipse at 100% 0%,rgba(255,255,255,.3),transparent 50%)}
+.ln{position:absolute;border:2px solid #D8E6D9;box-sizing:border-box}
+.crest{clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%)}
+.gold{background:linear-gradient(135deg,#F9E79A 0%,#D8A738 38%,#FBEBA8 56%,#B9872A 100%)}
+.ph{position:relative;overflow:hidden;background:linear-gradient(#2A2870,#121038)}
+.sil{position:absolute;left:50%;bottom:0;transform:translateX(-50%);fill:#8D8AC9}
+.cn{font-family:'Big Shoulders Display',sans-serif;font-weight:800;line-height:1.05}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1880px; box-sizing: border-box; padding: 40px 48px; background: #05060A; color: #F3F5F8; font-family: Figtree, sans-serif">
+<h1 style="margin: 0 0 6px; font: 900 44px/1 'Big Shoulders Display', sans-serif">Game page: the other states</h1>
+<p style="margin: 0 0 28px; font-size: 17px; color: #9AA3B2">Phone width. The laptop page shows the same states in its three columns. Sample players.</p>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 57px">
+<sc-for list="{{frames}}" as="f" hint-placeholder-count="6">
+<div>
+<div style="font: 600 16px Figtree, sans-serif; margin-bottom: 10px">{{f.caption}}</div>
+<div style="width: 390px; height: 730px; box-sizing: border-box; background: #0A0C10; border: 1px solid #262C3A; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column">
+<div style="height: 52px; flex: none; padding: 0 16px; display: flex; align-items: center; gap: 10px; background: #10141B; border-bottom: 1px solid #262C3A">
+<div style="flex: 1; min-width: 0"><div class="cn" style="font-size: 22px">Saturday 7 a side</div><div style="font-size: 12px; font-weight: 500; color: #9AA3B2">Sat 26 Dec · 9:00 PM · [FIELD NAME]</div></div>
+<sc-if value="{{f.chip}}" hint-placeholder-val="{{false}}"><span style="display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid {{f.chipColor}}; color: {{f.chipColor}}; font-weight: 600; font-size: 13px">{{f.chip}}</span></sc-if>
+</div>
+<div style="flex: 1; padding: 10px 16px 0; display: flex; justify-content: center; min-height: 0">
+<div class="turf" style="position: relative; width: 358px; height: 584px; border-radius: 10px; overflow: hidden; opacity: {{f.pitchOpacity}}">
+<div class="flood" style="position: absolute; inset: 0"></div>
+<div class="ln" style="inset: 10px; border-radius: 4px"></div>
+<div class="ln" style="top: 50%; left: 10px; right: 10px; border-width: 2px 0 0 0"></div>
+<div class="ln" style="left: 50%; top: 50%; width: 84px; height: 84px; border-radius: 50%; transform: translate(-50%,-50%)"></div>
+<sc-for list="{{f.spots}}" as="s" hint-placeholder-count="14">
+<div style="position: absolute; left: {{s.x}}; top: {{s.y}}; transform: translate(-50%,-50%)">
+<sc-if value="{{s.card}}" hint-placeholder-val="{{true}}">
+<div class="crest" style="background: {{s.rim}}; padding: 2px; opacity: {{s.op}}; filter: drop-shadow(0 6px 6px rgba(0,0,0,.45))">
+<div class="gold crest" style="width: 52px; height: 70px; text-align: center; color: #1A1405">
+<div class="ph" style="margin: 0 4px; top: 4px; height: 33px"><svg class="sil" width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15" r="8"></circle><path d="M4 40c0-10 7-15 16-15s16 5 16 15z"></path></svg></div>
+<div class="cn" style="font-size: 13px; margin-top: 6px">{{s.name}}</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{s.open}}" hint-placeholder-val="{{false}}"><div style="width: 50px; height: 60px; box-sizing: border-box; border: 2px dashed #fff; border-radius: 8px; background: rgba(10,12,16,.55); color: #fff; font: 600 12px Figtree, sans-serif; display: flex; align-items: center; justify-content: center">+ {{s.role}}</div></sc-if>
+<sc-if value="{{s.skel}}" hint-placeholder-val="{{false}}"><div style="width: 50px; height: 60px; border-radius: 8px; background: rgba(255,255,255,.16)"></div></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="flex: none; margin: 10px 16px 14px; padding: 10px 12px; background: #171C26; border-radius: 12px; display: flex; align-items: center; gap: 12px; min-height: 64px; box-sizing: border-box">
+<sc-if value="{{f.dock}}" hint-placeholder-val="{{false}}"><div class="crest" style="background: #fff; padding: 2px; flex: none"><div class="gold crest" style="width: 34px; height: 46px"></div></div></sc-if>
+<div style="flex: 1; min-width: 0"><div class="cn" style="font-weight: 900; font-size: 22px; color: {{f.bigColor}}">{{f.big}}</div><div style="font-size: 12px; font-weight: 500; color: #9AA3B2">{{f.small}}</div></div>
+<sc-if value="{{f.btn}}" hint-placeholder-val="{{true}}"><button style="height: 44px; padding: 0 16px; border-radius: 12px; border: {{f.btnBorder}}; background: {{f.btnBg}}; color: {{f.btnColor}}; font: 800 18px 'Big Shoulders Display', sans-serif">{{f.btn}}</button></sc-if>
+</div>
+</div>
+<div style="font-size: 14px; line-height: 1.45; color: #9AA3B2; margin-top: 10px; width: 390px">{{f.note}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1880}}'>
+class Component extends DCLogic {
+renderVals() {
+var base = [[50,7.5,'GK'],[31,18,'DEF'],[69,18,'DEF'],[20,30.5,'MID'],[50,30.5,'MID'],[80,30.5,'MID'],[50,43,'FWD'],[50,57,'FWD'],[20,69.5,'MID'],[50,69.5,'MID'],[80,69.5,'MID'],[31,82,'DEF'],[69,82,'DEF'],[50,92.5,'GK']];
+var some = {0:'Aiman',1:'Hafiz',3:'Wei Jie',4:'Arjun',8:'Kumar',10:'Jun Hao',11:'Faris',12:'Syafiq'};
+var all = ['Aiman','Hafiz','Imran','Wei Jie','Arjun','Ravi','Zul','Hakim','Kumar','Chong','Jun Hao','Faris','Syafiq','Farid'];
+function spots(kind) {
+return base.map(function (b, i) {
+var name = kind === 'full' ? all[i] : (some[i] || '');
+var mine = kind === 'failed' && i === 6;
+if (mine) name = 'Danial';
+var skel = kind === 'loading';
+return { x: b[0] + '%', y: b[1] + '%', role: b[2], name: name, card: !skel && name !== '', open: !skel && name === '', skel: skel, rim: mine ? '#FF7A80' : 'transparent', op: mine ? 0.8 : 1 };
+});
+}
+var red = { btnBg: '#D0232B', btnColor: '#FFFFFF', btnBorder: '0' };
+var sec = { btnBg: '#10141B', btnColor: '#F3F5F8', btnBorder: '1px solid #6B7588' };
+var off = { btnBg: '#10141B', btnColor: '#6B7588', btnBorder: '1px solid #262C3A' };
+function frame(o, b) { for (var k in b) o[k] = b[k]; return o; }
+return { frames: [
+frame({ caption: '1. Visitor, not signed in', chip: '', chipColor: '#4ADE80', pitchOpacity: 1, spots: spots('some'), dock: false, big: '6 spots left', bigColor: '#F4C942', small: 'RM 15.00 per player · 2-3-1', btn: 'Book a spot', note: 'Everything is visible before sign in. Book a spot, or any open spot, opens sign in and then comes back here.' }, red),
+frame({ caption: '2. Signed in, not booked yet', chip: '', chipColor: '#4ADE80', pitchOpacity: 1, spots: spots('some'), dock: true, big: 'Drag me to a spot', bigColor: '#F3F5F8', small: '6 spots left · RM 15.00', btn: 'Book a spot', note: 'Your card waits in the bar. Drag it up, tap a spot, or press Book a spot for the next free one.' }, red),
+frame({ caption: '3. Not saved', chip: '! Not saved', chipColor: '#FF7A80', pitchOpacity: 1, spots: spots('failed'), dock: false, big: 'Not saved', bigColor: '#FF7A80', small: 'Check your signal, then tap Retry', btn: 'Retry', note: 'The card stays where it was dropped, faded, with a red edge. Retry sends the same request again, so it can never book twice.' }, red),
+frame({ caption: '4. Full', chip: 'Full', chipColor: '#9AA3B2', pitchOpacity: 1, spots: spots('full'), dock: false, big: 'Full', bigColor: '#F3F5F8', small: '14 of 14 playing', btn: 'Full', note: 'No open spots, so the button is off. The waitlist arrives in slice 4 and takes this place.' }, off),
+frame({ caption: '5. Cancelled', chip: 'Cancelled', chipColor: '#FF7A80', pitchOpacity: 0.4, spots: spots('some'), dock: false, big: 'This game was cancelled', bigColor: '#F3F5F8', small: 'Nothing to pay', btn: 'All games', note: 'The pitch is dimmed and nothing on it can be pressed. The words say it, not only the colour.' }, sec),
+frame({ caption: '6. Loading', chip: '', chipColor: '#4ADE80', pitchOpacity: 1, spots: spots('loading'), dock: false, big: '…', bigColor: '#6B7588', small: 'Loading the game', btn: '', note: 'The pitch and its lines show at once, with grey shapes where cards and spots will be. No layout jump when the data arrives.' }, red)
+] };
+}
+}
+</script>
+</body>
+</html>

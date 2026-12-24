@@ -19,6 +19,7 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --schema public --schema api > src/lib/database.types.ts",
     "db:advisors": "supabase db advisors --type security --fail-on warn",
+    "owner:set": "node --env-file=.env.local scripts/set-owner.ts",
     "prepare": "husky"
   },
   "lint-staged": {
@@ -29,25 +30,35 @@
     "*.{json,jsonc,css,yml,yaml}": "prettier --write"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "input-otp": "^1.5.0",
+    "libphonenumber-js": "^1.13.19",
+    "lucide-react": "^1.95.0",
     "next": "16.5.3",
     "next-intl": "^4.17.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",
+    "sonner": "^2.0.8",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
+    "pg": "^8.23.1",
     "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "supabase": "^3.7.0",

@@ -1,26 +1,205 @@
 @import "tailwindcss";
+@import "./tokens.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* The app has one theme, dark. The class on <html> keeps shadcn's dark: rules on. */
+@custom-variant dark (&:is(.dark *));
 
+/* shadcn/ui colour mapping. The values live in tokens.css, which points these
+   names at the --j-* tokens. Radius and fonts are mapped there too. */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 
-@media (prefers-color-scheme: dark) {
+/* Shell sizes, used for sticky bars and for scroll-margin (WCAG 2.4.11). */
+:root {
+  --shell-top: 52px;
+  --shell-bottom: 60px;
+}
+@media (min-width: 768px) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --shell-top: 64px;
+    --shell-bottom: 0px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  * {
+    @apply border-border;
+    /* A focused element is never hidden under the top bar or the bottom tabs. */
+    scroll-margin-top: calc(var(--shell-top) + var(--j-space-2));
+    scroll-margin-bottom: calc(var(--shell-bottom) + var(--j-space-2));
+  }
+  html {
+    background-color: var(--j-night);
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font: var(--j-text-body);
+    /* The display face is a variable font with an optical size axis. 72 is its
+       Display cut. Figtree has no such axis, so it ignores this. The font
+       shorthand resets this setting, so every type-* style sets it again. */
+    font-variation-settings: "opsz" 72;
+  }
+  h1,
+  h2,
+  h3 {
+    font-style: normal;
+  }
+}
+
+/* The focus ring sits outside every layer on purpose, so no component's own
+   ring utility can replace it. The transparent outline shows in forced colours.
+   Elements with tabindex -1 (main, a support screen's h1) take focus only from
+   code, to move a screen reader along. They are not controls, so no ring. */
+:focus-visible:not([tabindex="-1"]) {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--j-focus);
+}
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Type styles from design.md section 4. */
+@utility type-display {
+  font: var(--j-text-display);
+  font-variation-settings: "opsz" 72;
+}
+@utility type-h1 {
+  font: var(--j-text-h1);
+  font-variation-settings: "opsz" 72;
+}
+/* A page title on a phone: the h1 style at weight 900 (design.md section 4). */
+@utility type-title {
+  font: var(--j-text-h1);
+  font-variation-settings: "opsz" 72;
+  font-weight: 900;
+}
+@utility type-h2 {
+  font: var(--j-text-h2);
+  font-variation-settings: "opsz" 72;
+}
+@utility type-h3 {
+  font: var(--j-text-h3);
+  font-variation-settings: "opsz" 72;
+}
+@utility type-number {
+  font: var(--j-text-number);
+  font-variation-settings: "opsz" 72;
+  font-variant-numeric: tabular-nums;
+}
+@utility type-card-name {
+  font: var(--j-text-card-name);
+  font-variation-settings: "opsz" 72;
+}
+@utility type-body {
+  font: var(--j-text-body);
+}
+@utility type-label {
+  font: var(--j-text-label);
+}
+@utility type-small {
+  font: var(--j-text-small);
+}
+@utility type-caption {
+  font: var(--j-text-caption);
+}
+/* A sign in step change cross fades (pages/sign-in.md, Motion). Reduced
+   motion sets the duration to 0 in tokens.css. */
+@keyframes step-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@utility step-in {
+  animation: step-in var(--dur-mod-1) var(--ease-standard);
+}
+/* Card surfaces (design.md section 2). Gold is for player cards only. */
+@utility crest {
+  clip-path: var(--j-crest);
+}
+@utility surface-gold {
+  background: var(--j-gold);
+}
+@utility surface-photo {
+  background: var(--j-photo-panel);
+}
+/* The batik stand in, from the .batik rule on the foundation board, in token
+   colours. Replaced when the kit maker's art arrives. */
+@utility batik {
+  background:
+    radial-gradient(
+      circle at 22% 30%,
+      var(--j-batik-yellow) 0 13%,
+      transparent 14%
+    ),
+    radial-gradient(
+      circle at 70% 62%,
+      var(--j-batik-orange) 0 17%,
+      transparent 18%
+    ),
+    radial-gradient(circle at 48% 95%, var(--j-kit-white) 0 6%, transparent 7%),
+    radial-gradient(circle at 92% 12%, var(--j-navy) 0 12%, transparent 13%),
+    var(--j-red);
+  background-size: 22px 22px;
+}
+
+/* The pitch (design.md section 2): striped turf, two corner floodlights and
+   the lines. Not tokens: the rules come from the .turf, .flood and .ln rules
+   on the foundation and game page boards, written with token colours. */
+@utility turf {
+  background: repeating-linear-gradient(
+    0deg,
+    var(--j-turf-1) 0 36px,
+    var(--j-turf-2) 36px 72px
+  );
+}
+@utility flood {
+  background:
+    radial-gradient(
+      ellipse at 0% 0%,
+      color-mix(in srgb, var(--j-kit-white) 30%, transparent),
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 100% 0%,
+      color-mix(in srgb, var(--j-kit-white) 30%, transparent),
+      transparent 50%
+    );
+}
+@utility pitch-line {
+  position: absolute;
+  border-style: solid;
+  border-color: var(--j-pitch-line);
+}
+
+/* Buttons: display face 800, 20px, letter-spacing 0.3px (design.md section 4). */
+@utility type-button {
+  font-family: var(--j-font-display);
+  font-weight: 800;
+  font-variation-settings: "opsz" 72;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: 0.3px;
 }

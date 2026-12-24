@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>14 Jalur walk-through: book a spot</title>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0A0C10;--s1:#10141B;--s2:#171C26;--hair:#262C3A;--edge:#6B7588;--text:#F3F5F8;--muted:#9AA3B2;--action:#D0232B;--hi:#F4C942;--ok:#4ADE80;--danger:#FF7A80}
+*{box-sizing:border-box}
+body{margin:0;background:#05060A;color:var(--text);font:400 16px/1.45 Figtree,system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:32px;justify-content:center;align-items:flex-start;padding:24px 16px}
+h1,h2,h3,p{margin:0}
+.d{font-family:'Big Shoulders Display',Impact,sans-serif;font-weight:800;line-height:1.05}
+.muted{color:var(--muted)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+#app{width:390px;max-width:100%;height:800px;background:var(--night);border:1px solid var(--hair);border-radius:20px;overflow:hidden;display:flex;flex-direction:column;position:relative}
+#side{width:340px;max-width:100%}
+#side ol{padding-left:20px;margin:12px 0}#side li{margin-bottom:8px}
+.bar{height:52px;flex:none;padding:0 16px;display:flex;align-items:center;gap:10px;background:var(--s1);border-bottom:1px solid var(--hair)}
+.scr{flex:1;overflow:auto;padding:20px 16px;display:flex;flex-direction:column;gap:16px}
+.tabs{height:60px;flex:none;display:grid;grid-template-columns:1fr 1fr;background:var(--s1);border-top:1px solid var(--hair)}
+.tabs button{background:none;border:0;font-size:13px;font-weight:500;color:var(--muted)}.tabs button.on{color:var(--hi);font-weight:600}
+.btn{height:48px;border:0;border-radius:12px;background:var(--action);color:#fff;font:800 20px 'Big Shoulders Display',sans-serif;padding:0 20px;width:100%}
+.btn.sec{background:var(--s2);border:1px solid var(--edge)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.in{height:48px;border-radius:8px;border:1px solid var(--edge);background:var(--s2);color:var(--text);font:400 16px Figtree,sans-serif;padding:0 14px;width:100%}
+label{font-size:14px;font-weight:600;display:block;margin-bottom:6px}
+.panel{background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:14px;text-align:left;width:100%;color:var(--text)}
+.chip{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--ok);color:var(--ok)}
+.turf{position:relative;width:100%;height:560px;flex:none;border-radius:12px;overflow:hidden;background:repeating-linear-gradient(0deg,#2B6631 0 36px,#33743A 36px 72px)}
+.turf:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 0 0,rgba(255,255,255,.3),transparent 50%),radial-gradient(ellipse at 100% 0,rgba(255,255,255,.3),transparent 50%)}
+.turf .ln{position:absolute;inset:10px;border:2px solid rgba(216,230,217,.75);border-radius:4px}
+.turf .mid{position:absolute;left:10px;right:10px;top:50%;border-top:2px solid rgba(216,230,217,.75)}
+.sp{position:absolute;transform:translate(-50%,-50%);width:52px;height:70px;padding:0;border:0;background:none}
+.sp.open{border:2px dashed #fff;border-radius:8px;background:rgba(10,12,16,.55);color:#fff;font:600 12px Figtree,sans-serif}
+.crest{width:52px;height:70px;clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%);background:linear-gradient(135deg,#F9E79A 0%,#D8A738 38%,#FBEBA8 56%,#B9872A 100%);color:#1A1405;text-align:center}
+.crest i{display:block;margin:3px 3px 0;height:34px;background:linear-gradient(#2A2870,#121038);position:relative;overflow:hidden}
+.crest i:after{content:"";position:absolute;left:50%;bottom:-10px;width:26px;height:26px;border-radius:50% 50% 0 0;background:#8D8AC9;transform:translateX(-50%)}
+.crest i:before{content:"";position:absolute;left:50%;top:5px;width:12px;height:12px;border-radius:50%;background:#8D8AC9;transform:translateX(-50%);z-index:1}
+.crest b{font:800 13px 'Big Shoulders Display',sans-serif;white-space:nowrap}
+.sp.you .crest{filter:none}.sp.you{filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 1px #fff)}
+.sp.land{animation:land .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes land{from{transform:translate(-50%,-90%) scale(1.25);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.sp.land{animation:none}}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--s1);border-top:1px solid var(--edge);border-radius:16px 16px 0 0;padding:20px 16px;display:flex;flex-direction:column;gap:12px;z-index:5}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:4}
+.toast{position:absolute;left:16px;right:16px;top:64px;background:var(--s2);border:1px solid var(--edge);border-radius:12px;padding:12px 14px;z-index:6;font-weight:600}
+.otp{display:flex;gap:8px}.otp input{width:48px;height:56px;padding:0;text-align:center;font:800 26px 'Big Shoulders Display',sans-serif}
+.pos{display:flex;flex-wrap:wrap;gap:8px}.pos button{height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:transparent;font-weight:600;font-size:14px}.pos button[aria-checked=true]{background:var(--hi);color:#1A1405;border-color:var(--hi)}
+.row{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--hair)}
+.note{background:#2a2208;border:1px solid var(--hi);color:var(--hi);border-radius:8px;padding:6px 10px;font-size:13px;font-weight:600}
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<aside id="side">
+<h1 class="d" style="font-size:34px">Walk-through: book a spot</h1>
+<p class="muted" style="margin-top:6px">A clickable model of the main flow, phone size. Sample data. Nothing is saved or sent.</p>
+<h2 class="d" style="font-size:24px;margin-top:20px">Try these five tasks</h2>
+<ol>
+<li>Open the Saturday game. How many spots are left?</li>
+<li>Book a forward spot. (When asked to sign in, type any number and any six digits.)</li>
+<li>Move yourself to a different spot.</li>
+<li>Find your booking on the Me page.</li>
+<li>Cancel your spot.</li>
+</ol>
+<p><b>Pass rule:</b> a person who has never seen the app finishes each task without help.</p>
+<p class="muted" style="margin-top:12px;font-size:14px"><b>Works here:</b> games list, game page, tap a spot, sign in steps, booking, moving, cancelling, Me page.<br><b>Simulated:</b> the code check (any six digits pass), saving (a half second wait), other players. <b>Not in this model:</b> dragging cards (see the motion study), photos, owner screens, the laptop layout.</p>
+<button class="btn sec" style="margin-top:16px" onclick="reset()">Start again</button>
+</aside>
+<script>
+var S, FORM=[[50,7.5,'Keeper'],[31,19,'Defender'],[69,19,'Defender'],[20,31,'Midfielder'],[50,31,'Midfielder'],[80,31,'Midfielder'],[50,43,'Forward']];
+var AB={Keeper:'GK',Defender:'DEF',Midfielder:'MID',Forward:'FWD'};
+function reset(){
+  var sp=[];FORM.forEach(function(f){sp.push({x:f[0],y:f[1],r:f[2]})});FORM.forEach(function(f){sp.push({x:f[0],y:100-f[1],r:f[2]})});
+  ['Hakim','Amir','','Farid','Wei Jie','','','Syafiq','Kumar','','Iqbal','Zul','',''].forEach(function(n,i){sp[i].n=n});
+  S={v:'list',user:null,spots:sp,pick:null,mine:null,sheet:null,toast:'',step:1,name:'',pos:'Any',code:'',busy:false,landed:null};draw();
+}
+function left(){return S.spots.filter(function(s){return !s.n}).length}
+function go(v){S.v=v;S.sheet=null;S.toast='';draw()}
+function toast(t){S.toast=t;draw();setTimeout(function(){if(S.toast===t){S.toast='';draw()}},2600)}
+function e(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function tapSpot(i){S.pick=i;S.sheet=S.mine===null?'book':'move';draw()}
+function confirmBook(){
+  if(!S.user){S.sheet=null;S.v='signin';S.step=1;draw();return}
+  S.busy=true;draw();
+  setTimeout(function(){S.busy=false;if(S.mine!==null)S.spots[S.mine].n='';S.spots[S.pick].n=S.user;var moved=S.mine!==null;S.mine=S.pick;S.landed=S.pick;S.sheet=null;S.v='game';draw();S.landed=null;toast(moved?'Moved. You are in the new spot.':"You're in.")},500);
+}
+function cancelSpot(){S.spots[S.mine].n='';S.mine=null;S.sheet=null;draw();toast('Your spot is cancelled. It is open for someone else.')}
+function draw(){
+  var h='',g='Saturday 7 a side';
+  var logo='<span class="d" style="font-weight:900;font-size:22px"><span style="color:#FF7A80">14</span>JALUR</span>';
+  var tabs='<nav class="tabs" aria-label="Main"><button class="'+(S.v==='list'||S.v==='game'?'on':'')+'" onclick="go(\'list\')">Games</button><button class="'+(S.v==='me'?'on':'')+'" onclick="go(\'me\')">Me</button></nav>';
+  if(S.v==='list'){
+    h='<header class="bar">'+logo+'</header><main class="scr"><h1 class="d" style="font-weight:900;font-size:40px">Games</h1>'+
+    '<button class="panel" onclick="go(\'game\')"><span class="note" style="border-radius:999px">Next game</span> '+(S.mine!==null?'<span class="chip">✓ You\'re in</span>':'')+'<div class="d" style="font-size:28px;margin-top:8px">'+g+'</div><div class="muted" style="font-size:14px">Sat 26 Dec · 9:00 PM · [FIELD NAME]</div><div class="d" style="font-weight:900;font-size:30px;color:var(--hi);margin-top:8px">'+left()+' spots left</div><div class="muted" style="font-size:14px">RM 15.00 per player · sample</div></button>'+
+    '<h2 class="d" style="font-size:24px">Coming up</h2><button class="panel" onclick="toast(\'Only the Saturday game opens in this model.\')"><div class="d" style="font-size:22px">Tuesday futsal</div><div class="muted" style="font-size:14px">Tue 29 Dec · 9:30 PM · 5 a side</div><div class="d" style="font-size:22px;color:var(--hi)">2 spots left</div></button></main>'+tabs;
+  } else if(S.v==='game'){
+    var p='';S.spots.forEach(function(s,i){var st='left:'+s.x+'%;top:'+s.y+'%';
+      if(!s.n)p+='<button class="sp open" style="'+st+'" aria-label="Open '+s.r+' spot. Book it" onclick="tapSpot('+i+')">+ '+AB[s.r]+'</button>';
+      else p+='<button class="sp'+(i===S.mine?' you':'')+(i===S.landed?' land':'')+'" style="'+st+'" aria-label="'+(i===S.mine?'Your card, ':'')+e(s.n)+', '+s.r+'" onclick="'+(i===S.mine?'S.sheet=\'mine\';draw()':'toast(\''+e(s.n)+' has this spot.\')')+'"><div class="crest"><i></i><b>'+e(s.n)+'</b></div></button>'});
+    h='<header class="bar"><button aria-label="Back to games" onclick="go(\'list\')" style="width:44px;height:44px;margin-left:-12px;background:none;border:0;font-size:22px">←</button><span class="d" style="font-size:22px">'+g+'</span></header><main class="scr" style="padding-top:14px;gap:12px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span class="d" style="font-weight:900;font-size:30px;color:var(--hi)">'+(left()?left()+' spots left':'Full')+'</span>'+(S.mine!==null?'<span class="chip">✓ You\'re in</span>':'')+'<span class="muted" style="font-size:14px;margin-left:auto">Sat 26 Dec · 9:00 PM</span></div>'+
+    '<div class="turf"><div class="ln"></div><div class="mid"></div>'+p+'</div><p class="muted" style="font-size:13px">'+(S.mine===null?'Tap an open spot to book it.':'Tap another open spot to move. Tap your card to cancel.')+'</p></main>'+tabs;
+  } else if(S.v==='signin'){
+    var b='';
+    if(S.step===1)b='<h1 class="d" style="font-weight:900;font-size:40px">Sign in to book</h1><p class="muted">Your spot is waiting. We send a code to your WhatsApp.</p><div><label for="ph">Phone number</label><div style="display:flex;gap:8px"><span class="in" style="width:84px;display:flex;align-items:center;flex:none">+60</span><input id="ph" class="in" inputmode="tel" placeholder="12 345 6789"></div><p id="er" style="color:var(--danger);font-size:14px;margin-top:6px"></p></div><button class="btn" onclick="var v=document.getElementById(\'ph\').value.replace(/\\D/g,\'\');if(v.length<7){document.getElementById(\'er\').textContent=\'Enter a mobile number, like 12 345 6789.\';return}S.step=2;draw()">Send code</button><span class="note">Model: no message is sent. Any number works.</span>';
+    if(S.step===2)b='<h1 class="d" style="font-weight:900;font-size:40px">Enter the code</h1><p class="muted">Sent by WhatsApp. <button onclick="S.step=1;draw()" style="background:none;border:0;text-decoration:underline;padding:0;min-height:44px">Change number</button></p><div><label for="cd">Six digit code</label><input id="cd" class="in" inputmode="numeric" maxlength="6" autocomplete="one-time-code" style="font:800 26px \'Big Shoulders Display\',sans-serif;letter-spacing:10px;height:56px" oninput="if(this.value.replace(/\\D/g,\'\').length===6){S.step=3;draw()}"><p id="er" style="color:var(--danger);font-size:14px;margin-top:6px"></p></div><button class="btn" onclick="if(document.getElementById(\'cd\').value.replace(/\\D/g,\'\').length===6){S.step=3;draw()}else document.getElementById(\'er\').textContent=\'Type all six digits.\'">Verify</button><span class="note">Model: any six digits pass.</span>';
+    if(S.step===3)b='<h1 class="d" style="font-weight:900;font-size:36px">Make your card</h1><p class="muted">This is what the others see on the pitch.</p><div><label for="nm">Display name</label><input id="nm" class="in" maxlength="12" value="'+e(S.name)+'" oninput="S.name=this.value"><p id="er" style="color:var(--danger);font-size:14px;margin-top:6px"></p></div><div><label id="pl">Favourite position</label><div class="pos" role="radiogroup" aria-labelledby="pl">'+['Keeper','Defender','Midfielder','Forward','Any'].map(function(x){return '<button role="radio" aria-checked="'+(S.pos===x)+'" onclick="S.pos=\''+x+'\';draw()">'+(S.pos===x?'✓ ':'')+x+'</button>'}).join('')+'</div></div><button class="btn" onclick="var n=S.name.trim();if(!n){document.getElementById(\'er\').textContent=\'Fill this in.\';return}if(S.spots.some(function(s){return s.n.toLowerCase()===n.toLowerCase()})){document.getElementById(\'er\').textContent=\'That name is taken. Try another.\';return}S.user=n;confirmBook()">Create my card</button>';
+    h='<header class="bar"><button aria-label="Back to the game" onclick="go(\'game\')" style="width:44px;height:44px;margin-left:-12px;background:none;border:0;font-size:22px">←</button><span class="muted" style="font-size:14px">'+g+'</span></header><main class="scr" style="padding-top:24px">'+b+'</main>';
+  } else if(S.v==='me'){
+    h='<header class="bar">'+logo+'</header><main class="scr">'+(S.user?'<div style="display:flex;gap:16px;align-items:center"><div class="crest" style="width:104px;height:140px"><i style="height:70px;margin:6px 6px 0"></i><b style="font-size:24px">'+e(S.user)+'</b><div style="font-size:12px;font-weight:600">'+S.pos+'</div></div><h1 class="d" style="font-weight:900;font-size:40px">Me</h1></div><div><h2 class="d" style="font-size:26px">My games</h2>'+(S.mine!==null?'<button class="row" style="width:100%;background:none;border:0;border-top:1px solid var(--hair);text-align:left" onclick="go(\'game\')"><span style="flex:1"><span class="d" style="font-size:22px;display:block">'+g+'</span><span class="muted" style="font-size:13px">26 Dec · 9:00 PM · [FIELD NAME]</span></span><span style="color:var(--hi);font-size:13px;font-weight:600">'+S.spots[S.mine].r+' spot ›</span></button>':'<div class="row muted">No games booked.</div><button class="btn sec" onclick="go(\'list\')">Find a game</button>')+'</div>':'<h1 class="d" style="font-weight:900;font-size:40px">Me</h1><p class="muted">Sign in happens when you book your first spot.</p><button class="btn" onclick="go(\'list\')">Find a game</button>')+'</main>'+tabs;
+  }
+  if(S.sheet){var s=S.spots[S.sheet==='mine'?S.mine:S.pick];h+='<div class="dim" onclick="S.sheet=null;draw()"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Spot">';
+    if(S.sheet==='book')h+='<h2 class="d" style="font-size:28px">Book the '+s.r.toLowerCase()+' spot?</h2><p class="muted">'+g+' · Sat 26 Dec · 9:00 PM · RM 15.00 (sample)</p><button class="btn" '+(S.busy?'disabled':'')+' onclick="confirmBook()">'+(S.busy?'Saving…':'Book this spot')+'</button><button class="btn sec" onclick="S.sheet=null;draw()">Not now</button>';
+    if(S.sheet==='move')h+='<h2 class="d" style="font-size:28px">Move to this '+s.r.toLowerCase()+' spot?</h2><p class="muted">Your old spot opens for someone else.</p><button class="btn" '+(S.busy?'disabled':'')+' onclick="confirmBook()">'+(S.busy?'Saving…':'Move here')+'</button><button class="btn sec" onclick="S.sheet=null;draw()">Stay where I am</button>';
+    if(S.sheet==='mine')h+='<h2 class="d" style="font-size:28px">Your spot: '+s.r+'</h2><p class="muted">To move, close this and tap an open spot.</p><button class="btn sec" onclick="S.sheet=null;draw()">Keep my spot</button><button class="btn sec" style="color:var(--danger);border-color:var(--danger)" onclick="cancelSpot()">Cancel my spot</button>';
+    h+='</div>'}
+  if(S.toast)h+='<div class="toast" role="status">'+e(S.toast)+'</div>';
+  var keep=document.activeElement&&document.activeElement.id;
+  document.getElementById('app').innerHTML=h;
+  if(keep){var el=document.getElementById(keep);if(el){el.focus();if(el.setSelectionRange&&el.type!=='tel')try{el.setSelectionRange(el.value.length,el.value.length)}catch(x){}}}
+}
+reset();
+</script>
+</body>
+</html>

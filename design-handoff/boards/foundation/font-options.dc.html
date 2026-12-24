@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Font options for 14 Jalur</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&family=Barlow:wght@400;600&family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Manrope:wght@400;600;700&family=Teko:wght@500;600;700&family=DM+Sans:wght@400;600&family=Big+Shoulders+Display:wght@700;800;900&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.crest{clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%)}
+.gold{background:linear-gradient(135deg,#F9E79A 0%,#D8A738 38%,#FBEBA8 56%,#B9872A 100%)}
+.ph{position:relative;overflow:hidden;background:linear-gradient(#2A2870,#121038)}
+.sil{position:absolute;left:50%;bottom:0;transform:translateX(-50%);fill:#8D8AC9}
+</style>
+</helmet>
+<div style="width: 1440px; height: 800px; box-sizing: border-box; padding: 40px 48px; background: #0A0C10; color: #F3F5F8; display: flex; flex-direction: column; gap: 24px; font-family: Barlow, sans-serif">
+<div>
+<h1 style="margin: 0; font: italic 800 44px/1 'Barlow Condensed', sans-serif">Font options</h1>
+<p style="margin: 6px 0 0; font-size: 17px; color: #9AA3B2">The same pieces of the game page in four font pairs. All four are free.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; flex: 1">
+<sc-for list="{{opts}}" as="o" hint-placeholder-count="4">
+<div style="background: #10141B; border: 1px solid #262C3A; border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 14px; font-family: {{o.body}}">
+<div style="display: flex; align-items: center; gap: 10px"><span style="width: 32px; height: 32px; border-radius: 50%; background: #F4C942; color: #1A1405; font: 700 16px Barlow, sans-serif; display: flex; align-items: center; justify-content: center">{{o.n}}</span><span style="font: 600 15px Barlow, sans-serif">{{o.title}}</span></div>
+<div style="font-family: {{o.disp}}; font-style: {{o.style}}; font-weight: {{o.wd}}; font-size: {{o.s1}}; line-height: 1">You're in.</div>
+<div style="font-family: {{o.disp}}; font-weight: {{o.wh}}; font-size: {{o.s2}}; line-height: 1.05">Saturday 7 a side</div>
+<div style="font-size: 15px; line-height: 1.5">Sat 26 Dec · 9:00 PM · 90 min<br><span style="color: #9AA3B2">Teams are picked on the day, so either half is fine.</span></div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="background: #171C26; border-radius: 12px; padding: 10px 12px"><div style="font-family: {{o.disp}}; font-weight: {{o.wd}}; font-size: {{o.s3}}; line-height: 1.1; color: #F4C942">5</div><div style="font-size: 13px; color: #9AA3B2">spots left</div></div>
+<div style="background: #171C26; border-radius: 12px; padding: 10px 12px"><div style="font-family: {{o.disp}}; font-weight: {{o.wd}}; font-size: {{o.s3}}; line-height: 1.1; white-space: nowrap">RM 15.00</div><div style="font-size: 13px; color: #9AA3B2">per player</div></div>
+</div>
+<div style="display: flex; gap: 14px; align-items: center">
+<div class="gold crest" style="width: 78px; height: 106px; flex: none; text-align: center; color: #1A1405"><div class="ph" style="margin: 5px 5px 0; height: 50px"><svg class="sil" width="44" height="44" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="15" r="8"></circle><path d="M4 40c0-10 7-15 16-15s16 5 16 15z"></path></svg></div><div style="font-family: {{o.disp}}; font-weight: {{o.wh}}; font-size: {{o.s4}}; line-height: 1.05; margin-top: 3px">Danial</div><div style="font-size: 11px; font-weight: 600">FWD</div></div>
+<button style="flex: 1; height: 48px; border: 0; border-radius: 12px; background: #D0232B; color: #fff; font-family: {{o.disp}}; font-weight: {{o.wh}}; font-size: {{o.s5}}; letter-spacing: .3px">Book a spot</button>
+</div>
+<div style="margin-top: auto; font: 400 13px/1.45 Barlow, sans-serif; color: #9AA3B2">{{o.note}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+return { opts: [
+{ n: '1', title: 'Barlow Condensed + Barlow (now)', disp: "'Barlow Condensed', sans-serif", body: 'Barlow, sans-serif', style: 'italic', wd: 800, wh: 700, s1: '52px', s2: '32px', s3: '34px', s4: '17px', s5: '20px', note: 'Clean and narrow, like road and stadium signs. Safe, a little plain.' },
+{ n: '2', title: 'Chakra Petch + Manrope', disp: "'Chakra Petch', sans-serif", body: 'Manrope, sans-serif', style: 'italic', wd: 700, wh: 700, s1: '42px', s2: '26px', s3: '28px', s4: '14px', s5: '17px', note: 'Squared corners, close to the 14JALUR lettering on your black kit. Feels like a game menu.' },
+{ n: '3', title: 'Teko + DM Sans', disp: 'Teko, sans-serif', body: "'DM Sans', sans-serif", style: 'normal', wd: 700, wh: 600, s1: '62px', s2: '38px', s3: '42px', s4: '20px', s5: '24px', note: 'Tall and tight, like a scoreboard. Strong for numbers. Small letters need a bigger size.' },
+{ n: '4', title: 'Big Shoulders + Figtree', disp: "'Big Shoulders Display', sans-serif", body: 'Figtree, sans-serif', style: 'normal', wd: 900, wh: 800, s1: '54px', s2: '34px', s3: '36px', s4: '18px', s5: '21px', note: 'Heavy and loud, like a match poster. The most impact, the least calm.' }
+] };
+}
+}
+</script>
+</body>
+</html>

@@ -21,5 +21,10 @@ supabase/.branches/
 docs/
 *.md
 
+# The approved design package. A record, never edited (spec 0003)
+design-handoff/
+# Its live copy stays written exactly like the package, so the two read alike
+src/app/tokens.css
+
 # Read by the Supabase CLI, keep it exactly as the CLI wrote it
 supabase/config.jsonc

@@ -7,20 +7,354 @@
     "title": "14 Jalur",
     "body": "The club app is being built. Games will open here soon."
   },
+  "shell": {
+    "wordmark": "<accent>14</accent>JALUR",
+    "skip": "Skip to content",
+    "nav": {
+      "label": "Main",
+      "games": "Games",
+      "me": "Me",
+      "signIn": "Sign in",
+      "finishSignUp": "Finish sign up"
+    },
+    "owner": {
+      "tag": "Owner",
+      "newGame": "New game",
+      "viewAsPlayer": "View as player",
+      "later": "Players, payments and the club page are added with later features."
+    },
+    "account": {
+      "label": "Account",
+      "ownerPages": "Owner pages"
+    },
+    "offline": "You are offline. We will try again when you are back."
+  },
+  "support": {
+    "mark": "?",
+    "seeAllGames": "See all games",
+    "notFound": {
+      "title": "No game here",
+      "body": "This link is old or the game was removed."
+    },
+    "error": {
+      "title": "That did not work",
+      "body": "Nothing was booked or changed. Try again in a moment.",
+      "retry": "Try again"
+    },
+    "noAccess": {
+      "title": "Owners only",
+      "body": "This page is for the people who run the club.",
+      "otherNumber": "Sign in with another number",
+      "signIn": "Sign in"
+    }
+  },
+  "common": {
+    "close": "Close"
+  },
+  "status": {
+    "open": "Open",
+    "full": "Full",
+    "cancelled": "Cancelled",
+    "in": "You're in"
+  },
+  "role": {
+    "keeper": "Keeper",
+    "defender": "Defender",
+    "midfielder": "Midfielder",
+    "forward": "Forward",
+    "any": "Any",
+    "short": {
+      "keeper": "GK",
+      "defender": "DEF",
+      "midfielder": "MID",
+      "forward": "FWD",
+      "any": "ANY"
+    }
+  },
+  "pitch": {
+    "label": "Pitch",
+    "bench": "Bench"
+  },
+  "spot": {
+    "open": "+ {roleShort}",
+    "openAny": "+",
+    "openLabel": "{shown}, open {role} spot. Book it",
+    "openLabelAny": "Open spot. Book it",
+    "openLabelAnyShown": "{shown}, open spot. Book it",
+    "openStill": "{shown}, open {role} spot",
+    "openStillAny": "Open spot",
+    "openStillAnyShown": "{shown}, open spot",
+    "closed": "Closed"
+  },
+  "card": {
+    "nameTag": "{name} {short}",
+    "nameFull": "{name} {position} {games}",
+    "nameGames": "{name} {games}",
+    "withState": "{label} {state}",
+    "withRole": "{shown}, {position}",
+    "yours": "Your card, {label}",
+    "pending": "Saving",
+    "failed": "Not saved",
+    "games": "{n} games",
+    "gamesUnknown": "[N] games",
+    "title": "Make your card",
+    "body": "This is what the others see on the pitch.",
+    "name": {
+      "label": "Display name",
+      "help": "No one else in the club can have the same name.",
+      "taken": "That name is taken. Try another.",
+      "suggestion": "How about {name}?",
+      "useSuggestion": "Use {name}"
+    },
+    "position": {
+      "label": "Favourite position",
+      "keeper": "Keeper",
+      "defender": "Defender",
+      "midfielder": "Midfielder",
+      "forward": "Forward",
+      "any": "Any"
+    },
+    "create": "Create my card",
+    "photo": {
+      "later": "You can add a photo later."
+    },
+    "preview": "Your card preview"
+  },
+  "gallery": {
+    "title": "UI gallery",
+    "body": "Every base component, card and pitch with sample data. Not linked from the app, and off in production.",
+    "sections": {
+      "buttons": "Buttons",
+      "links": "Text link",
+      "fields": "Fields",
+      "code": "Code input",
+      "chips": "Choice chips",
+      "switches": "Switch",
+      "status": "Status chips",
+      "progress": "Progress",
+      "table": "Table",
+      "overlays": "Dialogs, sheets, menus and toasts",
+      "card": {
+        "gold": "Player card, gold skin",
+        "kit": "Player card, kit skin"
+      },
+      "pitch": {
+        "tilted": "Pitch, two sides, tilted from 1024 wide",
+        "flat": "Pitch, two sides, flat, any spot game",
+        "oneTeam": "Pitch, one team, kit cards, still picture",
+        "hint": "Tap an open spot to make it the target. Tap it again to clear it.",
+        "pickedCard": "You picked the card in slot {slot}."
+      }
+    },
+    "sample": {
+      "book": "Book a spot",
+      "copy": "Copy link",
+      "cancel": "Cancel",
+      "leave": "Leave game",
+      "saving": "Saving",
+      "full": "Full",
+      "dense": "Move",
+      "link": "See all games",
+      "displayName": "Display name",
+      "phone": "Phone number",
+      "phoneHelp": "We send a six digit code to this number.",
+      "nameTaken": "That name is taken. Try another.",
+      "format": "Format",
+      "formats": {
+        "five": "5 a side",
+        "seven": "7 a side",
+        "eleven": "11 a side"
+      },
+      "code": "Sign in code",
+      "formation": "Formation",
+      "notify": "Tell me when a spot opens",
+      "filled": "{count} of {limit} spots filled",
+      "tableCaption": "Players booked this week",
+      "name": "Name",
+      "position": "Position",
+      "paid": "Paid",
+      "paidYes": "Paid",
+      "paidNo": "Not paid",
+      "openDialog": "Game details",
+      "dialogBody": "Saturday 7 a side, 9:00 PM. Teams are picked on the day.",
+      "openSheet": "Open a sheet",
+      "sheetTitle": "Pick a spot",
+      "sheetBody": "A dialog from 768 wide, a drawer from the bottom under it.",
+      "confirmTitle": "Leave this game?",
+      "confirmBody": "Your spot opens for someone else. Nothing is charged.",
+      "stay": "Stay in",
+      "showToast": "Show a toast",
+      "toast": "You're in.",
+      "menu": "Game actions",
+      "menuEdit": "Edit game",
+      "menuCancel": "Cancel game"
+    }
+  },
   "errors": {
     "general": "Something went wrong. Please try again.",
     "not_signed_in": "Please sign in to continue.",
     "not_allowed": "You are not allowed to do that.",
-    "invalid_input": "Please check what you entered and try again."
+    "invalid_input": "Please check what you entered and try again.",
+    "account_unavailable": "This account cannot be used. Ask the club for help.",
+    "phone_in_use": "That number is already on another player. Ask an admin to merge the two.",
+    "phone_change_failed": "We could not change your number. Try again.",
+    "owner_role_fixed": "The owner role cannot be changed here.",
+    "own_payment_not_allowed": "Nobody can approve their own payment.",
+    "merge_two_accounts": "Both players have their own sign in, so they cannot be merged.",
+    "merge_booking_clash": "Both players are booked in the same game. Remove one booking first.",
+    "merge_not_allowed": "These two records cannot be merged.",
+    "merge_undo_blocked": "This merge cannot be undone any more."
   },
-  "errorScreen": {
-    "title": "Something went wrong",
-    "body": "The page could not be shown. Your data is safe.",
-    "retry": "Try again"
+  "signIn": {
+    "title": "Sign in to book",
+    "titlePlain": "Sign in",
+    "body": "Your spot is waiting. We send a code to your WhatsApp.",
+    "bodySms": "We send a code to your phone by SMS.",
+    "back": "Back",
+    "phone": {
+      "label": "Phone number",
+      "country": "Country",
+      "invalid": "Enter a mobile number, like 12 345 6789.",
+      "countryNotAllowed": "Numbers from that country cannot sign in here yet."
+    },
+    "send": "Send code",
+    "legal": "By continuing you agree to the Terms and the Privacy notice.",
+    "captcha": "Checking that you are not a bot",
+    "captchaFailed": "We could not check that you are not a bot. Try again.",
+    "tooMany": "Too many tries. Wait {time}, then try again.",
+    "sendFailed": "We could not send the code. Try again.",
+    "code": {
+      "title": "Enter the code",
+      "label": "Sign in code",
+      "sent": "Sent by WhatsApp to {phone}.",
+      "sentSms": "Sent by SMS to {phone}.",
+      "change": "Change number",
+      "verify": "Verify",
+      "wait": "Send again in {time}",
+      "resend": "Send again",
+      "sms": "Send by SMS instead",
+      "invalid": "That code is not right or has expired. Try again, or send a new one.",
+      "canSendAgain": "You can send again."
+    }
   },
-  "notFound": {
-    "title": "Page not found",
-    "body": "This link does not lead anywhere.",
-    "home": "Go to the home page"
+  "me": {
+    "title": "Me",
+    "card": "{name}, {position}",
+    "details": {
+      "title": "My details",
+      "name": "Display name",
+      "position": "Favourite position",
+      "phone": "Phone number"
+    },
+    "signOut": "Sign out",
+    "phone": {
+      "change": "Change number",
+      "title": "Change your number",
+      "body": "We send a code to the new number. Your games and balance stay with you.",
+      "newNumber": "New phone number",
+      "send": "Send code",
+      "cancel": "Cancel",
+      "done": "Your number is changed."
+    }
+  },
+  "admin": {
+    "home": {
+      "title": "Owner pages",
+      "body": "Run the club from here. More tools arrive with later features.",
+      "players": "Players"
+    }
+  },
+  "players": {
+    "title": "Players",
+    "search": {
+      "label": "Search by name or last 4 digits",
+      "submit": "Search"
+    },
+    "empty": "No players match.",
+    "count": "{count, plural, one {# player} other {# players}} on this page",
+    "next": "Next page",
+    "first": "Back to the first page",
+    "last4": "•••• {digits}",
+    "noPhone": "No phone",
+    "kind": {
+      "account": "Account",
+      "managed": "Saved profile",
+      "guest": "Guest",
+      "walk_up": "Walk up"
+    },
+    "role": {
+      "owner": "Owner",
+      "helper": "Helper",
+      "player": "Player"
+    },
+    "status": {
+      "active": "Active",
+      "blocked": "Blocked",
+      "removed": "Removed"
+    },
+    "back": "All players",
+    "detail": {
+      "phone": "Phone number",
+      "kind": "Kind",
+      "role": "Role",
+      "status": "Status"
+    },
+    "roleForm": {
+      "title": "Role",
+      "help": "Only active players with their own sign in can be helpers.",
+      "save": "Save role",
+      "saved": "Role saved."
+    },
+    "powers": {
+      "title": "Helper powers",
+      "help": "A helper can only do what you tick here.",
+      "save": "Save powers",
+      "saved": "Powers saved.",
+      "none": "No powers yet.",
+      "bookings": "Bookings",
+      "games": "Games",
+      "payments": "Payments",
+      "cash": "Cash",
+      "players": "Players",
+      "team": "Team"
+    },
+    "history": {
+      "title": "Role changes",
+      "empty": "No role changes yet.",
+      "line": "{from} to {to}"
+    },
+    "move": {
+      "open": "Move to a new number",
+      "title": "Move to a new number",
+      "body": "For a player who lost their phone. Check who they are first. Every session on the old phone ends at once.",
+      "newNumber": "New phone number",
+      "next": "Continue",
+      "confirmTitle": "Move this account?",
+      "confirmBody": "{name} (•••• {old}) moves to {phone}. They sign in with the new number to get their account back.",
+      "confirmNoPhone": "{name} moves to {phone}. They sign in with the new number to get their account back.",
+      "confirm": "Move the account",
+      "back": "Back",
+      "cancel": "Cancel",
+      "done": "Moved. {name} now signs in with •••• {last4}."
+    },
+    "merge": {
+      "title": "Merge into this player",
+      "body": "For two records of the same person. Their bookings and balance join this player, who keeps this display name.",
+      "search": "Find the other record",
+      "submit": "Find",
+      "empty": "No other records match.",
+      "pick": "Merge {name} into this player",
+      "confirm": "Merge {name} into {keep}? You can undo it later.",
+      "yes": "Merge",
+      "cancel": "Cancel",
+      "done": "Merged.",
+      "live": "Merged into this player",
+      "none": "Nothing merged into this player.",
+      "undo": "Undo",
+      "undoLabel": "Undo the merge of {name}",
+      "undoConfirm": "Undo the merge of {name}? Their record comes back as it was.",
+      "undoYes": "Undo merge",
+      "undone": "Merge undone."
+    }
   }
 }

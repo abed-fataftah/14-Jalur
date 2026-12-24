@@ -1,18 +1,22 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { PlayerShell } from "@/components/shell/player-shell";
+import { SupportScreen } from "@/components/shell/support-screen";
+import { getCaller } from "@/lib/auth/caller";
+import { toViewer } from "@/lib/auth/viewer";
 
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("support.notFound");
+  return { title: t("title"), robots: { index: false, follow: false } };
+}
+
+// Any unknown address. Next.js answers it with status 404.
 export default async function NotFound() {
-  const t = await getTranslations("notFound");
+  const viewer = toViewer(await getCaller());
 
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col justify-center gap-4 px-6 py-16">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("title")}</h1>
-      <p className="text-foreground/70">{t("body")}</p>
-      <div>
-        <Link href="/" className="font-medium underline underline-offset-4">
-          {t("home")}
-        </Link>
-      </div>
-    </main>
+    <PlayerShell viewer={viewer}>
+      <SupportScreen kind="notFound" viewer={viewer} onRetry={undefined} />
+    </PlayerShell>
   );
 }

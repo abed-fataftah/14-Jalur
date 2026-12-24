@@ -1,0 +1,244 @@
+/* 14 Jalur design tokens. Dark only. Direction A2 (Floodlit, gold cards).
+   Status: approved 2026-12-22 (foundation, fonts, motion, all pages).
+   Colours sampled from JPEG kit mockups are marked "sampled". Replace with the kit maker's codes when they arrive.
+   Contrast ratios in comments were computed with the WCAG 2 formula on these exact values. */
+
+@import url("https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800;900&family=Figtree:wght@400;500;600;700&display=swap");
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --j-night: #0A0C10;        /* page */
+  --j-surface-1: #10141B;    /* panels, top bar, bottom bar */
+  --j-surface-2: #171C26;    /* tiles, inputs, hovered rows */
+  --j-hairline: #262C3A;     /* dividers and panel edges. Decoration only, 1.40:1 on page */
+  --j-edge: #6B7588;         /* input and control boundaries. 3.98:1 on surface-1, 3.68:1 on surface-2 */
+
+  /* Text */
+  --j-text: #F3F5F8;         /* 17.92:1 on page, 16.90:1 on surface-1, 15.63:1 on surface-2 */
+  --j-text-muted: #9AA3B2;   /* 7.69:1 on page, 7.26:1 on surface-1, 6.71:1 on surface-2 */
+  --j-text-disabled: #6B7588;
+
+  /* Action (from the kit red, lifted for a dark screen) */
+  --j-action: #D0232B;         /* white text 5.31:1. Edge on surface-1 3.48:1 */
+  --j-action-hover: #DC2F37;   /* white text 4.66:1 */
+  --j-action-pressed: #B11B20; /* white text 6.89:1. This is the sampled kit red */
+  --j-on-action: #FFFFFF;
+
+  /* Highlight (batik yellow, sampled) */
+  --j-highlight: #F4C942;      /* 12.38:1 on page. Spots left, focus ring, "yours" */
+  --j-on-highlight: #1A1405;   /* 11.59:1 on highlight */
+
+  /* Status. Never by colour alone: each also has an icon and words */
+  --j-success: #4ADE80;        /* 10.59:1 on surface-1 */
+  --j-warning: #F5A524;        /* 9.04:1 on surface-1 */
+  --j-danger: #FF7A80;         /* 7.34:1 on surface-1, 7.78:1 on page */
+
+  /* Brand, for cards and accents only */
+  --j-kit-white: #FEFEFE;
+  --j-kit-ink: #0E0F0F;        /* 19.03:1 on kit white */
+  --j-kit-muted: #5B6472;      /* 5.93:1 on kit white */
+  --j-red: #B11B20;            /* sampled */
+  --j-navy: #181647;           /* sampled. Text #F3F5F8 on it 15.45:1 */
+  --j-batik-yellow: #F4C942;   /* sampled */
+  --j-batik-orange: #E8703A;
+
+  /* Gold card. Gold is for player cards only */
+  --j-gold-1: #F9E79A;
+  --j-gold-2: #D8A738;
+  --j-gold-3: #FBEBA8;
+  --j-gold-4: #B9872A;
+  --j-gold: linear-gradient(135deg, var(--j-gold-1) 0%, var(--j-gold-2) 38%, var(--j-gold-3) 56%, var(--j-gold-4) 100%);
+  --j-on-gold: #1A1405;        /* 14.77:1 on gold-1, 8.29:1 on gold-2, 5.73:1 on gold-4 (worst case) */
+  --j-photo-panel: linear-gradient(#2A2870, #121038);
+  --j-photo-figure: #8D8AC9;   /* 5.31:1 on navy */
+
+  /* Pitch */
+  --j-turf-1: #2B6631;         /* white text 6.89:1 */
+  --j-turf-2: #33743A;         /* white text 5.68:1 */
+  --j-pitch-line: #D8E6D9;     /* 4.39:1 on turf-2 */
+  --j-spot-chip: rgba(10, 12, 16, 0.55); /* behind open spot labels, so they read under the floodlight overlay. Re-check in the build */
+
+  /* Type */
+  --j-font-display: "Big Shoulders Display", "Arial Narrow", system-ui, sans-serif; /* no italic exists: never set font-style italic on it */
+  --j-font-body: "Figtree", system-ui, sans-serif;
+  --j-text-display: 900 56px/1 var(--j-font-display);
+  --j-text-h1: 800 40px/1.05 var(--j-font-display);
+  --j-text-h2: 800 28px/1.1 var(--j-font-display);
+  --j-text-h3: 800 22px/1.15 var(--j-font-display);
+  --j-text-number: 900 40px/1 var(--j-font-display);
+  --j-text-card-name: 800 14px/1.05 var(--j-font-display); /* names on pitch cards (13px on the phone card). Re-check legibility on a real phone */
+  --j-text-body: 400 16px/1.5 var(--j-font-body);
+  --j-text-label: 600 14px/1.3 var(--j-font-body);
+  --j-text-small: 400 14px/1.45 var(--j-font-body);
+  --j-text-caption: 500 12px/1.35 var(--j-font-body);  /* smallest text in the app, except the role tag on the compact card (11px, 600) */
+
+  /* Space (4 px base) */
+  --j-space-1: 4px;  --j-space-2: 8px;  --j-space-3: 12px; --j-space-4: 16px;
+  --j-space-5: 20px; --j-space-6: 24px; --j-space-8: 32px; --j-space-10: 40px;
+  --j-space-12: 48px; --j-space-16: 64px;
+
+  /* Shape */
+  --j-radius-sm: 8px;   /* inputs, chips, open spots */
+  --j-radius-md: 12px;  /* buttons, tiles */
+  --j-radius-lg: 16px;  /* panels, sheets */
+  --j-radius-full: 999px;
+  --j-crest: polygon(0 0, 100% 0, 100% 80%, 50% 100%, 0 80%); /* the card shape, from the logo */
+
+  /* Layout */
+  --j-content-max: 1280px;
+  --j-gutter-phone: 16px;
+  --j-gutter-laptop: 32px;
+  --j-target: 44px;          /* smallest touch target */
+  --j-bp-tablet: 768px;      /* bottom tabs become top bar links */
+  --j-bp-laptop: 1024px;     /* game page becomes three columns, admin gets a sidebar */
+
+  /* Card sizes (width x height) */
+  --j-card-compact: 52px 70px;   /* on the phone pitch */
+  --j-card-medium: 62px 84px;    /* on the laptop pitch */
+  --j-card-full: 170px 244px;    /* Me page, selected player panel */
+
+  /* Shadow. Panels use hairlines, not shadows */
+  --j-shadow-card: 0 8px 14px rgba(0, 0, 0, 0.45);
+  --j-shadow-lift: 0 18px 28px rgba(0, 0, 0, 0.55);
+  --j-shadow-pitch: 0 30px 80px rgba(0, 0, 0, 0.6);
+
+  /* Layers (z-index) */
+  --j-z-base: 0;
+  --j-z-pitch-card: 10;      /* cards above the turf */
+  --j-z-card-lifted: 20;     /* the card being dragged */
+  --j-z-sticky: 30;          /* top bar, bottom tabs, fixed action bar */
+  --j-z-overlay: 40;         /* dimmed layer behind sheets and dialogs */
+  --j-z-sheet: 50;           /* drawer, dialog */
+  --j-z-toast: 60;
+
+  /* Focus */
+  --j-focus: 0 0 0 2px var(--j-night), 0 0 0 4px var(--j-highlight); /* yellow ring 12.38:1 on page, 3.59:1 on turf */
+
+  /* Motion (stage 8). Durations and easings are IBM Carbon's published values */
+  --dur-fast-1: 70ms;
+  --dur-fast-2: 110ms;
+  --dur-mod-1: 150ms;
+  --dur-mod-2: 240ms;
+  --dur-slow-1: 400ms;
+  --dur-slow-2: 700ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --ease-enter: cubic-bezier(0, 0, 0.38, 0.9);
+  --ease-exit: cubic-bezier(0.2, 0, 1, 0.9);
+  --ease-expr-standard: cubic-bezier(0.4, 0.14, 0.3, 1);
+  --ease-expr-enter: cubic-bezier(0, 0, 0.3, 1);
+  --ease-expr-exit: cubic-bezier(0.4, 0.14, 1, 1);
+  --stagger-list: 40ms;      /* capped at 400ms in total */
+  /* Springs, for the motion library: card landing = stiffness 300, damping 22, mass 1. Layout = stiffness 300, damping 30, mass 1 */
+}
+
+/* shadcn/ui variable mapping, so its components pick up the theme with no per component styling */
+:root {
+  --background: var(--j-night);
+  --foreground: var(--j-text);
+  --card: var(--j-surface-1);
+  --card-foreground: var(--j-text);
+  --popover: var(--j-surface-2);
+  --popover-foreground: var(--j-text);
+  --primary: var(--j-action);
+  --primary-foreground: var(--j-on-action);
+  --secondary: var(--j-surface-2);
+  --secondary-foreground: var(--j-text);
+  --muted: var(--j-surface-2);
+  --muted-foreground: var(--j-text-muted);
+  --accent: var(--j-surface-2);
+  --accent-foreground: var(--j-text);
+  --destructive: var(--j-danger);
+  --border: var(--j-hairline);
+  --input: var(--j-edge);
+  --ring: var(--j-highlight);
+  --radius: 12px;
+}
+
+/* Tailwind CSS v4: expose the tokens as utilities. Paste after `@import "tailwindcss";` in app/globals.css.
+   Check per project: confirm the installed Tailwind major version; on v3 put the same names in tailwind.config.ts instead. */
+@theme inline {
+  --color-night: var(--j-night);
+  --color-surface-1: var(--j-surface-1);
+  --color-surface-2: var(--j-surface-2);
+  --color-hairline: var(--j-hairline);
+  --color-edge: var(--j-edge);
+  --color-text: var(--j-text);
+  --color-text-muted: var(--j-text-muted);
+  --color-action: var(--j-action);
+  --color-action-hover: var(--j-action-hover);
+  --color-action-pressed: var(--j-action-pressed);
+  --color-highlight: var(--j-highlight);
+  --color-on-highlight: var(--j-on-highlight);
+  --color-success: var(--j-success);
+  --color-warning: var(--j-warning);
+  --color-danger: var(--j-danger);
+  --color-on-gold: var(--j-on-gold);
+  --color-turf-1: var(--j-turf-1);
+  --color-turf-2: var(--j-turf-2);
+  --color-pitch-line: var(--j-pitch-line);
+  --font-display: var(--j-font-display);
+  --font-body: var(--j-font-body);
+  --radius-sm: var(--j-radius-sm);
+  --radius-md: var(--j-radius-md);
+  --radius-lg: var(--j-radius-lg);
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast-1: 0ms; --dur-fast-2: 0ms; --dur-mod-1: 0ms; --dur-mod-2: 0ms; --dur-slow-1: 0ms; --dur-slow-2: 0ms; }
+  /* Reduced motion behaviour per animation is in motion.md. Opacity fades of 150ms are allowed and set per component. */
+}
+
+/* Safety net. Each animation's own reduced behaviour is in motion.md and the page files. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Contrast table. Computed by contrast-check.py (WCAG 2 formula) on these exact values. All 35 pairs pass their target.
+   Text over real player photos is not in this table: card names sit on the gold or white band, never on the photo.
+   White labels on turf under the floodlight overlay: re-check in the build (the overlay lightens the top corners).
+   text on page                               #F3F5F8 on #0A0C10  17.92:1  pass (needs 4.5)
+   text on surface-1                          #F3F5F8 on #10141B  16.90:1  pass (needs 4.5)
+   text on surface-2                          #F3F5F8 on #171C26  15.63:1  pass (needs 4.5)
+   muted on page                              #9AA3B2 on #0A0C10   7.69:1  pass (needs 4.5)
+   muted on surface-1                         #9AA3B2 on #10141B   7.26:1  pass (needs 4.5)
+   muted on surface-2                         #9AA3B2 on #171C26   6.71:1  pass (needs 4.5)
+   white on primary                           #FFFFFF on #D0232B   5.31:1  pass (needs 4.5)
+   white on primary hover                     #FFFFFF on #DC2F37   4.66:1  pass (needs 4.5)
+   white on primary pressed                   #FFFFFF on #B11B20   6.89:1  pass (needs 4.5)
+   primary vs surface-1 (button edge)         #D0232B on #10141B   3.48:1  pass (needs 3)
+   accent yellow on page                      #F4C942 on #0A0C10  12.38:1  pass (needs 4.5)
+   accent yellow on surface-2                 #F4C942 on #171C26  10.79:1  pass (needs 4.5)
+   ink on yellow                              #1A1405 on #F4C942  11.59:1  pass (needs 4.5)
+   input border on surface-1                  #6B7588 on #10141B   3.98:1  pass (needs 3)
+   input border on surface-2                  #6B7588 on #171C26   3.68:1  pass (needs 3)
+   hairline border on page (decor)            #262C3A on #0A0C10   1.40:1  pass (needs 0)
+   focus ring on page                         #F4C942 on #0A0C10  12.38:1  pass (needs 3)
+   focus ring on turf                         #F4C942 on #33743A   3.59:1  pass (needs 3)
+   white focus on turf                        #FFFFFF on #33743A   5.68:1  pass (needs 3)
+   success text on surface-1                  #4ADE80 on #10141B  10.59:1  pass (needs 4.5)
+   danger text on surface-1                   #FF7A80 on #10141B   7.34:1  pass (needs 4.5)
+   danger text on page                        #FF7A80 on #0A0C10   7.78:1  pass (needs 4.5)
+   warning text on surface-1                  #F5A524 on #10141B   9.04:1  pass (needs 4.5)
+   gold ink on gold light                     #1A1405 on #F9E79A  14.77:1  pass (needs 4.5)
+   gold ink on gold mid                       #1A1405 on #D8A738   8.29:1  pass (needs 4.5)
+   gold ink on gold dark                      #1A1405 on #B9872A   5.73:1  pass (needs 4.5)
+   kit ink on kit white                       #0E0F0F on #FEFEFE  19.03:1  pass (needs 4.5)
+   kit muted on kit white                     #5B6472 on #FEFEFE   5.93:1  pass (needs 4.5)
+   white on turf dark (open spot label)       #FFFFFF on #2B6631   6.89:1  pass (needs 4.5)
+   white on turf light                        #FFFFFF on #33743A   5.68:1  pass (needs 4.5)
+   pitch line vs turf light                   #D8E6D9 on #33743A   4.39:1  pass (needs 3)
+   photo panel fig vs navy                    #8D8AC9 on #181647   5.31:1  pass (needs 3)
+   text on navy                               #F3F5F8 on #181647  15.45:1  pass (needs 4.5)
+   white on jalur red                         #FFFFFF on #B11B20   6.89:1  pass (needs 4.5)
+   disabled text on surface-2                 #6B7588 on #171C26   3.68:1  pass (needs 0)
+*/

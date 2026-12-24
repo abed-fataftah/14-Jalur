@@ -232,7 +232,7 @@
       // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
       "email_sent": 2,
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
-      "sms_sent": 30,
+      "sms_sent": 60,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
       "anonymous_users": 30,
       // Number of sessions that can be refreshed in a 5 minute interval per IP address.
@@ -246,16 +246,19 @@
     },
 
     // Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
-    // "captcha": {
-    //   "enabled": true,
-    //   "provider": "hcaptcha",
-    //   "secret": ""
-    // },
+    // Every code request carries a Turnstile token (spec 0004). Locally the
+    // secret is Cloudflare's always pass test secret, read from supabase/.env.
+    "captcha": {
+      "enabled": true,
+      "provider": "turnstile",
+      "secret": "env(SUPABASE_AUTH_CAPTCHA_SECRET)"
+    },
 
     "email": {
       // Allow/disallow the email provider. When false, users can't sign up or sign in with email.
       // To block new signups only, set enable_signup = false under [auth] instead.
-      "enabled": true,
+      // Off: no email sign up or sign in, the only way in is a phone (spec 0004).
+      "enabled": false,
       // If enabled, a user will be required to confirm any email change on both the old, and new email
       // addresses. If disabled, only the new email is required to confirm.
       "double_confirm_changes": true,
@@ -311,14 +314,52 @@
       // Template for sending OTP to users
       "template": "Your code is {{ .Code }}",
       // Controls the minimum amount of time that must pass before sending another sms otp.
-      "max_frequency": "5s",
+      "max_frequency": "60s",
 
       // Use pre-defined map of phone number to OTP for testing.
       // Keys are the phone number with country code and without the + prefix.
       // Fixed test numbers for local work and automated tests. They never call Twilio.
       "test_otp": {
         "60123456701": "123456",
-        "60123456702": "123456"
+        "60123456702": "123456",
+        "60123456703": "123456",
+        "60123456704": "123456",
+        "60123456705": "123456",
+        "60123456706": "123456",
+        "60123456707": "123456",
+        "60123456708": "123456",
+        "60123456709": "123456",
+        "60123456710": "123456",
+        "60123456711": "123456",
+        "60123456712": "123456",
+        "60123456713": "123456",
+        "60123456714": "123456",
+        "60123456715": "123456",
+        "60123456716": "123456",
+        "60123456717": "123456",
+        "60123456718": "123456",
+        "60123456719": "123456",
+        "60123456720": "123456",
+        "60123456721": "123456",
+        "60123456722": "123456",
+        "60123456723": "123456",
+        "60123456724": "123456",
+        "60123456725": "123456",
+        "60123456726": "123456",
+        "60123456727": "123456",
+        "60123456728": "123456",
+        "60123456729": "123456",
+        "60123456730": "123456",
+        "60123456731": "123456",
+        "60123456732": "123456",
+        "60123456733": "123456",
+        "60123456734": "123456",
+        "60123456735": "123456",
+        "60123456736": "123456",
+        "60123456737": "123456",
+        "60123456738": "123456",
+        "60123456739": "123456",
+        "60123456740": "123456"
       },
 
       // Configure one of the supported SMS providers: `twilio`, `twilio_verify`, `messagebird`, `textlocal`, `vonage`.

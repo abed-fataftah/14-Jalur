@@ -1,0 +1,41 @@
+/** The position a spot is for. The same words as spots.role in spec 0002. */
+export type SpotRole = "keeper" | "defender" | "midfielder" | "forward" | "any";
+
+/** The position a line of outfield players plays. */
+export type LineRole = Exclude<SpotRole, "any">;
+
+/** Two sides facing each other (social games) or one team (the team lineup). */
+export type PitchMode = "two-sides" | "one-team";
+
+/** Where a slot sits: a point on the pitch in percent, or a place on the bench. */
+export type SpotPosition =
+  | {
+      readonly slotNo: number;
+      readonly place: "pitch";
+      readonly xPct: number;
+      readonly yPct: number;
+      readonly lineRole: LineRole;
+    }
+  | {
+      readonly slotNo: number;
+      readonly place: "bench";
+      readonly benchIndex: number;
+    };
+
+/** The card's look follows the screen: gold in social games, kit on the team side. */
+export type CardSkin = "gold" | "kit";
+export type CardSize = "compact" | "medium" | "full";
+export type CardState = "default" | "yours" | "lifted" | "pending" | "failed";
+
+export type PitchPlayer = {
+  readonly name: string;
+  readonly photoUrl: string | undefined;
+  readonly state: CardState;
+};
+
+export type PitchSpot = {
+  readonly slotNo: number;
+  readonly role: SpotRole;
+  readonly status: "open" | "closed";
+  readonly player: PitchPlayer | undefined;
+};

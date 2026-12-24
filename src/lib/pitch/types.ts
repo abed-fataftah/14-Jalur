@@ -36,6 +36,7 @@ export type PitchPlayer = {
 export type PitchSpot = {
   readonly slotNo: number;
   readonly role: SpotRole;
-  readonly status: "open" | "closed";
+  /** taken: booked, drawn without a name (the read only game page, spec 0005). */
+  readonly status: "open" | "closed" | "taken";
   readonly player: PitchPlayer | undefined;
 };

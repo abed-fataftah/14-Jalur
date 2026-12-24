@@ -11,7 +11,8 @@ type SpotProps = {
   readonly growsFrom?: GrowsFrom;
   /** False in an any spot game: the label is a plus only. */
   readonly positionsMatter: boolean;
-  readonly status: "open" | "closed";
+  /** taken: someone holds it, shown with no name. */
+  readonly status: "open" | "closed" | "taken";
   /** The spot the player has picked as the target. */
   readonly selected: boolean;
   /** Given: an open spot is a button. Not given: a still picture. */
@@ -29,7 +30,8 @@ const BOX: Readonly<Record<string, string>> = {
  * A place on the pitch with nobody in it, the size of the card it would hold.
  * Open: dashed white outline and the short position ("+ DEF"), or a plus only
  * when positions do not matter. Selected: the yellow target. Closed: not a
- * button, it just says Closed.
+ * button, it just says Closed. Taken: a filled white chip that says Taken,
+ * with no name, until booking cards arrive (feature 7).
  */
 export function Spot({
   slotNo,
@@ -61,6 +63,27 @@ export function Spot({
         )}
       >
         {t("spot.closed")}
+      </span>
+    );
+  }
+
+  if (status === "taken") {
+    const named = positionsMatter && spotRole !== "any";
+    return (
+      <span
+        role="img"
+        aria-label={
+          named
+            ? t("spot.takenRoleLabel", { role: t(`role.${spotRole}`) })
+            : t("spot.takenLabel")
+        }
+        className={cn(
+          base,
+          box,
+          "border-solid border-(--j-kit-white) bg-(--j-kit-white) text-xs text-(--j-kit-ink)",
+        )}
+      >
+        <span aria-hidden="true">{t("spot.taken")}</span>
       </span>
     );
   }

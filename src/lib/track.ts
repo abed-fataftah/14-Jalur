@@ -5,7 +5,12 @@ export type TrackEventName =
   | "no_access_seen"
   | "otp_requested"
   | "otp_verified"
-  | "card_created";
+  | "card_created"
+  | "game_created"
+  | "game_updated"
+  | "game_cancelled"
+  | "field_added"
+  | "game_opened";
 
 /**
  * Records that something happened, as one structured log line. Works on the

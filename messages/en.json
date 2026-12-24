@@ -3,10 +3,6 @@
     "name": "14 Jalur",
     "description": "Book and pay for weekly games at 14 Jalur."
   },
-  "home": {
-    "title": "14 Jalur",
-    "body": "The club app is being built. Games will open here soon."
-  },
   "shell": {
     "wordmark": "<accent>14</accent>JALUR",
     "skip": "Skip to content",
@@ -84,7 +80,10 @@
     "openStill": "{shown}, open {role} spot",
     "openStillAny": "Open spot",
     "openStillAnyShown": "{shown}, open spot",
-    "closed": "Closed"
+    "closed": "Closed",
+    "taken": "Taken",
+    "takenLabel": "Taken spot",
+    "takenRoleLabel": "Taken {role} spot"
   },
   "card": {
     "nameTag": "{name} {short}",
@@ -203,7 +202,19 @@
     "merge_two_accounts": "Both players have their own sign in, so they cannot be merged.",
     "merge_booking_clash": "Both players are booked in the same game. Remove one booking first.",
     "merge_not_allowed": "These two records cannot be merged.",
-    "merge_undo_blocked": "This merge cannot be undone any more."
+    "merge_undo_blocked": "This merge cannot be undone any more.",
+    "invalid_formation": "That formation does not fit this format.",
+    "start_in_past": "Pick a time in the future.",
+    "invalid_spot_count": "That number of spots does not fit this format.",
+    "field_not_found": "That field is not available. Pick another one.",
+    "field_name_taken": "A field with this name already exists.",
+    "game_not_found": "This game is not there any more.",
+    "game_changed": "Someone else changed this game. Reload to see it.",
+    "game_started": "This game has started. It can not be changed now.",
+    "game_not_open": "This game is cancelled or closed, so it can not be changed.",
+    "format_locked": "Players are booked. Cancel the game to change the format.",
+    "spots_below_booked": "More players are booked than that. Pick more spots.",
+    "series_not_running": "This weekly game is already stopped."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -261,7 +272,8 @@
     "home": {
       "title": "Owner pages",
       "body": "Run the club from here. More tools arrive with later features.",
-      "players": "Players"
+      "players": "Players",
+      "games": "Games"
     }
   },
   "players": {
@@ -355,6 +367,160 @@
       "undoConfirm": "Undo the merge of {name}? Their record comes back as it was.",
       "undoYes": "Undo merge",
       "undone": "Merge undone."
+    }
+  },
+  "games": {
+    "title": "Games",
+    "intro": "Pick a game, then pick your spot on the pitch.",
+    "next": "Next game",
+    "open": "Open game",
+    "comingUp": "Coming up",
+    "weekOf": "Week of {day} {month}",
+    "spotsLeft": "{n, plural, one {# spot left} other {# spots left}}",
+    "full": "Full",
+    "cancelled": "Cancelled",
+    "youreIn": "You're in",
+    "onNow": "On now",
+    "perPlayer": "per player",
+    "format": "{n} vs {n}",
+    "autoName": "{weekday} {n} vs {n}",
+    "meta": "{time} · {format} · {price}",
+    "newGame": "New game",
+    "empty": {
+      "title": "No games yet",
+      "body": "The next one shows here as soon as it opens."
+    },
+    "error": {
+      "title": "We could not load the games",
+      "retry": "Try again"
+    },
+    "metaDescription": "Upcoming social football games at 14 Jalur, Petaling. See open spots and book yours.",
+    "date": "{weekday} {day} {month}"
+  },
+  "game": {
+    "back": "All games",
+    "when": "{weekday} {day} {month} · {time} · {minutes} min",
+    "spotsLeftOf": "spots left of {limit}",
+    "full": "Full",
+    "perPlayer": "per player",
+    "formation": "Formation {formation} · positions matter",
+    "formationAny": "Formation {formation} · any spot",
+    "teamsOnTheDay": "Teams are picked on the day, so either half is fine.",
+    "cancelled": "This game was cancelled.",
+    "started": "This game has started. Booking is closed.",
+    "map": "Open in maps",
+    "manage": "Manage game",
+    "metaTitle": "{name} · {weekday} {time}",
+    "metaDescription": "{n, plural, one {# spot left} other {# spots left}}. {price} per player at {field}."
+  },
+  "gameForm": {
+    "new": "New game",
+    "edit": "Edit game",
+    "name": "Game name",
+    "nameHelp": "Leave empty to use {auto}.",
+    "date": "Date",
+    "start": "Start",
+    "length": "Length",
+    "lengthOption": "{minutes} min",
+    "field": "Field",
+    "fieldPlaceholder": "Pick a field",
+    "noFields": "Add the first field to make a game.",
+    "addField": "Add a field",
+    "perSide": "Players per side",
+    "formation": "Formation",
+    "formationHelp": "You can change this later. Nobody loses their place.",
+    "spots": "Spots",
+    "spotsHelp": "{n} a side makes {twoN}. Add more for a bench.",
+    "price": "Price per player",
+    "priceHelp": "In ringgit, like 15 or 12.50. 0 makes it a free game.",
+    "fieldCost": "Field cost",
+    "fieldCostHelp": "What you pay for the field. Only admins see it.",
+    "positions": "Positions matter",
+    "positionsHelp": "On: players pick keeper, defender, midfielder or forward. Off: every spot is \"any\".",
+    "repeat": "Repeat every week",
+    "repeatHelp": "The next game opens by itself as soon as this one ends.",
+    "preview": "Preview · {n} a side · {formation} · {spots} spots",
+    "previewHelp": "The pitch updates as you change the format or the formation.",
+    "previewSummary": "{total} spots: {parts}",
+    "roleCount": {
+      "keeper": "{n, plural, one {# keeper} other {# keepers}}",
+      "defender": "{n, plural, one {# defender} other {# defenders}}",
+      "midfielder": "{n, plural, one {# midfielder} other {# midfielders}}",
+      "forward": "{n, plural, one {# forward} other {# forwards}}",
+      "any": "{n, plural, one {# open to anyone} other {# open to anyone}}",
+      "bench": "{n, plural, one {# on the bench} other {# on the bench}}"
+    },
+    "create": "Create game",
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "created": "Game created",
+    "saved": "Game saved",
+    "formatLocked": "Players are booked. Cancel the game to change the format.",
+    "reload": "Reload",
+    "err": {
+      "required": "Fill this in.",
+      "past": "Pick a time in the future.",
+      "spotsLow": "{n} players are already booked. Spots can not go below {n}.",
+      "spotRange": "Pick from {min} to {max} spots.",
+      "save": "We could not save the game. Nothing was changed. Try again.",
+      "changed": "Someone else changed this game. Reload to see it.",
+      "startStep": "Pick a start from 6:00 to 23:45, on the quarter hour.",
+      "maxMoney": "Type an amount from 0 to 9999.99, like 15 or 12.50.",
+      "nameLong": "Keep the name to 60 letters or fewer."
+    },
+    "leave": {
+      "title": "Leave without saving?",
+      "body": "Your changes to this game are not saved.",
+      "confirm": "Leave",
+      "stay": "Keep editing"
+    },
+    "applyTo": {
+      "title": "Change the weekly game too?",
+      "body": "This game repeats every week. Pick what your changes apply to.",
+      "this": "Only this game",
+      "series": "This and every later week"
+    },
+    "addFieldDialog": {
+      "title": "Add a field",
+      "name": "Field name",
+      "address": "Address",
+      "addressHelp": "Optional.",
+      "mapUrl": "Map link",
+      "mapUrlHelp": "Optional. A link that starts with https://",
+      "save": "Add field",
+      "cancel": "Cancel",
+      "added": "Field added",
+      "mapUrlInvalid": "Paste a link that starts with https://"
+    }
+  },
+  "ownerGame": {
+    "booked": "{n} of {limit} booked",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "copyFailed": "We could not copy the link. Copy it from here: {url}",
+    "edit": "Edit game",
+    "weekly": "Repeats every week",
+    "empty": "Nobody yet. Copy the link and send it to the group.",
+    "past": "This game has started. It can not be changed now.",
+    "cancelledBanner": "This game is cancelled",
+    "viewAsPlayer": "View as player",
+    "cancel": {
+      "open": "Cancel this game",
+      "title": "Cancel this game?",
+      "body": "{n, plural, =0 {Nobody is booked yet.} one {# player is booked. They will see the game as cancelled.} other {# players are booked. They will see the game as cancelled.}} This can not be undone.",
+      "confirm": "Cancel the game",
+      "thisWeek": "Cancel only this week",
+      "stopSeries": "Cancel and stop the weekly game",
+      "seriesBody": "This game repeats every week. You can cancel only this week, or stop the weekly game too.",
+      "done": "Game cancelled"
+    },
+    "keep": "Keep it",
+    "stopSeries": {
+      "open": "Stop the weekly game",
+      "title": "Stop the weekly game?",
+      "body": "No more games open by themselves. Games already made stay as they are.",
+      "confirm": "Stop the weekly game",
+      "done": "The weekly game is stopped."
     }
   }
 }

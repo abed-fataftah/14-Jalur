@@ -6,6 +6,7 @@ import {
   failFromDatabase,
   ok,
 } from "@/lib/errors";
+import messages from "../../messages/en.json" with { type: "json" };
 
 // The names the data model migrations raise (spec 0002). Each one must be on
 // the list so a Server Action can turn it into a message.
@@ -121,5 +122,32 @@ describe("failFromDatabase", () => {
       error: "unknown",
       messageKey: GENERAL_ERROR_KEY,
     });
+  });
+});
+
+// The names the game creation migration raises (spec 0005). Each one must be
+// listed and must have its own line in messages/en.json.
+const GAME_ERRORS = [
+  "invalid_formation",
+  "start_in_past",
+  "invalid_spot_count",
+  "field_not_found",
+  "field_name_taken",
+  "game_not_found",
+  "game_changed",
+  "game_started",
+  "game_not_open",
+  "format_locked",
+  "spots_below_booked",
+  "series_not_running",
+] as const;
+
+describe("game creation errors (spec 0005)", () => {
+  it.each(GAME_ERRORS)("turns a P0001 %s into its own message", (name) => {
+    const result = failFromDatabase({ code: "P0001", message: name }, "test");
+    const key = `errors.${name}`;
+
+    expect(result).toEqual({ ok: false, error: name, messageKey: key });
+    expect(messages.errors).toHaveProperty(name);
   });
 });

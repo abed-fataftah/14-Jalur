@@ -550,6 +550,20 @@ describe("api.system_set_owner (AC-11)", () => {
     );
   });
 
+  it("refuses a blocked member, who could not act as owner", async () => {
+    const clubId = await newClub();
+    const blocked = await newPerson(clubId, {
+      status: "blocked",
+      signedIn: false,
+    });
+
+    expectRefused(
+      await setOwner(clubId, blocked.phone ?? "", uniqueName("Boss")),
+      "invalid_input",
+    );
+    expect(await roleOf(blocked.memberId)).toBe("player");
+  });
+
   it("refuses a phone that is not E.164 and a club that does not exist", async () => {
     expectRefused(
       await setOwner(await newClub(), "60123456789", uniqueName("Boss")),

@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { newPerson, newSignedInPerson, type Client } from "./accounts";
+import { afterAll, describe, expect, it } from "vitest";
+import {
+  forgetSeedClubMembers,
+  newPerson,
+  newSignIn,
+  newSignedInPerson,
+  signIn,
+  uniqueName,
+  type Client,
+} from "./accounts";
 import { systemClient } from "./clients";
 import {
   expectRefused,
@@ -15,6 +23,11 @@ import {
 // Each test makes its own club, with an owner who is signed in.
 
 const system = systemClient();
+const madeInSeedClub: string[] = [];
+
+afterAll(async () => {
+  await forgetSeedClubMembers(madeInSeedClub);
+});
 
 async function clubWithOwner() {
   const clubId = await newClub();
@@ -358,6 +371,21 @@ describe("api.merge_people (AC-16)", () => {
     );
   });
 
+  it("refuses merging a person into their own guest with a named error", async () => {
+    const { clubId, owner } = await clubWithOwner();
+    const host = await newPerson(clubId, { kind: "walk_up", signedIn: false });
+    const guest = await newPerson(clubId, {
+      kind: "guest",
+      phone: null,
+      responsiblePersonId: host.personId,
+    });
+
+    expectRefused(
+      await merge(owner.client, guest.personId, host.personId),
+      "merge_not_allowed",
+    );
+  });
+
   it("lets a helper merge again once unblocked, since the Players power was kept (AC-13)", async () => {
     const { clubId, owner } = await clubWithOwner();
     const helper = await giveHelper(owner, clubId, ["players"]);
@@ -454,5 +482,28 @@ describe("api.undo_merge (AC-17)", () => {
     );
 
     expectRefused(await undo(owner.client, mergeId), "merge_undo_blocked");
+  });
+
+  it("is blocked when the kept record gained a sign in on the phone the merge gave it", async () => {
+    const { clubId, owner } = await clubWithOwner();
+    const keep = await newPerson(clubId, { kind: "walk_up", phone: null });
+    const lose = await newPerson(clubId, { kind: "walk_up", signedIn: false });
+    const mergeId = mergeIdOf(
+      must(await merge(owner.client, keep.personId, lose.personId)),
+    );
+    // The real holder of that phone signs up and claims the kept record.
+    await newSignIn(lose.phone ?? "");
+    const holder = await signIn(lose.phone ?? "");
+    must(
+      await holder.schema("api").rpc("complete_sign_up", {
+        request_id: rid(),
+        display_name: uniqueName("Holder"),
+      }),
+    );
+    madeInSeedClub.push(keep.personId);
+    const before = await snapshot([keep.personId, lose.personId]);
+
+    expectRefused(await undo(owner.client, mergeId), "merge_undo_blocked");
+    expect(await snapshot([keep.personId, lose.personId])).toEqual(before);
   });
 });

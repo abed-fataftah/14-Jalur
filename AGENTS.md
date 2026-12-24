@@ -31,7 +31,10 @@ pnpm test           # Vitest: unit and database tests (needs the local database)
 pnpm e2e            # Playwright at three screen sizes
 pnpm db:types       # Regenerate src/lib/database.types.ts, run after every migration
 pnpm db:advisors    # Database security check, must report nothing
+pnpm owner:set <E.164 phone> "<name>"  # Make that person the club owner (the only way to set the owner role)
 ```
+
+Local sign in needs `supabase/.env` with the Turnstile test secret before the first `pnpm db:start`, see [supabase/README.md](supabase/README.md). Test numbers `+60123456701` to `+60123456740` take the code `123456`.
 
 ## Specs
 
@@ -48,6 +51,7 @@ Architecture style: Functional.
 - Prefer explicit `undefined` with union types over `null` in app code. No `any`, and types are exhaustive.
 - Folder by feature: `src/features/<feature>/` holds `actions.ts`, `queries.ts`, `schemas.ts` and `components/`. Shared helpers go in `src/lib/`.
 - Writes go Server Action, then Zod check, then one `api` wrapper function. Reads go through query functions that take a caller from `getCaller()` as the first argument. The browser never reads a table.
+- Permissions are checked only inside Postgres: each `app` rule function calls `app.require_owner` or `app.require_power(actor, club, power, subject)` (a `payments` or `cash` check must name whose money it is). Roles never come from the session token. Every `api` wrapper granted to `authenticated` first checks `app.session_alive()`. A new column that points at `people` must join the repoint list in `app.merge_people` and `app.undo_merge` (spec 0004).
 - No visible text inside a component: every string comes from `messages/en.json` through next-intl. Money is whole sen, shown only by `formatMoney()`.
 - Named exports only. Default exports only where Next.js or a tool requires one (page, layout, route and config files).
 - Every exported function in `src/lib/` and in a feature's `actions.ts` and `queries.ts` carries a short doc comment.

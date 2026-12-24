@@ -17,7 +17,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 2 | Coding standards & tooling | Foundation | done |
 | 3 | Data model | Foundation | done |
 | 4 | Design system & UI foundation | Foundation | done |
-| 5 | Phone sign in & roles | Slice 1 | in-progress |
+| 5 | Phone sign in & roles | Slice 1 | done |
 | 6 | Game creation | Slice 1 | planned |
 | 7 | Pitch booking | Slice 1 | planned |
 | 26 | Activity record & undo | Slice 2 | planned |
@@ -93,7 +93,7 @@ spec [0003](../specs/0003-design-system-ui-foundation/index.md) · code in `src/
 
 The walking skeleton. The owner creates one game, a player signs in and drags their name onto the pitch, and the owner sees the list. Real sign in, real data, real screens, nothing else yet.
 
-### 5. Phone sign in & roles · GA · in-progress
+### 5. Phone sign in & roles · GA · done
 Players sign up once with name and phone number, proven by a code. Roles separate the owner, helper admins, squad players and social players. Holds personal data, so it gets the full review chain.
 **Done when:** a new player can sign up and return later still signed in, sign in can accept numbers from outside Malaysia if the owner wants those players, the owner role can reach admin screens and a player cannot, only the owner can change a person's role (a social player can never make themselves a squad player, and a helper gets only the day to day powers the owner allows), nobody can approve their own payment, a phone number maps to exactly one person, a signed in player can change their number by proving the new one (an admin can move the account when the old phone is lost, after checking who they are), someone who signs up with a number the owner already entered takes over that record, an admin can merge two player records so balances and history join, and each player has a display name no other club member uses (admin screens also show the last 4 digits of the phone number). Every new player gets a basic player card the moment they sign up (display name first, photo and favorite position when they add them), so there is a card to drag from the first booking.
 spec [0004](../specs/0004-phone-sign-in-roles/index.md) · code in `src/features/sign-in/`, `src/features/players/`, `src/app/(player)/`, `src/app/admin/`, `supabase/migrations/`, `scripts/set-owner.ts` · live Twilio check owed on the test copy ([environments](../setup/environments.md) section 6)

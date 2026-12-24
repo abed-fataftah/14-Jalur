@@ -357,6 +357,19 @@ describe("api.merge_people (AC-16)", () => {
       "not_allowed",
     );
   });
+
+  it("lets a helper merge again once unblocked, since the Players power was kept (AC-13)", async () => {
+    const { clubId, owner } = await clubWithOwner();
+    const helper = await giveHelper(owner, clubId, ["players"]);
+    const setStatus = (status: "active" | "blocked") =>
+      system.from("club_members").update({ status }).eq("id", helper.memberId);
+    must(await setStatus("blocked"));
+    must(await setStatus("active"));
+    const keep = await newPerson(clubId, { kind: "walk_up", phone: null });
+    const lose = await newPerson(clubId, { kind: "walk_up", phone: null });
+
+    must(await merge(helper.client, keep.personId, lose.personId));
+  });
 });
 
 describe("api.undo_merge (AC-17)", () => {

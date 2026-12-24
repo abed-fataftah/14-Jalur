@@ -16,7 +16,7 @@ type CardProps = {
 };
 
 const CARD_LINK =
-  "group flex rounded-lg border border-hairline bg-surface-1 transition-colors duration-(--dur-fast-2) ease-(--ease-standard) hover:border-edge focus-visible:border-edge";
+  "group flex w-full min-w-0 rounded-lg border border-hairline bg-surface-1 transition-colors duration-(--dur-fast-2) ease-(--ease-standard) hover:border-edge focus-visible:border-edge";
 
 /**
  * The words every card shows. The link is named by its visible text (WCAG
@@ -110,7 +110,6 @@ export function GameCard(props: CardProps) {
       className={cn(
         CARD_LINK,
         "items-center gap-3 p-3 md:flex-col md:items-stretch md:gap-0 md:p-0",
-        text.cancelled && "opacity-60",
       )}
     >
       <DateBlock words={text.words} className="md:hidden" />
@@ -126,7 +125,7 @@ export function GameCard(props: CardProps) {
           takenSlots={game.takenSlots}
           ownSlot={game.ownSlot}
           tilted={false}
-          className="h-[220px] w-[170px]"
+          className={cn("h-[220px] w-[170px]", text.cancelled && "opacity-60")}
         />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1 md:p-4">
@@ -152,7 +151,12 @@ export function GameCard(props: CardProps) {
         takenSlots={game.takenSlots}
         ownSlot={game.ownSlot}
         tilted={false}
-        className="h-[94px] w-[72px] min-[360px]:h-[112px] min-[360px]:w-[86px] md:hidden"
+        className={cn(
+          "h-[94px] w-[72px] min-[360px]:h-[112px] min-[360px]:w-[86px] md:hidden",
+          // Cancelled: only the pitch fades, like the game page. Faded words
+          // would fall under AA contrast (AC-11, AC-16).
+          text.cancelled && "opacity-60",
+        )}
       />
     </TrackedLink>
   );

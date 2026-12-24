@@ -18,7 +18,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 3 | Data model | Foundation | done |
 | 4 | Design system & UI foundation | Foundation | done |
 | 5 | Phone sign in & roles | Slice 1 | done |
-| 6 | Game creation | Slice 1 | planned |
+| 6 | Game creation | Slice 1 | in-progress |
 | 7 | Pitch booking | Slice 1 | planned |
 | 26 | Activity record & undo | Slice 2 | planned |
 | 8 | Payment proof & approval | Slice 2 | planned |
@@ -109,10 +109,18 @@ spec [0004](../specs/0004-phone-sign-in-roles/index.md) · code in `src/features
 - [x] Review it (fresh model): `/check review phone sign in & roles`
 - [x] Document it: `/document phone sign in & roles`
 
-### 6. Game creation
+### 6. Game creation · in-progress
 The owner adds a game: field, date, time, format (for example 5 a side futsal, 9 a side or 11 a side), price and player limit. Replaces writing the details by hand in every post.
 **Done when:** the owner can create, edit and cancel a game, each game has its own link that opens the game page, players see a list of upcoming games with the format of each and open the one they want, the pitch drawn for a game matches its format, and a game can carry an optional field cost (one box, no tracker). What happens to people already booked when a game is edited is covered in feature 11.
-- [ ] Build it: `/develop game creation`
+spec [0005](../specs/0005-game-creation/index.md) · weekly repeat moved here from feature 14 · code in `src/features/games/`
+- [x] Design it (spec): `/architect game creation`
+- [x] Build it: `/develop game creation`
+  - [x] Thread: create a game and see it, migration, spot layout, new game form, games list, read only game page (AC-1, AC-2, AC-3, AC-4, AC-5, AC-11, AC-12, AC-13)
+  - [x] Edit and cancel: stale save check, format lock, reshape with booking moves, owner game view, cancel states (AC-6, AC-7, AC-8, AC-14, AC-16)
+  - [x] Weekly series: repeat switch, the tick opening next week's game, this game or every week, stop and restart (AC-9, AC-10)
+  - [x] Close the surface: error names, events, advisors, types, admin Games link, accessibility and size sweep (AC-15, AC-16, AC-17)
+- [ ] Verify it: `/check verify game creation`
+- [ ] Test it: `/test game creation`
 
 ### 7. Pitch booking · needs a decision
 The heart of the app. A player opens the game link, sees the field with open positions, and drags their player card onto a spot. Everyone sees the pitch fill up live, so nobody needs to ask "is there space?".

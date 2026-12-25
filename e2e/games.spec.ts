@@ -92,7 +92,9 @@ test.describe("as the owner", () => {
     await expect(
       page.getByRole("button", { name: "2-3-1", exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByLabel(gameForm.spots)).toHaveValue("14");
+    await expect(page.getByLabel(gameForm.spots, { exact: true })).toHaveValue(
+      "14",
+    );
     await expect(page.getByLabel(gameForm.date)).toHaveValue("");
     await expect(page.getByLabel(gameForm.price)).toHaveValue("");
     await expect(
@@ -138,7 +140,9 @@ test.describe("as the owner", () => {
     await expect(
       page.getByRole("button", { name: "2-3-1", exact: true }),
     ).toHaveCount(0);
-    await expect(page.getByLabel(gameForm.spots)).toHaveValue("22");
+    await expect(page.getByLabel(gameForm.spots, { exact: true })).toHaveValue(
+      "22",
+    );
   });
 
   test("a price that is not an amount shows the amount message (AC-3)", async ({

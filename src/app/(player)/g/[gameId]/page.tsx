@@ -8,6 +8,7 @@ import { StatusChip } from "@/components/status-chip";
 import { buttonVariants } from "@/components/ui/button";
 import { CountChange } from "@/features/booking/components/count-change";
 import { GameBooking } from "@/features/booking/components/game-booking";
+import { spotFromAddress } from "@/features/booking/schemas";
 import { getGame, type BookingGameView } from "@/features/games/queries";
 import { gameIdSchema } from "@/features/games/schemas";
 import { holdsPower } from "@/lib/auth/admin-gate";
@@ -53,8 +54,11 @@ export async function generateMetadata({
 
 // The game page (spec 0005 AC-13, spec 0006; pages/game.md). Public: anyone
 // sees the pitch, price, time, place and open spots. Booking asks for sign in.
-export default async function GamePage({ params }: PageProps<"/g/[gameId]">) {
-  const { gameId } = await params;
+export default async function GamePage({
+  params,
+  searchParams,
+}: PageProps<"/g/[gameId]">) {
+  const [{ gameId }, query] = await Promise.all([params, searchParams]);
   const game = await readGame(gameId);
   if (game === undefined) {
     notFound();
@@ -67,6 +71,25 @@ export default async function GamePage({ params }: PageProps<"/g/[gameId]">) {
     getTranslations("game"),
   ]);
   const words = dateWords(game.startsAt, timeZone, locale);
+  // Held keeper spots open to everyone at this time (AC-4), in club time.
+  const keepersOpen =
+    game.keepersOpenAt === undefined ||
+    new Date(game.keepersOpenAt) <= new Date() ||
+    game.status !== "open"
+      ? undefined
+      : dateWords(game.keepersOpenAt, timeZone, locale);
+  const keepersUntil =
+    keepersOpen === undefined
+      ? undefined
+      : t("keepersWhen", {
+          weekday: keepersOpen.weekdayShort,
+          time: keepersOpen.time,
+        });
+  // The spot a visitor picked before sign in (AC-10). Only for a signed in person.
+  const returnSpot =
+    caller.kind === "person"
+      ? spotFromAddress(query.spot, game.playerLimit)
+      : undefined;
   const started = game.started;
   const cancelled = game.status === "cancelled";
   const readOnlyLine = cancelled
@@ -160,6 +183,11 @@ export default async function GamePage({ params }: PageProps<"/g/[gameId]">) {
             })}
           </p>
           <p className="text-text-muted type-small">{t("teamsOnTheDay")}</p>
+          {keepersUntil === undefined ? undefined : (
+            <p className="text-text-muted type-small">
+              {t("keepersUntilLong", { when: keepersUntil })}
+            </p>
+          )}
         </div>
 
         {canManage ? (
@@ -177,5 +205,12 @@ export default async function GamePage({ params }: PageProps<"/g/[gameId]">) {
     </>
   );
 
-  return <GameBooking game={game} intro={intro} />;
+  return (
+    <GameBooking
+      game={game}
+      intro={intro}
+      keepersUntil={keepersUntil}
+      returnSpot={returnSpot}
+    />
+  );
 }

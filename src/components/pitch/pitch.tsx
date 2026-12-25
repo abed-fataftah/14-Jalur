@@ -139,6 +139,7 @@ export function Pitch({
         growsFrom={growsFrom}
         positionsMatter={positionsMatter}
         status={spot.status}
+        heldUntil={spot.heldUntil}
         selected={selectedSlotNo === spot.slotNo}
         onPick={onPickSpot}
       />

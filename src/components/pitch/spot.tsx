@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { LockIcon } from "lucide-react";
 import { cn } from "cn";
 import type { SpotRole } from "@/lib/pitch/types";
 import type { GrowsFrom } from "./player-card";
@@ -11,8 +12,10 @@ type SpotProps = {
   readonly growsFrom?: GrowsFrom;
   /** False in an any spot game: the label is a plus only. */
   readonly positionsMatter: boolean;
-  /** taken: someone holds it, shown with no name. */
-  readonly status: "open" | "closed" | "taken";
+  /** taken: someone holds it, shown with no name. held: kept for keepers for now. */
+  readonly status: "open" | "closed" | "taken" | "held";
+  /** With status held: when it opens to everyone, like "Sat 9:00 PM". */
+  readonly heldUntil?: string;
   /** The spot the player has picked as the target. */
   readonly selected: boolean;
   /** Given: an open spot is a button. Not given: a still picture. */
@@ -40,6 +43,7 @@ export function Spot({
   growsFrom,
   positionsMatter,
   status,
+  heldUntil,
   selected,
   onPick,
 }: SpotProps) {
@@ -63,6 +67,25 @@ export function Spot({
         )}
       >
         {t("spot.closed")}
+      </span>
+    );
+  }
+
+  if (status === "held") {
+    // Locked: a still picture, never a button, with the time it opens.
+    return (
+      <span
+        role="img"
+        aria-label={t("game.heldLabel", { when: heldUntil ?? "" })}
+        title={t("game.keepersUntil", { when: heldUntil ?? "" })}
+        className={cn(
+          base,
+          box,
+          "flex-col gap-0.5 border-dashed border-(--j-kit-white)/50 bg-(--j-spot-chip) text-[11px] text-pitch-line",
+        )}
+      >
+        <LockIcon aria-hidden="true" className="size-3.5" />
+        <span aria-hidden="true">{t("role.short.keeper")}</span>
       </span>
     );
   }

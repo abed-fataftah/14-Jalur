@@ -1,6 +1,13 @@
 "use client";
 
-import { useId, useRef, useState, useTransition, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { motion, useReducedMotion } from "motion/react";
@@ -48,6 +55,10 @@ type GameBookingProps = {
   readonly game: BookingGameView;
   /** The title block, number tiles and formation lines, drawn on the server. */
   readonly intro: ReactNode;
+  /** When held keeper spots open, in club time. Undefined when none are held. */
+  readonly keepersUntil: string | undefined;
+  /** The spot a visitor picked before sign in, from the address (AC-10). */
+  readonly returnSpot: number | undefined;
 };
 
 /**
@@ -56,7 +67,12 @@ type GameBookingProps = {
  * a request id made at the gesture, and success shows only after the server
  * returns saved (AC-2, AC-5, AC-6, AC-8, AC-9, AC-11, AC-18).
  */
-export function GameBooking({ game, intro }: GameBookingProps) {
+export function GameBooking({
+  game,
+  intro,
+  keepersUntil,
+  returnSpot,
+}: GameBookingProps) {
   const t = useTranslations();
   const router = useRouter();
   const live = useGameLive(game.id);
@@ -310,12 +326,36 @@ export function GameBooking({ game, intro }: GameBookingProps) {
         },
       };
     }
+    const held =
+      !spot.taken &&
+      keepersUntil !== undefined &&
+      keeperHeld(now, game.keepersOpenAt, spot.role, position);
     return {
       slotNo: spot.slotNo,
       role: spot.role,
-      status: spot.taken && !spot.player?.isYou ? "taken" : "open",
+      status: held
+        ? "held"
+        : spot.taken && !spot.player?.isYou
+          ? "taken"
+          : "open",
       player: undefined,
+      heldUntil: held ? keepersUntil : undefined,
     };
+  });
+
+  // Back from sign in with a picked spot (AC-10): book it once with a fresh
+  // request id, then take the spot out of the address so a reload never
+  // books again. Nothing is sent when the caller already holds a booking.
+  const returned = useRef(false);
+  useEffect(() => {
+    if (returnSpot === undefined || returned.current) {
+      return;
+    }
+    returned.current = true;
+    if (viewer !== undefined && booked === undefined && bookable) {
+      queueMicrotask(() => start("book", returnSpot));
+    }
+    router.replace(`/g/${game.id}`, { scroll: false });
   });
 
   const canDrag = bookable && viewer !== undefined && viewer.active && !saving;

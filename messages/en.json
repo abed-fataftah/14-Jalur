@@ -456,9 +456,9 @@
     "droppedOutside": "Dropped outside a spot. Your card went back.",
     "live": "Live",
     "reconnecting": "Reconnecting…",
-    "keepersUntil": "Keepers until {weekday} {time}",
-    "keepersUntilLong": "Keeper spots are for keepers until {weekday} {time}. Then anyone can take them.",
-    "heldLabel": "Keeper spot, held for keepers until {weekday} {time}",
+    "keepersUntil": "Keepers until {when}",
+    "keepersUntilLong": "Keeper spots are for keepers until {when}. Then anyone can take them.",
+    "heldLabel": "Keeper spot, held for keepers until {when}",
     "othersBooked": "The pitch changed. {n, plural, one {# spot left} other {# spots left}}.",
     "readOnlyIn": "You're in this game. The club will tell you what happens next.",
     "fullButton": "Full",
@@ -470,7 +470,8 @@
     "close": "Close",
     "playerCard": "{name}'s card",
     "cardHint": "Drag your card onto an open spot. Or press Space to pick it up, the arrow keys to choose a spot, and Space again to drop it.",
-    "dragToMove": "Drag your card to move to another spot."
+    "dragToMove": "Drag your card to move to another spot.",
+    "keepersWhen": "{weekday} {time}"
   },
   "gameForm": {
     "new": "New game",

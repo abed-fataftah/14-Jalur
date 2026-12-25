@@ -130,7 +130,7 @@ spec [0006](../specs/0006-pitch-booking/index.md)
 - [ ] Build it: `/develop pitch booking`
   - [x] Thread: tap a spot and book it, migration with the player functions, names on the pitch, saving and refusal states (AC-1, AC-2, AC-3, AC-7, AC-8, AC-9, AC-17)
   - [x] Drag, move, leave and live updates (AC-5, AC-6, AC-11, AC-18)
-  - [ ] Keeper hold and the sign in return (AC-4, AC-10)
+  - [x] Keeper hold and the sign in return (AC-4, AC-10)
   - [ ] Owner tools: list, add a player or walk up, move and swap, remove (AC-12, AC-13, AC-14, AC-15)
   - [ ] Close the surface: errors, events, advisors, types, permissions, accessibility sweep (AC-16, AC-18, AC-19)
 - [ ] Verify it: `/check verify pitch booking`

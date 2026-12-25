@@ -40,7 +40,12 @@ export type PitchPlayer = {
 export type PitchSpot = {
   readonly slotNo: number;
   readonly role: SpotRole;
-  /** taken: booked, drawn without a name (the read only game page, spec 0005). */
-  readonly status: "open" | "closed" | "taken";
+  /**
+   * taken: booked, drawn without a name (the read only game page, spec 0005).
+   * held: a keeper spot held for keepers until a set time (spec 0006, AC-4).
+   */
+  readonly status: "open" | "closed" | "taken" | "held";
   readonly player: PitchPlayer | undefined;
+  /** With status held: when it opens to everyone, in club time, like "Sat 9:00 PM". */
+  readonly heldUntil?: string;
 };

@@ -10,7 +10,15 @@ export type TrackEventName =
   | "game_updated"
   | "game_cancelled"
   | "field_added"
-  | "game_opened";
+  | "game_opened"
+  // Pitch booking (spec 0006, AC-19).
+  | "booking_started"
+  | "booking_saved"
+  | "booking_moved"
+  | "booking_left"
+  | "walkup_added"
+  | "booking_admin_moved"
+  | "booking_removed";
 
 /**
  * Records that something happened, as one structured log line. Works on the

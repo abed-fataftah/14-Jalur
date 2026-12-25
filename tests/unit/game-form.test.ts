@@ -26,6 +26,7 @@ const VALID: GameFormValues = {
   price: "15",
   fieldCost: "",
   positionsMatter: true,
+  keepersOpenHours: 24,
   repeatWeekly: false,
 };
 
@@ -52,6 +53,7 @@ describe("checkGameForm: a valid form", () => {
         priceSen: 1500,
         fieldCostSen: undefined,
         positionsMatter: true,
+        keepersOpenHours: 24,
         repeatWeekly: false,
       },
     });
@@ -203,6 +205,7 @@ describe("FORM_ORDER (AC-16)", () => {
       "playerLimit",
       "price",
       "fieldCost",
+      "keepersOpenHours",
     ]);
   });
 });

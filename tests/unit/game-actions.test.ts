@@ -39,6 +39,7 @@ const FORM = {
   price: "12.5",
   fieldCost: "",
   positionsMatter: true,
+  keepersOpenHours: 24,
   repeatWeekly: true,
 };
 
@@ -69,6 +70,7 @@ describe("createGame", () => {
       player_limit: 16,
       price_sen: 1250,
       positions_matter: true,
+      keepers_open_hours: 24,
       repeat_weekly: true,
       field_cost_sen: undefined,
       name: "Friday futsal",

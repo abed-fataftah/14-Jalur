@@ -87,6 +87,7 @@ export default async function EditGamePage({
             ? ""
             : senToRinggitText(game.fieldCostSen),
         positionsMatter: game.positionsMatter,
+        keepersOpenHours: game.keepersOpenHours,
         repeatWeekly: game.series?.running === true,
       }}
     />

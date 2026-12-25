@@ -51,6 +51,7 @@ type GameArgs = {
   price_sen: number;
   positions_matter: boolean;
   repeat_weekly: boolean;
+  keepers_open_hours: number;
   field_cost_sen?: number;
   name?: string;
 };
@@ -68,6 +69,7 @@ function gameArgs(fieldId: string, changes: Partial<GameArgs> = {}): GameArgs {
     price_sen: 1500,
     positions_matter: true,
     repeat_weekly: false,
+    keepers_open_hours: 24,
     ...changes,
   };
 }
@@ -193,6 +195,7 @@ function updateArgs(
     positions_matter: created.positions_matter,
     apply_to: "this",
     repeat_weekly: created.repeat_weekly,
+    keepers_open_hours: created.keepers_open_hours,
     ...changes,
   };
 }

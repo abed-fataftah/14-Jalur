@@ -31,6 +31,8 @@ export type PitchPlayer = {
   readonly name: string;
   readonly photoUrl: string | undefined;
   readonly state: CardState;
+  /** The gold sweep runs once: the booking just saved (spec 0006, AC-2). */
+  readonly sweep?: boolean;
 };
 
 export type PitchSpot = {

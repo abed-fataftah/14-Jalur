@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useMemo,
+  useState,
+  type FormEvent,
+} from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -28,6 +35,7 @@ import { createGame, updateGame } from "../actions";
 import type { FieldOption } from "../queries";
 import {
   FORM_ORDER,
+  KEEPER_HOURS,
   LENGTHS,
   PLAYERS_PER_SIDE,
   checkGameForm,
@@ -754,33 +762,79 @@ export function GameForm({
               </div>
             </div>
 
-            {/* Switches */}
+            {/* Switches, with the keeper hours under positions matter */}
             {(
               [
                 ["positionsMatter", "positions", "positionsHelp"],
                 ["repeatWeekly", "repeat", "repeatHelp"],
               ] as const
             ).map(([key, label, help]) => (
-              <div key={key} className="flex items-start justify-between gap-4">
-                <span className="flex flex-col gap-1">
-                  <span id={idOf(`${key}-label`)} className="type-label">
-                    {t(label)}
+              <Fragment key={key}>
+                <div className="flex items-start justify-between gap-4">
+                  <span className="flex flex-col gap-1">
+                    <span id={idOf(`${key}-label`)} className="type-label">
+                      {t(label)}
+                    </span>
+                    <span
+                      id={idOf(`${key}-help`)}
+                      className="text-text-muted type-small"
+                    >
+                      {t(help)}
+                    </span>
                   </span>
-                  <span
-                    id={idOf(`${key}-help`)}
-                    className="text-text-muted type-small"
-                  >
-                    {t(help)}
-                  </span>
-                </span>
-                <Switch
-                  className="mt-1"
-                  checked={values[key]}
-                  onCheckedChange={(on) => change({ [key]: on })}
-                  aria-labelledby={idOf(`${key}-label`)}
-                  aria-describedby={idOf(`${key}-help`)}
-                />
-              </div>
+                  <Switch
+                    className="mt-1"
+                    checked={values[key]}
+                    onCheckedChange={(on) => change({ [key]: on })}
+                    aria-labelledby={idOf(`${key}-label`)}
+                    aria-describedby={idOf(`${key}-help`)}
+                  />
+                </div>
+                {key === "positionsMatter" && values.positionsMatter ? (
+                  <div className="flex flex-col gap-2">
+                    <label
+                      htmlFor={idOf("keepersOpenHours")}
+                      className="type-label"
+                    >
+                      {t("keeperHours")}
+                    </label>
+                    <Input
+                      id={idOf("keepersOpenHours")}
+                      type="number"
+                      inputMode="numeric"
+                      min={KEEPER_HOURS.min}
+                      max={KEEPER_HOURS.max}
+                      step={1}
+                      value={
+                        Number.isNaN(values.keepersOpenHours)
+                          ? ""
+                          : String(values.keepersOpenHours)
+                      }
+                      onChange={(event) =>
+                        change({
+                          keepersOpenHours:
+                            event.target.value === ""
+                              ? Number.NaN
+                              : Number(event.target.value),
+                        })
+                      }
+                      className="max-w-40"
+                      aria-invalid={invalid("keepersOpenHours")}
+                      aria-describedby={described(
+                        "keepersOpenHours",
+                        `${idOf("keepersOpenHours")}-help`,
+                      )}
+                    />
+                    <p
+                      id={`${idOf("keepersOpenHours")}-help`}
+                      className="text-text-muted type-small"
+                    >
+                      {t("keeperHoursHelp")}
+                    </p>
+                    {errorLine("keepersOpenHours")}
+                  </div>
+                ) : undefined}
+              </Fragment>
             ))}
           </fieldset>
 

@@ -1,7 +1,7 @@
 # 0006. Pitch booking
 
 **Date**: 2026-12-25
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

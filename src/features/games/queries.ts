@@ -63,10 +63,34 @@ export type ListedGame = GameBase & {
   readonly ownSlot: number | undefined;
 };
 
+/** Who holds a taken spot, shown only to callers with an active member row (spec 0006, AC-1). */
+export type SpotPlayer = {
+  readonly name: string;
+  readonly isYou: boolean;
+};
+
 export type GameSpot = {
   readonly slotNo: number;
   readonly role: SpotRole;
   readonly taken: boolean;
+  /** Undefined for an open spot, and for a taken one the caller may not name. */
+  readonly player: SpotPlayer | undefined;
+};
+
+/** One row of "Playing {n} of {limit}", in slot order (spec 0006, AC-1). */
+export type PlayingRow = {
+  readonly slotNo: number;
+  readonly role: SpotRole;
+  readonly name: string;
+  readonly isYou: boolean;
+};
+
+/** The signed in caller as the booking screen needs them (spec 0006). */
+export type GameViewer = {
+  readonly displayName: string;
+  readonly favouritePosition: SpotRole;
+  /** An active member row in the game's club: names show and booking is allowed. */
+  readonly active: boolean;
 };
 
 /** A game page (AC-13). */
@@ -79,6 +103,21 @@ export type GameView = GameBase & {
   /** Open spots in slot order. */
   readonly spots: readonly GameSpot[];
   readonly bookedCount: number;
+  readonly keepersOpenHours: number;
+  /** When held keeper spots open to everyone. Undefined when positions do not matter or the hours are 0. */
+  readonly keepersOpenAt: string | undefined;
+};
+
+/** The player game page (spec 0006, AC-1): the view plus who plays and who is asking. */
+export type BookingGameView = GameView & {
+  /** Empty unless the caller has an active member row in the club. */
+  readonly playing: readonly PlayingRow[];
+  /** Names are shown to this caller. */
+  readonly namesShown: boolean;
+  /** The caller's own active booking. */
+  readonly myBooking: { readonly slotNo: number } | undefined;
+  /** Undefined for a visitor and a signed in person with no member row. */
+  readonly viewer: GameViewer | undefined;
 };
 
 /** A game as the edit form and the owner view need it (AC-6, AC-14). */
@@ -122,6 +161,23 @@ type GameRow = {
 
 const GAME_COLUMNS =
   "id, name, starts_at, duration_minutes, players_per_side, formation, player_limit, price_sen, positions_matter, status, spots (slot_no, role, status, bookings (person_id, status))";
+
+/** The person holding a spot with an active booking, if any. Pure. */
+function holderOf(spot: SpotRow): string | undefined {
+  return spot.bookings.find((booking) => booking.status === "active")
+    ?.person_id;
+}
+
+/** When held keeper spots open: the start minus the keeper hours. Pure. */
+export function keepersOpenAt(
+  startsAt: string,
+  positionsMatter: boolean,
+  hours: number,
+): string | undefined {
+  return positionsMatter && hours > 0
+    ? new Date(new Date(startsAt).getTime() - hours * 3_600_000).toISOString()
+    : undefined;
+}
 
 async function namer(): Promise<{
   readonly timeZone: string;
@@ -235,7 +291,7 @@ async function readGame(gameId: string) {
   const { data, error } = await createSupabaseAdminClient()
     .from("games")
     .select(
-      `${GAME_COLUMNS}, version, field_id, field_cost_sen, series_id, fields (name, address, map_url), game_series (stopped_at)`,
+      `${GAME_COLUMNS}, club_id, keepers_open_hours, version, field_id, field_cost_sen, series_id, fields (name, address, map_url), game_series (stopped_at)`,
     )
     .eq("id", gameId)
     .eq("spots.bookings.status", "active")
@@ -262,22 +318,104 @@ function toView(
       slotNo: spot.slot_no,
       role: oneOf(ROLES, spot.role),
       taken: isTaken(spot),
+      player: undefined,
     })),
     bookedCount: open.filter(isTaken).length,
+    keepersOpenHours: row.keepers_open_hours,
+    keepersOpenAt: keepersOpenAt(
+      row.starts_at,
+      row.positions_matter,
+      row.keepers_open_hours,
+    ),
   };
 }
 
+/** Display names in the club for these people. */
+async function displayNames(
+  clubId: string,
+  personIds: readonly string[],
+): Promise<ReadonlyMap<string, string>> {
+  if (personIds.length === 0) {
+    return new Map();
+  }
+  const { data, error } = await createSupabaseAdminClient()
+    .from("club_members")
+    .select("person_id, display_name")
+    .eq("club_id", clubId)
+    .in("person_id", [...personIds]);
+  if (error) {
+    throw new Error(`games.names_failed: ${error.code}`);
+  }
+  return new Map(data.map((row) => [row.person_id, row.display_name]));
+}
+
 /**
- * One game for its page (AC-13), any status, signed in or not. Taken spots
- * carry no names. Undefined when there is no such game. The caller checks
+ * One game for its page (spec 0005 AC-13, spec 0006 AC-1), any status,
+ * signed in or not. Names on taken spots and the playing list go only to a
+ * caller with an active member row in the game's club; everyone else sees
+ * blank taken spots. Undefined when there is no such game. The caller checks
  * the id with gameIdSchema before calling.
  */
 export async function getGame(
-  _caller: Caller,
+  caller: Caller,
   gameId: string,
-): Promise<GameView | undefined> {
+): Promise<BookingGameView | undefined> {
   const [{ name }, row] = await Promise.all([namer(), readGame(gameId)]);
-  return row === undefined ? undefined : toView(row, name(row));
+  if (row === undefined) {
+    return undefined;
+  }
+  const view = toView(row, name(row));
+  const member =
+    caller.kind === "person" && caller.clubId === row.club_id
+      ? caller
+      : undefined;
+  const personId = caller.kind === "person" ? caller.personId : undefined;
+  const namesShown = member?.status === "active";
+  const holders = new Map(
+    openSpots(row).flatMap((spot) => {
+      const holder = holderOf(spot);
+      return holder === undefined ? [] : [[spot.slot_no, holder] as const];
+    }),
+  );
+  const names = namesShown
+    ? await displayNames(row.club_id, [...holders.values()])
+    : new Map<string, string>();
+
+  const spots = view.spots.map((spot): GameSpot => {
+    const holder = holders.get(spot.slotNo);
+    const shown = holder === undefined ? undefined : names.get(holder);
+    return shown === undefined
+      ? spot
+      : { ...spot, player: { name: shown, isYou: holder === personId } };
+  });
+  const mine = [...holders].find(([, holder]) => holder === personId);
+
+  return {
+    ...view,
+    spots,
+    playing: spots.flatMap((spot) =>
+      spot.player === undefined
+        ? []
+        : [
+            {
+              slotNo: spot.slotNo,
+              role: spot.role,
+              name: spot.player.name,
+              isYou: spot.player.isYou,
+            },
+          ],
+    ),
+    namesShown,
+    myBooking: mine === undefined ? undefined : { slotNo: mine[0] },
+    viewer:
+      member === undefined
+        ? undefined
+        : {
+            displayName: member.displayName,
+            favouritePosition: member.favouritePosition,
+            active: member.status === "active",
+          },
+  };
 }
 
 /**

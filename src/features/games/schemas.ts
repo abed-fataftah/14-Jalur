@@ -11,6 +11,9 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const START = /^(0[6-9]|1\d|2[0-3]):(00|15|30|45)$/;
 const MAP_URL = /^https:\/\/\S+$/;
 
+/** Keeper spots open to everyone this many hours before kickoff (spec 0006, AC-4). */
+export const KEEPER_HOURS = { min: 0, max: 72, fallback: 24 } as const;
+
 /** The form fields an error can be shown under. */
 export type GameFormField =
   | "name"
@@ -22,7 +25,8 @@ export type GameFormField =
   | "formation"
   | "playerLimit"
   | "price"
-  | "fieldCost";
+  | "fieldCost"
+  | "keepersOpenHours";
 
 /** A message key under one field, with the values it needs. */
 export type FieldError = {
@@ -32,6 +36,7 @@ export type FieldError = {
     | "gameForm.err.maxMoney"
     | "gameForm.err.spotRange"
     | "gameForm.err.nameLong"
+    | "gameForm.err.keeperHours"
     | "gameForm.err.past"
     | "gameForm.err.spotsLow"
     | "errors.invalid_formation"
@@ -70,6 +75,8 @@ export const gameFormSchema = z
     price: z.string(),
     fieldCost: z.string(),
     positionsMatter: z.boolean(),
+    /** Hours before kickoff when keeper spots open to everyone (spec 0006, AC-4). */
+    keepersOpenHours: z.number(),
     repeatWeekly: z.boolean(),
   })
   .superRefine((form, ctx) => {
@@ -132,6 +139,17 @@ export const gameFormSchema = z
     if (form.fieldCost.trim() !== "" && !ringgitToSen(form.fieldCost).ok) {
       issue("fieldCost", "gameForm.err.maxMoney");
     }
+    // Kept while positions matter is off, so it is checked then too.
+    if (
+      !Number.isInteger(form.keepersOpenHours) ||
+      form.keepersOpenHours < KEEPER_HOURS.min ||
+      form.keepersOpenHours > KEEPER_HOURS.max
+    ) {
+      issue("keepersOpenHours", "gameForm.err.keeperHours", {
+        min: KEEPER_HOURS.min,
+        max: KEEPER_HOURS.max,
+      });
+    }
   });
 
 export type GameFormValues = z.infer<typeof gameFormSchema>;
@@ -149,6 +167,7 @@ export type GameDetails = {
   readonly priceSen: number;
   readonly fieldCostSen: number | undefined;
   readonly positionsMatter: boolean;
+  readonly keepersOpenHours: number;
   readonly repeatWeekly: boolean;
 };
 
@@ -167,6 +186,7 @@ const FIELDS: readonly GameFormField[] = [
   "playerLimit",
   "price",
   "fieldCost",
+  "keepersOpenHours",
 ];
 
 function asField(value: unknown): GameFormField | undefined {
@@ -230,6 +250,7 @@ export function checkGameForm(input: unknown): GameFormCheck {
       priceSen: price.ok ? price.sen : 0,
       fieldCostSen: fieldCost?.ok === true ? fieldCost.sen : undefined,
       positionsMatter: form.positionsMatter,
+      keepersOpenHours: form.keepersOpenHours,
       repeatWeekly: form.repeatWeekly,
     },
   };

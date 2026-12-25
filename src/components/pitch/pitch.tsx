@@ -127,6 +127,7 @@ export function Pitch({
         spotRole={shownRole}
         photoUrl={spot.player.photoUrl}
         gamesPlayed={undefined}
+        className={spot.player.sweep === true ? "gold-sweep" : undefined}
         onSelect={
           onPickCard === undefined ? undefined : () => onPickCard(spot.slotNo)
         }

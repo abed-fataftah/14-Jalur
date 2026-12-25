@@ -128,7 +128,7 @@ The heart of the app. A player opens the game link, sees the field with open pos
 spec [0006](../specs/0006-pitch-booking/index.md)
 - [x] Design it (spec): `/architect pitch booking`
 - [ ] Build it: `/develop pitch booking`
-  - [ ] Thread: tap a spot and book it, migration with the player functions, names on the pitch, saving and refusal states (AC-1, AC-2, AC-3, AC-7, AC-8, AC-9, AC-17)
+  - [x] Thread: tap a spot and book it, migration with the player functions, names on the pitch, saving and refusal states (AC-1, AC-2, AC-3, AC-7, AC-8, AC-9, AC-17)
   - [ ] Drag, move, leave and live updates (AC-5, AC-6, AC-11, AC-18)
   - [ ] Keeper hold and the sign in return (AC-4, AC-10)
   - [ ] Owner tools: list, add a player or walk up, move and swap, remove (AC-12, AC-13, AC-14, AC-15)

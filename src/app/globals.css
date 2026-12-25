@@ -135,6 +135,36 @@
 @utility step-in {
   animation: step-in var(--dur-mod-1) var(--ease-standard);
 }
+/* The gold sweep when a booking saves (pages/game.md, Motion): a light band
+   crosses the card once, left to right. Reduced motion sets the duration to
+   0 in tokens.css, so no sweep is seen. */
+@keyframes gold-sweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@utility gold-sweep {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    clip-path: var(--j-crest);
+    pointer-events: none;
+    background: linear-gradient(
+        100deg,
+        transparent 42%,
+        color-mix(in srgb, var(--j-kit-white) 60%, transparent) 50%,
+        transparent 58%
+      )
+      no-repeat;
+    background-size: 300% 100%;
+    background-position: 0 0;
+    animation: gold-sweep var(--dur-slow-2) linear;
+  }
+}
 /* Card surfaces (design.md section 2). Gold is for player cards only. */
 @utility crest {
   clip-path: var(--j-crest);

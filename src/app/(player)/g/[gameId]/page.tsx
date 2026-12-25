@@ -4,20 +4,19 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowLeftIcon, MapPinIcon } from "lucide-react";
 import { cn } from "cn";
-import { Pitch } from "@/components/pitch/pitch";
 import { StatusChip } from "@/components/status-chip";
 import { buttonVariants } from "@/components/ui/button";
-import { getGame, type GameView } from "@/features/games/queries";
+import { GameBooking } from "@/features/booking/components/game-booking";
+import { getGame, type BookingGameView } from "@/features/games/queries";
 import { gameIdSchema } from "@/features/games/schemas";
 import { holdsPower } from "@/lib/auth/admin-gate";
 import { getCaller } from "@/lib/auth/caller";
 import { getClubSettings } from "@/lib/club";
 import { dateWords } from "@/lib/game-time";
 import { formatMoney } from "@/lib/money";
-import type { PitchSpot } from "@/lib/pitch/types";
 
 /** The game behind an address, or undefined when the id is not a valid id or there is no game. */
-async function readGame(gameId: string): Promise<GameView | undefined> {
+async function readGame(gameId: string): Promise<BookingGameView | undefined> {
   return gameIdSchema.safeParse(gameId).success
     ? getGame(await getCaller(), gameId)
     : undefined;
@@ -51,8 +50,8 @@ export async function generateMetadata({
   };
 }
 
-// The game page, read only (spec 0005, AC-13; pages/game.md). Public. Booking
-// a spot, the player list and live updates arrive with feature 7.
+// The game page (spec 0005 AC-13, spec 0006; pages/game.md). Public: anyone
+// sees the pitch, price, time, place and open spots. Booking asks for sign in.
 export default async function GamePage({ params }: PageProps<"/g/[gameId]">) {
   const { gameId } = await params;
   const game = await readGame(gameId);
@@ -75,15 +74,9 @@ export default async function GamePage({ params }: PageProps<"/g/[gameId]">) {
       ? t("started")
       : undefined;
   const canManage = caller.kind === "person" && holdsPower(caller, "games");
-  const spots: readonly PitchSpot[] = game.spots.map((spot) => ({
-    slotNo: spot.slotNo,
-    role: spot.role,
-    status: spot.taken ? "taken" : "open",
-    player: undefined,
-  }));
 
-  return (
-    <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[280px_minmax(0,1fr)] lg:items-start lg:gap-8 xl:grid-cols-[320px_minmax(0,1fr)]">
+  const intro = (
+    <>
       <div className="flex flex-col gap-5">
         <Link
           href="/"
@@ -176,21 +169,8 @@ export default async function GamePage({ params }: PageProps<"/g/[gameId]">) {
           </Link>
         ) : undefined}
       </div>
-
-      <div className={cn("min-w-0", cancelled && "opacity-40")}>
-        <Pitch
-          mode="two-sides"
-          tilted
-          skin="gold"
-          formation={game.formation}
-          playersPerSide={game.playersPerSide}
-          positionsMatter={game.positionsMatter}
-          spots={spots}
-          selectedSlotNo={undefined}
-          onPickSpot={undefined}
-          onPickCard={undefined}
-        />
-      </div>
-    </div>
+    </>
   );
+
+  return <GameBooking game={game} intro={intro} />;
 }

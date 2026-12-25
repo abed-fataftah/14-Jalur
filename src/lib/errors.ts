@@ -16,7 +16,7 @@ export const ERROR_MESSAGE_KEYS = {
   // gives it its own message then.
   person_not_found: "errors.general",
   club_not_found: "errors.general",
-  not_a_member: "errors.general",
+  not_a_member: "errors.not_a_member",
   invalid_amount: "errors.general",
   reason_required: "errors.general",
   not_enough_credit: "errors.general",
@@ -62,6 +62,17 @@ export const ERROR_MESSAGE_KEYS = {
   format_locked: "errors.format_locked",
   spots_below_booked: "errors.spots_below_booked",
   series_not_running: "errors.series_not_running",
+  // Pitch booking (spec 0006).
+  spot_taken: "errors.spot_taken",
+  spot_not_found: "errors.spot_not_found",
+  keeper_spot_held: "errors.keeper_spot_held",
+  already_booked: "errors.already_booked",
+  game_full: "errors.game_full",
+  not_booked: "errors.not_booked",
+  booking_not_found: "errors.booking_not_found",
+  member_blocked: "errors.member_blocked",
+  payer_not_a_member: "errors.payer_not_a_member",
+  game_ended: "errors.game_ended",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

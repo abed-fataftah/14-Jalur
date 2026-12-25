@@ -97,7 +97,9 @@ export default async function GamePage({
     : started || game.status === "closed"
       ? t("started")
       : undefined;
-  const canManage = caller.kind === "person" && holdsPower(caller, "games");
+  const canManage =
+    caller.kind === "person" &&
+    (holdsPower(caller, "games") || holdsPower(caller, "bookings"));
 
   const intro = (
     <>

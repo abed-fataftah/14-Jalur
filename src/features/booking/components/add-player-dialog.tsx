@@ -1,0 +1,340 @@
+"use client";
+
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { ResponsiveSheet } from "@/components/responsive-sheet";
+import { Button } from "@/components/ui/button";
+import {
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  firstCountry,
+  PhoneFields,
+} from "@/features/sign-in/components/phone-fields";
+import type { ErrorMessageKey } from "@/lib/errors";
+import { parseMobile } from "@/lib/phone";
+import { addPlayer, lookUpPhone } from "../actions";
+import type { BookablePlayer } from "../queries";
+
+/** A message the dialog shows under its fields. */
+type DialogError =
+  | ErrorMessageKey
+  | "ownerGame.add.pickSpot"
+  | "ownerGame.add.pickPlayer"
+  | "ownerGame.add.nameRule"
+  | "ownerGame.add.notSaved";
+
+/** An open spot the dialog can book, with its label. */
+export type SpotChoice = { readonly slotNo: number; readonly label: string };
+
+type PlayerOption = {
+  readonly personId: string;
+  readonly label: string;
+};
+
+type AddPlayerDialogProps = {
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly gameId: string;
+  readonly spots: readonly SpotChoice[];
+  /** The spot tapped on the pitch, preselected. */
+  readonly initialSlot: number | undefined;
+  readonly players: readonly BookablePlayer[];
+  readonly allowedCountries: readonly string[];
+  /** After a save, with the name shown in the toast. */
+  readonly onAdded: (name: string) => void;
+};
+
+/**
+ * Add a player (spec 0006, AC-13; pages/owner-game.md): a spot and either a
+ * club member, searched by name or last 4 digits, or a new walk up with a
+ * name and an optional phone. A phone that already belongs to someone shows
+ * "This number is {name}", and the save books that person. The request id is
+ * made when the dialog opens and kept for a retry.
+ */
+export function AddPlayerDialog({
+  open,
+  onOpenChange,
+  gameId,
+  spots,
+  initialSlot,
+  players,
+  allowedCountries,
+  onAdded,
+}: AddPlayerDialogProps) {
+  const t = useTranslations("ownerGame.add");
+  const tAll = useTranslations();
+  const ids = { spot: useId(), player: useId(), name: useId() };
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const [slot, setSlot] = useState<number | undefined>(initialSlot);
+  const [mode, setMode] = useState<"member" | "walkUp">("member");
+  const [picked, setPicked] = useState<PlayerOption | null>(null);
+  const [name, setName] = useState("");
+  const [country, setCountry] = useState(firstCountry(allowedCountries));
+  const [number, setNumber] = useState("");
+  const [match, setMatch] = useState<string | undefined>(undefined);
+  const [error, setError] = useState<DialogError | undefined>(undefined);
+  const [phoneError, setPhoneError] = useState<ErrorMessageKey | undefined>(
+    undefined,
+  );
+  const [busy, setBusy] = useState(false);
+
+  const options: readonly PlayerOption[] = players.map((player) => ({
+    personId: player.personId,
+    label: [
+      player.displayName,
+      player.last4,
+      player.kind === "walk_up" ? tAll("ownerGame.walkUp") : undefined,
+    ]
+      .filter((part) => part !== undefined)
+      .join(" · "),
+  }));
+
+  // "This number is {name}": looked up once the typed number is a valid one.
+  const typed = number.trim();
+  const valid =
+    typed !== "" && parseMobile(country, typed, allowedCountries).ok;
+  useEffect(() => {
+    if (!valid) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      void lookUpPhone({ country, nationalNumber: typed }).then((result) => {
+        setMatch(result.ok ? result.data?.displayName : undefined);
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [valid, country, typed]);
+  const shownMatch = valid ? match : undefined;
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (slot === undefined) {
+      setError("ownerGame.add.pickSpot");
+      return;
+    }
+    if (mode === "member" && picked === null) {
+      setError("ownerGame.add.pickPlayer");
+      return;
+    }
+    const trimmed = name.trim();
+    if (mode === "walkUp" && (trimmed === "" || trimmed.length > 40)) {
+      setError("ownerGame.add.nameRule");
+      return;
+    }
+    if (mode === "walkUp" && typed !== "") {
+      const phone = parseMobile(country, typed, allowedCountries);
+      if (!phone.ok) {
+        setPhoneError(
+          phone.error === "invalid_phone"
+            ? "signIn.phone.invalid"
+            : "signIn.phone.countryNotAllowed",
+        );
+        return;
+      }
+    }
+    setError(undefined);
+    setPhoneError(undefined);
+    setBusy(true);
+    const result = await addPlayer({
+      requestId,
+      gameId,
+      slotNo: slot,
+      personId: mode === "member" ? picked?.personId : undefined,
+      walkUpName: mode === "walkUp" ? trimmed : undefined,
+      phone:
+        mode === "walkUp" && typed !== ""
+          ? { country, nationalNumber: typed }
+          : undefined,
+    }).catch(() => undefined);
+    setBusy(false);
+    if (result === undefined) {
+      setError("ownerGame.add.notSaved");
+      return;
+    }
+    if (!result.ok) {
+      setError(result.messageKey);
+      return;
+    }
+    const shown =
+      mode === "member"
+        ? (players.find((player) => player.personId === picked?.personId)
+            ?.displayName ?? "")
+        : result.data.existingPerson
+          ? (shownMatch ?? trimmed)
+          : trimmed;
+    setRequestId(crypto.randomUUID());
+    setPicked(null);
+    setName("");
+    setNumber("");
+    setMatch(undefined);
+    onAdded(shown);
+    toast.success(
+      result.data.existingPerson && mode === "walkUp"
+        ? t("addedExisting", { name: shown })
+        : t("added", { name: shown }),
+    );
+  };
+
+  return (
+    <ResponsiveSheet open={open} onOpenChange={onOpenChange} title={t("title")}>
+      <form className="flex flex-col gap-5" onSubmit={submit} noValidate>
+        <div className="flex flex-col gap-2">
+          <span id={`${ids.spot}-label`} className="type-label">
+            {t("spot")}
+          </span>
+          <Select
+            items={spots.map((spot) => ({
+              value: String(spot.slotNo),
+              label: spot.label,
+            }))}
+            value={slot === undefined ? null : String(slot)}
+            onValueChange={(value) => {
+              if (typeof value === "string") {
+                setSlot(Number(value));
+              }
+            }}
+          >
+            <SelectTrigger
+              id={ids.spot}
+              aria-labelledby={`${ids.spot}-label`}
+              className="w-full"
+            >
+              <SelectValue>
+                {() => spots.find((spot) => spot.slotNo === slot)?.label ?? ""}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {spots.map((spot) => (
+                  <SelectItem key={spot.slotNo} value={String(spot.slotNo)}>
+                    {spot.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <ToggleGroup
+          value={[mode]}
+          onValueChange={(value) => {
+            const next = value[0];
+            if (next === "member" || next === "walkUp") {
+              setMode(next);
+              setError(undefined);
+            }
+          }}
+          aria-label={t("who")}
+          className="flex flex-wrap gap-2"
+        >
+          <ToggleGroupItem value="member">{t("member")}</ToggleGroupItem>
+          <ToggleGroupItem value="walkUp">{t("walkUp")}</ToggleGroupItem>
+        </ToggleGroup>
+
+        {mode === "member" ? (
+          <div className="flex flex-col gap-2">
+            <label htmlFor={ids.player} className="type-label">
+              {t("player")}
+            </label>
+            <Combobox
+              items={options}
+              itemToStringLabel={(option: PlayerOption) => option.label}
+              isItemEqualToValue={(a: PlayerOption, b: PlayerOption) =>
+                a.personId === b.personId
+              }
+              value={picked}
+              onValueChange={(value) => setPicked(value ?? null)}
+            >
+              <ComboboxInput
+                id={ids.player}
+                placeholder={t("search")}
+                aria-describedby={`${ids.player}-help`}
+              />
+              <ComboboxContent>
+                <ComboboxEmpty>{t("noMatch")}</ComboboxEmpty>
+                <ComboboxList>
+                  {(option: PlayerOption) => (
+                    <ComboboxItem key={option.personId} value={option}>
+                      {option.label}
+                    </ComboboxItem>
+                  )}
+                </ComboboxList>
+              </ComboboxContent>
+            </Combobox>
+            <p id={`${ids.player}-help`} className="text-text-muted type-small">
+              {t("searchHelp")}
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-col gap-2">
+              <label htmlFor={ids.name} className="type-label">
+                {t("name")}
+              </label>
+              <Input
+                id={ids.name}
+                value={name}
+                maxLength={40}
+                autoComplete="off"
+                onChange={(event) => setName(event.target.value)}
+              />
+            </div>
+            <PhoneFields
+              label={t("phone")}
+              countries={allowedCountries}
+              country={country}
+              nationalNumber={number}
+              onCountry={setCountry}
+              onNumber={(value) => {
+                setNumber(value);
+                setPhoneError(undefined);
+              }}
+              locked={busy}
+              error={phoneError === undefined ? undefined : { key: phoneError }}
+            />
+            <p aria-live="polite" className="type-small empty:hidden">
+              {shownMatch === undefined
+                ? ""
+                : t("thisNumberIs", { name: shownMatch })}
+            </p>
+          </>
+        )}
+
+        <p aria-live="polite" className="text-danger type-small empty:hidden">
+          {error === undefined ? "" : tAll(error)}
+        </p>
+
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => onOpenChange(false)}
+            disabled={busy}
+          >
+            {t("cancel")}
+          </Button>
+          <Button type="submit" loading={busy}>
+            {t("save")}
+          </Button>
+        </div>
+      </form>
+    </ResponsiveSheet>
+  );
+}

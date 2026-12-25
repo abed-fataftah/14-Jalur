@@ -14,6 +14,15 @@ export type Database = {
             "add_field":
 { Args: { "address"?: string,"map_url"?: string,"name": string,"request_id": string }; Returns: Json
                            },
+"admin_add_booking":
+{ Args: { "game_id": string,"person_id"?: string,"request_id": string,"slot_no": number,"walk_up_name"?: string,"walk_up_phone"?: string }; Returns: Json
+                           },
+"admin_move_booking":
+{ Args: { "booking_id": string,"expected_holder_booking_id"?: string,"request_id": string,"slot_no": number }; Returns: Json
+                           },
+"admin_remove_booking":
+{ Args: { "booking_id": string,"request_id": string }; Returns: Json
+                           },
 "book_spot":
 { Args: { "game_id": string,"request_id": string,"slot_no"?: number }; Returns: Json
                            },

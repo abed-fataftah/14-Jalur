@@ -1,17 +1,28 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getSignInSettings } from "@/features/sign-in/queries";
 import { getCaller } from "@/lib/auth/caller";
 import { fail, failFromDatabase, ok, type ActionResult } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { parseMobile } from "@/lib/phone";
 import { trackEvent } from "@/lib/track";
+import { findMemberByPhone } from "./queries";
 import {
+  addPlayerSchema,
   bookSpotSchema,
   leaveGameSchema,
+  lookUpPhoneSchema,
+  moveBookingSchema,
   moveSpotSchema,
+  removeBookingSchema,
+  type AddPlayerInput,
   type BookSpotInput,
   type LeaveGameInput,
+  type LookUpPhoneInput,
+  type MoveBookingInput,
   type MoveSpotInput,
+  type RemoveBookingInput,
 } from "./schemas";
 
 /** A booking write's result: the booking and the slot it now holds. */
@@ -134,6 +145,156 @@ export async function leaveGame(
   }
 
   trackEvent("booking_left");
+  refreshGamePages(parsed.data.gameId);
+  return ok(undefined);
+}
+
+/** An admin add's result: the booking, the person booked, and whether they were already known. */
+export type PlayerAdded = {
+  readonly bookingId: string;
+  readonly personId: string;
+  readonly existingPerson: boolean;
+};
+
+/**
+ * Adds a club member or a walk up to a spot (spec 0006, AC-13), for the
+ * owner or a helper with the bookings power, before or after kickoff until
+ * the game ends. A typed phone is checked like sign in; when it belongs to
+ * someone, the save books that person and says so in existingPerson.
+ */
+export async function addPlayer(
+  input: AddPlayerInput,
+): Promise<ActionResult<PlayerAdded>> {
+  const parsed = addPlayerSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+  const caller = await getCaller();
+  if (caller.kind !== "person") {
+    return fail("not_signed_in");
+  }
+
+  const typed = parsed.data.phone;
+  const phone =
+    typed === undefined
+      ? undefined
+      : parseMobile(
+          typed.country,
+          typed.nationalNumber,
+          (await getSignInSettings(caller)).allowedCountries,
+        );
+  if (phone !== undefined && !phone.ok) {
+    return fail(phone.error);
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("admin_add_booking", {
+    request_id: parsed.data.requestId,
+    game_id: parsed.data.gameId,
+    slot_no: parsed.data.slotNo,
+    person_id: parsed.data.personId,
+    walk_up_name: parsed.data.walkUpName,
+    walk_up_phone: phone?.e164,
+  });
+  if (error) {
+    return failFromDatabase(error, "addPlayer");
+  }
+
+  trackEvent("walkup_added");
+  refreshGamePages(parsed.data.gameId);
+  return ok({
+    bookingId: text(data, "booking_id"),
+    personId: text(data, "person_id"),
+    existingPerson: text(data, "existing_person") === "true",
+  });
+}
+
+/**
+ * Who holds a typed phone, for "This number is {name}" in the Add a player
+ * dialog (AC-13). A read: the save decides again under the phone lock.
+ */
+export async function lookUpPhone(
+  input: LookUpPhoneInput,
+): Promise<ActionResult<{ readonly displayName: string } | undefined>> {
+  const parsed = lookUpPhoneSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_phone");
+  }
+  const caller = await getCaller();
+  if (caller.kind !== "person") {
+    return fail("not_signed_in");
+  }
+  const phone = parseMobile(
+    parsed.data.country,
+    parsed.data.nationalNumber,
+    (await getSignInSettings(caller)).allowedCountries,
+  );
+  if (!phone.ok) {
+    return fail(phone.error);
+  }
+  const match = await findMemberByPhone(caller, phone.e164);
+  return ok(
+    match === undefined ? undefined : { displayName: match.displayName },
+  );
+}
+
+/**
+ * Moves any booking to another spot, or swaps it with the booking the admin
+ * saw on a taken spot (AC-14). Charges never change.
+ */
+export async function moveBooking(
+  input: MoveBookingInput,
+): Promise<ActionResult<{ readonly swapped: boolean }>> {
+  const parsed = moveBookingSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+  if (!(await signedIn())) {
+    return fail("not_signed_in");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("admin_move_booking", {
+    request_id: parsed.data.requestId,
+    booking_id: parsed.data.bookingId,
+    slot_no: parsed.data.slotNo,
+    expected_holder_booking_id: parsed.data.expectedHolderBookingId,
+  });
+  if (error) {
+    return failFromDatabase(error, "moveBooking");
+  }
+
+  trackEvent("booking_admin_moved");
+  refreshGamePages(parsed.data.gameId);
+  const swapped = text(data, "swapped_booking_id");
+  return ok({ swapped: swapped !== "" && swapped !== "null" });
+}
+
+/**
+ * Removes any booking (AC-15). Its charge is reversed in the same save, and
+ * the spot opens.
+ */
+export async function removeBooking(
+  input: RemoveBookingInput,
+): Promise<ActionResult<undefined>> {
+  const parsed = removeBookingSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+  if (!(await signedIn())) {
+    return fail("not_signed_in");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.rpc("admin_remove_booking", {
+    request_id: parsed.data.requestId,
+    booking_id: parsed.data.bookingId,
+  });
+  if (error) {
+    return failFromDatabase(error, "removeBooking");
+  }
+
+  trackEvent("booking_removed");
   refreshGamePages(parsed.data.gameId);
   return ok(undefined);
 }

@@ -22,6 +22,8 @@ type ConfirmSheetProps = {
   readonly confirmLabel: string;
   readonly onConfirm: () => void;
   readonly busy: boolean;
+  /** danger (the default): red text on the confirm. plain: a swap or another safe change. */
+  readonly tone?: "danger" | "plain";
 };
 
 /**
@@ -38,6 +40,7 @@ export function ConfirmSheet({
   confirmLabel,
   onConfirm,
   busy,
+  tone = "danger",
 }: ConfirmSheetProps) {
   const wide = useMediaQuery("(min-width: 768px)");
 
@@ -50,7 +53,11 @@ export function ConfirmSheet({
         body={body}
         safeLabel={safeLabel}
         choices={[
-          { label: confirmLabel, variant: "danger", onPick: onConfirm },
+          {
+            label: confirmLabel,
+            variant: tone === "danger" ? "danger" : "secondary",
+            onPick: onConfirm,
+          },
         ]}
         busy={busy}
       />
@@ -76,7 +83,7 @@ export function ConfirmSheet({
           </Button>
           <Button
             type="button"
-            variant="danger"
+            variant={tone === "danger" ? "danger" : "default"}
             disabled={busy}
             onClick={onConfirm}
           >

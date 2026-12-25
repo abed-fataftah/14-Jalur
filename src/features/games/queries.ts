@@ -11,6 +11,7 @@ import {
   localParts,
   type AutoName,
 } from "@/lib/game-time";
+import { lastFour } from "@/lib/phone";
 import type { SpotRole } from "@/lib/pitch/types";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -491,4 +492,138 @@ export async function listFields(
     throw new Error(`games.fields_failed: ${error.code}`);
   }
   return data.map((row) => ({ id: row.id, name: row.name }));
+}
+
+/** One active booking on the owner view (spec 0006, AC-12). */
+export type OwnerBooking = {
+  readonly bookingId: string;
+  readonly slotNo: number;
+  readonly role: SpotRole;
+  readonly name: string;
+  /** The member row is a walk up: shown with the Walk-up tag. */
+  readonly walkUp: boolean;
+  /** The last 4 digits of the person's phone, when they have one. */
+  readonly last4: string | undefined;
+};
+
+/** The owner game view (spec 0006, AC-12): the game, who is in, and which tools show. */
+export type OwnerGameView = GameView & {
+  readonly bookings: readonly OwnerBooking[];
+  readonly series:
+    { readonly id: string; readonly running: boolean } | undefined;
+  /** The caller holds the bookings power: add, move and remove show. */
+  readonly canBook: boolean;
+  /** The caller holds the games power: Edit and Cancel show. */
+  readonly canEdit: boolean;
+  /** The game's end (start plus length) has passed: the view is read only. */
+  readonly ended: boolean;
+};
+
+/**
+ * One game for the owner view: every active booking in slot order with its
+ * name, Walk-up tag, last 4 phone digits and spot role, and which tools the
+ * caller may use. Only for the owner and helpers holding the games or the
+ * bookings power, undefined for anyone else and when there is no such game.
+ */
+export async function getOwnerGame(
+  caller: Caller,
+  gameId: string,
+): Promise<OwnerGameView | undefined> {
+  if (caller.kind !== "person") {
+    return undefined;
+  }
+  const canBook = holdsPower(caller, "bookings");
+  const canEdit = holdsPower(caller, "games");
+  if (!canBook && !canEdit) {
+    return undefined;
+  }
+  const [{ name }, row] = await Promise.all([namer(), readGame(gameId)]);
+  if (row === undefined || row.club_id !== caller.clubId) {
+    return undefined;
+  }
+  const view = toView(row, name(row));
+  const holders = openSpots(row).flatMap((spot) => {
+    const holder = holderOf(spot);
+    return holder === undefined
+      ? []
+      : [{ slotNo: spot.slot_no, role: spot.role, ...holder }];
+  });
+  const members = await ownerMembers(
+    row.club_id,
+    holders.map((holder) => holder.personId),
+  );
+  const bookings = holders.map((holder): OwnerBooking => {
+    const member = members.get(holder.personId);
+    return {
+      bookingId: holder.bookingId,
+      slotNo: holder.slotNo,
+      role: oneOf(ROLES, holder.role),
+      name: member?.name ?? "",
+      walkUp: member?.walkUp === true,
+      last4: member?.phone === undefined ? undefined : lastFour(member.phone),
+    };
+  });
+  const names = new Map(bookings.map((booking) => [booking.slotNo, booking]));
+
+  return {
+    ...view,
+    spots: view.spots.map((spot) => {
+      const booking = names.get(spot.slotNo);
+      return booking === undefined
+        ? spot
+        : {
+            ...spot,
+            player: {
+              name: booking.name,
+              isYou: false,
+              bookingId: booking.bookingId,
+            },
+          };
+    }),
+    bookings,
+    series:
+      row.series_id === null
+        ? undefined
+        : { id: row.series_id, running: row.game_series?.stopped_at === null },
+    canBook,
+    canEdit,
+    ended: gameEnd(row.starts_at, row.duration_minutes) <= new Date(),
+  };
+}
+
+/** Name, kind and phone of members in the club, for the owner view. */
+async function ownerMembers(
+  clubId: string,
+  personIds: readonly string[],
+): Promise<
+  ReadonlyMap<
+    string,
+    {
+      readonly name: string;
+      readonly walkUp: boolean;
+      readonly phone: string | undefined;
+    }
+  >
+> {
+  if (personIds.length === 0) {
+    return new Map();
+  }
+  const { data, error } = await createSupabaseAdminClient()
+    .from("club_members")
+    .select("person_id, display_name, member_kind, people (phone)")
+    .eq("club_id", clubId)
+    .in("person_id", [...personIds]);
+  if (error) {
+    throw new Error(`games.owner_members_failed: ${error.code}`);
+  }
+  return new Map(
+    data.map((row) => [
+      row.person_id,
+      {
+        name: row.display_name,
+        walkUp: row.member_kind === "walk_up",
+        phone: row.people.phone ?? undefined,
+      },
+    ]),
+  );
 }

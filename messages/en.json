@@ -584,6 +584,62 @@
       "body": "No more games open by themselves. Games already made stay as they are.",
       "confirm": "Stop the weekly game",
       "done": "The weekly game is stopped."
-    }
+    },
+    "addOpen": "Add a player",
+    "full": "Full",
+    "walkUp": "Walk-up",
+    "players": "Players",
+    "help": "Drag a card to another spot, or press Move in the list. Tap an open spot to add a player there.",
+    "ended": "This game has ended. Bookings can not change now.",
+    "spotLabel": "Spot {slot} · {role}",
+    "phoneEnd": "•••• {last4}",
+    "list": {
+      "move": "Move",
+      "remove": "Remove",
+      "moveLabel": "Move {name}",
+      "removeLabel": "Remove {name}"
+    },
+    "add": {
+      "title": "Add a player",
+      "spot": "Spot",
+      "who": "Who to add",
+      "member": "Club player",
+      "walkUp": "New walk-up",
+      "player": "Player",
+      "search": "Name or last 4 digits",
+      "searchHelp": "Pick from the club's players. Past walk-ups are in the list too.",
+      "noMatch": "No player with that name or number.",
+      "name": "Name",
+      "phone": "Phone (optional)",
+      "thisNumberIs": "This number is {name}. Saving books them.",
+      "save": "Add to the game",
+      "cancel": "Cancel",
+      "added": "{name} added",
+      "addedExisting": "{name} added. That number was already theirs.",
+      "pickSpot": "Pick a spot.",
+      "pickPlayer": "Pick a player from the list.",
+      "nameRule": "Type a name of 1 to 40 letters.",
+      "notSaved": "Not saved. Check your signal, then try again."
+    },
+    "moveSheet": {
+      "title": "Move {name}",
+      "body": "Pick an open spot.",
+      "moved": "{name} moved",
+      "none": "No open spots. Drag a card onto another to swap them."
+    },
+    "remove": {
+      "title": "Remove {name}?",
+      "body": "Their spot opens for someone else.",
+      "confirm": "Remove",
+      "done": "{name} removed"
+    },
+    "swap": {
+      "title": "Swap {a} and {b}?",
+      "body": "They trade spots. Nothing else changes.",
+      "confirm": "Swap",
+      "done": "{a} and {b} swapped"
+    },
+    "notSaved": "That did not save. Try again.",
+    "changed": "Someone changed this game. The pitch is up to date now."
   }
 }

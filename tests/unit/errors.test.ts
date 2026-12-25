@@ -151,3 +151,32 @@ describe("game creation errors (spec 0005)", () => {
     expect(messages.errors).toHaveProperty(name);
   });
 });
+
+// The names the pitch booking functions raise (spec 0006). Each one has its
+// own message, so a player knows why a spot did not save.
+const BOOKING_ERRORS = [
+  "not_a_member",
+  "spot_taken",
+  "spot_not_found",
+  "keeper_spot_held",
+  "already_booked",
+  "game_full",
+  "not_booked",
+  "booking_not_found",
+  "member_blocked",
+  "payer_not_a_member",
+  "game_ended",
+] as const;
+
+describe("pitch booking errors (spec 0006)", () => {
+  it.each(BOOKING_ERRORS)("turns a P0001 %s into its own message", (name) => {
+    const result = failFromDatabase({ code: "P0001", message: name }, "test");
+
+    expect(result).toEqual({
+      ok: false,
+      error: name,
+      messageKey: `errors.${name}`,
+    });
+    expect(messages.errors).toHaveProperty(name);
+  });
+});

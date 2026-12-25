@@ -359,22 +359,6 @@ export function GameBooking({
   });
 
   const canDrag = bookable && viewer !== undefined && viewer.active && !saving;
-  const ownCardLabel =
-    viewer === undefined
-      ? ""
-      : t("card.yours", {
-          label:
-            ownRole === undefined
-              ? viewer.displayName
-              : t("card.withRole", {
-                  shown: t("card.nameTag", {
-                    name: viewer.displayName,
-                    short: t(`role.short.${ownRole}`),
-                  }),
-                  position: t(`role.${ownRole}`),
-                }),
-        });
-
   const roleOf = (slotNo: number): SpotRole =>
     game.spots.find((spot) => spot.slotNo === slotNo)?.role ?? "any";
 
@@ -395,7 +379,6 @@ export function GameBooking({
             onSelect={undefined}
           />
         }
-        label={ownCardLabel}
         describedBy={hintId}
         disabled={!canDrag}
         findTarget={findTarget}

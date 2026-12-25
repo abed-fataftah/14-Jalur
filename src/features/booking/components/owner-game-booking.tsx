@@ -248,14 +248,6 @@ export function OwnerGameBooking({
     ) {
       return card;
     }
-    const label = [
-      booking.name,
-      game.positionsMatter && booking.role !== "any"
-        ? roleWord(booking.role)
-        : undefined,
-    ]
-      .filter((part) => part !== undefined)
-      .join(", ");
     return (
       <DraggableCard
         ghost={
@@ -270,7 +262,6 @@ export function OwnerGameBooking({
             onSelect={undefined}
           />
         }
-        label={label}
         describedBy="owner-card-hint"
         disabled={saving !== undefined}
         findTarget={(centre: Point) =>

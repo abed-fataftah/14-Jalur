@@ -125,14 +125,14 @@ spec [0005](../specs/0005-game-creation/index.md) · weekly repeat moved here fr
 ### 7. Pitch booking · in-progress
 The heart of the app. A player opens the game link, sees the field with open positions, and drags their player card onto a spot. Everyone sees the pitch fill up live, so nobody needs to ask "is there space?".
 **Done when:** a signed in player can drag (or tap) their player card to a free position, move or leave it, two players can never take the same spot, other viewers see the change without a refresh, the pitch is easy to use by finger on a phone and by mouse on a laptop, and the owner sees the full list. Also: anyone can see the pitch, price, time, place and open spots without signing in (sign in is asked only on Book, and the player lands back on the same game), "You're in" shows only after the booking has really saved (a failed save says so and offers a retry), the owner can set each game to "positions matter" or "any spot" and can open keeper spots to anyone a set time before kickoff, the screen makes clear that teams are picked on the day, and an admin can add any player or a walk up (name only, phone optional) to any spot and can move or remove any booking, even after kickoff.
-spec [0006](../specs/0006-pitch-booking/index.md)
+spec [0006](../specs/0006-pitch-booking/index.md) · code in `src/features/booking/`, `supabase/migrations/20261225120000_pitch_booking.sql`, `supabase/migrations/20261225140000_admin_bookings.sql`
 - [x] Design it (spec): `/architect pitch booking`
-- [ ] Build it: `/develop pitch booking`
+- [x] Build it: `/develop pitch booking`
   - [x] Thread: tap a spot and book it, migration with the player functions, names on the pitch, saving and refusal states (AC-1, AC-2, AC-3, AC-7, AC-8, AC-9, AC-17)
   - [x] Drag, move, leave and live updates (AC-5, AC-6, AC-11, AC-18)
   - [x] Keeper hold and the sign in return (AC-4, AC-10)
   - [x] Owner tools: list, add a player or walk up, move and swap, remove (AC-12, AC-13, AC-14, AC-15)
-  - [ ] Close the surface: errors, events, advisors, types, permissions, accessibility sweep (AC-16, AC-18, AC-19)
+  - [x] Close the surface: errors, events, advisors, types, permissions, accessibility sweep (AC-16, AC-18, AC-19)
 - [ ] Verify it: `/check verify pitch booking`
 - [ ] Test it: `/test pitch booking`
 

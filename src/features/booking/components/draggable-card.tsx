@@ -33,7 +33,6 @@ type DraggableCardProps = {
   readonly children: ReactNode;
   /** The lifted card that follows the pointer. */
   readonly ghost: ReactNode;
-  readonly label: string;
   /** The id of the hint that says how to drag or pick up the card. */
   readonly describedBy: string;
   readonly disabled: boolean;
@@ -65,12 +64,12 @@ type DraggableCardProps = {
  * does not scroll while it is held. On release it springs into the spot
  * under it, or glides back. By keyboard: Space or Enter picks it up, the
  * arrow keys step through the spots you may take, Space or Enter drops and
- * Escape cancels.
+ * Escape cancels. Its name comes from the card inside, which starts with the
+ * words the card shows (WCAG 2.5.3).
  */
 export function DraggableCard({
   children,
   ghost,
-  label,
   describedBy,
   disabled,
   findTarget,
@@ -257,7 +256,6 @@ export function DraggableCard({
       <div
         role="button"
         tabIndex={0}
-        aria-label={label}
         aria-describedby={describedBy}
         aria-pressed={keyboardAim !== undefined}
         data-testid="your-card"

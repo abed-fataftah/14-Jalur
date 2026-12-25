@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useId, useState, type FormEvent } from "react";
+import {
+  startTransition,
+  useEffect,
+  useId,
+  useState,
+  type FormEvent,
+} from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ResponsiveSheet } from "@/components/responsive-sheet";
@@ -163,33 +169,37 @@ export function AddPlayerDialog({
           ? { country, nationalNumber: typed }
           : undefined,
     }).catch(() => undefined);
-    setBusy(false);
-    if (result === undefined) {
-      setError("ownerGame.add.notSaved");
-      return;
-    }
-    if (!result.ok) {
-      setError(result.messageKey);
-      return;
-    }
-    const shown =
-      mode === "member"
-        ? (players.find((player) => player.personId === picked?.personId)
-            ?.displayName ?? "")
-        : result.data.existingPerson
-          ? (shownMatch ?? trimmed)
-          : trimmed;
-    setRequestId(crypto.randomUUID());
-    setPicked(null);
-    setName("");
-    setNumber("");
-    setMatch(undefined);
-    onAdded(shown);
-    toast.success(
-      result.data.existingPerson && mode === "walkUp"
-        ? t("addedExisting", { name: shown })
-        : t("added", { name: shown }),
-    );
+    // After the await: commit with the refreshed page the action brings, so
+    // the sheet closes and "added" is said once the list shows the player.
+    startTransition(() => {
+      setBusy(false);
+      if (result === undefined) {
+        setError("ownerGame.add.notSaved");
+        return;
+      }
+      if (!result.ok) {
+        setError(result.messageKey);
+        return;
+      }
+      const shown =
+        mode === "member"
+          ? (players.find((player) => player.personId === picked?.personId)
+              ?.displayName ?? "")
+          : result.data.existingPerson
+            ? (shownMatch ?? trimmed)
+            : trimmed;
+      setRequestId(crypto.randomUUID());
+      setPicked(null);
+      setName("");
+      setNumber("");
+      setMatch(undefined);
+      onAdded(shown);
+      toast.success(
+        result.data.existingPerson && mode === "walkUp"
+          ? t("addedExisting", { name: shown })
+          : t("added", { name: shown }),
+      );
+    });
   };
 
   return (

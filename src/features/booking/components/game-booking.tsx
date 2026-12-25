@@ -226,7 +226,11 @@ export function GameBooking({
                 slotNo: next.slotNo,
               });
       const result = await call.catch(() => undefined);
-      settle(next, result);
+      // Updates after an await are not part of this transition, so they would
+      // show before the refreshed page the action brings: the saving card would
+      // drop while the old view still says not booked. Inside a transition
+      // they commit with that page.
+      startTransition(() => settle(next, result));
     });
   };
 

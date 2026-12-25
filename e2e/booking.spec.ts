@@ -190,11 +190,10 @@ function confirmBox(page: Page, name: string) {
 }
 
 /**
- * After a save the page shows the booked card once the refreshed server view
- * lands. Today the card can drop out for seconds before that (see the
- * settle() note in the /test report), so the wait is longer than the default.
+ * A save on the dev server shared by three browsers can take several
+ * seconds, so waits after a save are longer than the default.
  */
-const AFTER_SAVE = { timeout: 15_000 };
+const AFTER_SAVE = { timeout: 30_000 };
 
 /** The seed player's own card on the pitch, named "Your card, Player". */
 function yourCardOnPitch(page: Page) {
@@ -235,12 +234,15 @@ test.describe("as a visitor", () => {
   test("tapping a spot goes to sign in and keeps the spot in the return path (AC-10)", async ({
     page,
   }) => {
+    test.setTimeout(90_000);
     gameId = await makeGame();
     await openLive(page, `/g/${gameId}`);
 
     await openSpots(page).nth(4).click();
 
-    await expect(page).toHaveURL(/\/sign-in\?/);
+    // The address changes once the sign in page has rendered, which the
+    // shared dev server can take a while to do.
+    await expect(page).toHaveURL(/\/sign-in\?/, AFTER_SAVE);
     const next = new URL(page.url()).searchParams.get("next");
     expect(next).toBe(`/g/${gameId}?spot=5`);
   });
@@ -286,6 +288,53 @@ test.describe("as a player", () => {
     await expect(openSpots(page)).toHaveCount(14, AFTER_SAVE);
     await expect(page.getByText(game.nobodyYet)).toBeVisible();
     expect(await playerSlot(gameId)).toBeUndefined();
+  });
+
+  test("never shows you as not booked between Saving and your card (AC-2)", async ({
+    page,
+  }) => {
+    gameId = await makeGame();
+    await openLive(page, `/g/${gameId}`);
+    // Records each look of the page from the tap on: saving, booked, or
+    // neither (you as not booked).
+    await page.evaluate(() => {
+      const looks: string[] = [];
+      const look = () => {
+        const text = document.body.innerText;
+        const card = document.querySelector(
+          '[aria-label="Pitch"] [aria-label^="Your card"]',
+        );
+        return card !== null
+          ? "booked"
+          : text.includes("Saving your spot")
+            ? "saving"
+            : "neither";
+      };
+      new MutationObserver(() => {
+        const now = look();
+        if (looks.at(-1) !== now) {
+          looks.push(now);
+        }
+      }).observe(document.body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+      });
+      (window as unknown as { __looks: string[] }).__looks = looks;
+    });
+
+    await page.getByRole("button", { name: game.book, exact: true }).click();
+    // Saving now lasts until the refreshed page lands, which the shared dev
+    // server can take over 10 seconds to render.
+    await expect(yourCardOnPitch(page)).toBeVisible({ timeout: 30_000 });
+
+    const looks = await page.evaluate(
+      () => (window as unknown as { __looks: string[] }).__looks,
+    );
+    // Regression: settle() once ran outside the transition, so the saving
+    // card dropped before the refreshed page arrived.
+    expect(looks.slice(looks.indexOf("saving"))).toEqual(["saving", "booked"]);
   });
 
   test("Book a spot with nothing picked takes the lowest open spot (AC-3)", async ({
@@ -399,7 +448,8 @@ test.describe("as the owner", () => {
     await sheet.getByLabel(ownerGame.add.name, { exact: true }).fill(name);
     await sheet.getByRole("button", { name: ownerGame.add.save }).click();
 
-    await expect(sheet).toBeHidden();
+    // The sheet stays open until the refreshed list shows the player.
+    await expect(sheet).toBeHidden(AFTER_SAVE);
     const removeButton = page.getByRole("button", {
       name: fill(ownerGame.list.removeLabel, { name }),
     });
@@ -416,7 +466,11 @@ test.describe("as the owner", () => {
       .getByRole("button", { name: ownerGame.remove.confirm, exact: true })
       .click();
 
-    await expect(row).toHaveCount(0, AFTER_SAVE);
+    // The confirm stays open until the refreshed list lands.
+    await expect(
+      confirmBox(page, fill(ownerGame.remove.title, { name })),
+    ).toBeHidden(AFTER_SAVE);
+    await expect(row).toHaveCount(0);
     await expect(page.getByText(ownerGame.empty)).toBeVisible();
   });
 

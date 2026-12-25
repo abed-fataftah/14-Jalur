@@ -125,11 +125,14 @@ export function OwnerGameBooking({
         slotNo,
         expectedHolderBookingId: expected?.bookingId,
       }).catch(() => undefined);
-      finish(
-        result,
-        result?.ok === true && result.data.swapped && expected !== undefined
-          ? t("ownerGame.swap.done", { a: booking.name, b: expected.name })
-          : t("ownerGame.moveSheet.moved", { name: booking.name }),
+      // After the await: commit with the refreshed page the action brings.
+      startTransition(() =>
+        finish(
+          result,
+          result?.ok === true && result.data.swapped && expected !== undefined
+            ? t("ownerGame.swap.done", { a: booking.name, b: expected.name })
+            : t("ownerGame.moveSheet.moved", { name: booking.name }),
+        ),
       );
     });
   };
@@ -142,8 +145,11 @@ export function OwnerGameBooking({
         gameId: game.id,
         bookingId: booking.bookingId,
       }).catch(() => undefined);
-      setRemoving(undefined);
-      finish(result, t("ownerGame.remove.done", { name: booking.name }));
+      // After the await: commit with the refreshed page the action brings.
+      startTransition(() => {
+        setRemoving(undefined);
+        finish(result, t("ownerGame.remove.done", { name: booking.name }));
+      });
     });
   };
 

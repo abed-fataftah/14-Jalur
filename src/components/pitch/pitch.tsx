@@ -1,6 +1,10 @@
+"use client";
+
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { cn } from "cn";
+import { LAYOUT_SPRING, tokenTween } from "@/lib/motion-tokens";
 import { resolveLines } from "@/lib/pitch/formations";
 import { spotPositions } from "@/lib/pitch/positions";
 import { projectSpot } from "@/lib/pitch/project";
@@ -28,6 +32,8 @@ type PitchProps = {
   readonly onPickSpot: ((slotNo: number) => void) | undefined;
   /** Not given: cards are a still picture, not buttons. */
   readonly onPickCard: ((slotNo: number) => void) | undefined;
+  /** Wraps a card as drawn, for example to make your own card draggable. */
+  readonly renderCard?: (spot: PitchSpot, card: ReactNode) => ReactNode;
 };
 
 // Plane sizes from pages/game.md and pages/team-lineup.md.
@@ -85,8 +91,10 @@ export function Pitch({
   selectedSlotNo,
   onPickSpot,
   onPickCard,
+  renderCard,
 }: PitchProps) {
   const t = useTranslations("pitch");
+  const reduceMotion = useReducedMotion() === true;
   const twoSides = mode === "two-sides";
   const tilt = twoSides && tilted;
   const growsFrom: GrowsFrom = twoSides ? "lg" : "md";
@@ -106,6 +114,23 @@ export function Pitch({
   const draw = (spot: PitchSpot): ReactNode => {
     const shownRole =
       positionsMatter && spot.role !== "any" ? spot.role : undefined;
+    if (spot.player !== undefined && renderCard !== undefined) {
+      const card = (
+        <PlayerCard
+          skin={skin}
+          size="compact"
+          growsFrom={growsFrom}
+          state={spot.player.state}
+          name={spot.player.name}
+          spotRole={shownRole}
+          photoUrl={spot.player.photoUrl}
+          gamesPlayed={undefined}
+          className={spot.player.sweep === true ? "gold-sweep" : undefined}
+          onSelect={undefined}
+        />
+      );
+      return renderCard(spot, card);
+    }
     return spot.player === undefined ? (
       <Spot
         slotNo={spot.slotNo}
@@ -178,7 +203,45 @@ export function Pitch({
               style={placeStyle(position, tilt)}
               data-slot-no={spot.slotNo}
             >
-              {draw(spot)}
+              <AnimatePresence initial={false} mode="popLayout">
+                {spot.player === undefined ? (
+                  <motion.span
+                    key="spot"
+                    className="flex"
+                    initial={false}
+                    exit={{ opacity: 0, transition: { duration: 0 } }}
+                  >
+                    {draw(spot)}
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key={`card:${spot.player.key ?? spot.slotNo}`}
+                    layoutId={spot.player.key}
+                    className="flex"
+                    initial={
+                      reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }
+                    }
+                    animate={{
+                      opacity: 1,
+                      scale: 1,
+                      transition: reduceMotion
+                        ? tokenTween("--dur-mod-1", "--ease-standard")
+                        : tokenTween("--dur-mod-2", "--ease-expr-enter"),
+                    }}
+                    exit={{
+                      opacity: 0,
+                      transition: reduceMotion
+                        ? tokenTween("--dur-mod-1", "--ease-standard")
+                        : tokenTween("--dur-mod-1", "--ease-expr-exit"),
+                    }}
+                    transition={{
+                      layout: reduceMotion ? { duration: 0 } : LAYOUT_SPRING,
+                    }}
+                  >
+                    {draw(spot)}
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </li>
           ))}
         </ol>

@@ -464,7 +464,13 @@
     "fullButton": "Full",
     "pickedUp": "Card picked up. Use the arrow keys to pick a spot, then press Space to drop it. Escape cancels.",
     "aimAt": "Spot {slot}: {spot}",
-    "dropCancelled": "Card put back."
+    "dropCancelled": "Card put back.",
+    "formationChanged": "The formation changed to {formation}.",
+    "leaving": "Leaving the game…",
+    "close": "Close",
+    "playerCard": "{name}'s card",
+    "cardHint": "Drag your card onto an open spot. Or press Space to pick it up, the arrow keys to choose a spot, and Space again to drop it.",
+    "dragToMove": "Drag your card to move to another spot."
   },
   "gameForm": {
     "new": "New game",

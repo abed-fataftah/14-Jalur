@@ -6,6 +6,7 @@ import { ArrowLeftIcon, MapPinIcon } from "lucide-react";
 import { cn } from "cn";
 import { StatusChip } from "@/components/status-chip";
 import { buttonVariants } from "@/components/ui/button";
+import { CountChange } from "@/features/booking/components/count-change";
 import { GameBooking } from "@/features/booking/components/game-booking";
 import { getGame, type BookingGameView } from "@/features/games/queries";
 import { gameIdSchema } from "@/features/games/schemas";
@@ -134,7 +135,11 @@ export default async function GamePage({ params }: PageProps<"/g/[gameId]">) {
                 {t("spotsLeftOf", { limit: game.playerLimit })}
               </dt>
               <dd className="order-1 text-highlight type-number tabular-nums">
-                {game.spotsLeft === 0 ? t("full") : game.spotsLeft}
+                <CountChange
+                  value={
+                    game.spotsLeft === 0 ? t("full") : String(game.spotsLeft)
+                  }
+                />
               </dd>
             </div>
           )}

@@ -33,6 +33,8 @@ export type PitchPlayer = {
   readonly state: CardState;
   /** The gold sweep runs once: the booking just saved (spec 0006, AC-2). */
   readonly sweep?: boolean;
+  /** Stays the same while the booking moves, so the card glides to its new spot. */
+  readonly key?: string;
 };
 
 export type PitchSpot = {

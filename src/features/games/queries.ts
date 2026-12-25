@@ -67,6 +67,8 @@ export type ListedGame = GameBase & {
 export type SpotPlayer = {
   readonly name: string;
   readonly isYou: boolean;
+  /** The booking's id: the card keeps it while it moves. */
+  readonly bookingId: string;
 };
 
 export type GameSpot = {
@@ -140,6 +142,7 @@ type SpotRow = {
   readonly role: string;
   readonly status: string;
   readonly bookings: readonly {
+    readonly id: string;
     readonly person_id: string;
     readonly status: string;
   }[];
@@ -160,12 +163,16 @@ type GameRow = {
 };
 
 const GAME_COLUMNS =
-  "id, name, starts_at, duration_minutes, players_per_side, formation, player_limit, price_sen, positions_matter, status, spots (slot_no, role, status, bookings (person_id, status))";
+  "id, name, starts_at, duration_minutes, players_per_side, formation, player_limit, price_sen, positions_matter, status, spots (slot_no, role, status, bookings (id, person_id, status))";
 
-/** The person holding a spot with an active booking, if any. Pure. */
-function holderOf(spot: SpotRow): string | undefined {
-  return spot.bookings.find((booking) => booking.status === "active")
-    ?.person_id;
+/** The active booking on a spot, if any. Pure. */
+function holderOf(
+  spot: SpotRow,
+): { readonly personId: string; readonly bookingId: string } | undefined {
+  const booking = spot.bookings.find((row) => row.status === "active");
+  return booking === undefined
+    ? undefined
+    : { personId: booking.person_id, bookingId: booking.id };
 }
 
 /** When held keeper spots open: the start minus the keeper hours. Pure. */
@@ -378,17 +385,27 @@ export async function getGame(
     }),
   );
   const names = namesShown
-    ? await displayNames(row.club_id, [...holders.values()])
+    ? await displayNames(
+        row.club_id,
+        [...holders.values()].map((holder) => holder.personId),
+      )
     : new Map<string, string>();
 
   const spots = view.spots.map((spot): GameSpot => {
     const holder = holders.get(spot.slotNo);
-    const shown = holder === undefined ? undefined : names.get(holder);
-    return shown === undefined
+    const shown = holder === undefined ? undefined : names.get(holder.personId);
+    return holder === undefined || shown === undefined
       ? spot
-      : { ...spot, player: { name: shown, isYou: holder === personId } };
+      : {
+          ...spot,
+          player: {
+            name: shown,
+            isYou: holder.personId === personId,
+            bookingId: holder.bookingId,
+          },
+        };
   });
-  const mine = [...holders].find(([, holder]) => holder === personId);
+  const mine = [...holders].find(([, holder]) => holder.personId === personId);
 
   return {
     ...view,

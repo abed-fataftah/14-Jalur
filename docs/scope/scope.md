@@ -120,7 +120,7 @@ spec [0005](../specs/0005-game-creation/index.md) · weekly repeat moved here fr
   - [x] Weekly series: repeat switch, the tick opening next week's game, this game or every week, stop and restart (AC-9, AC-10)
   - [x] Close the surface: error names, events, advisors, types, admin Games link, accessibility and size sweep (AC-15, AC-16, AC-17)
 - [ ] Verify it: `/check verify game creation`
-- [ ] Test it: `/test game creation`
+- [x] Test it: `/test game creation`
 
 ### 7. Pitch booking · needs a decision
 The heart of the app. A player opens the game link, sees the field with open positions, and drags their player card onto a spot. Everyone sees the pitch fill up live, so nobody needs to ask "is there space?".

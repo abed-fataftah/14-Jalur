@@ -18,7 +18,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 3 | Data model | Foundation | done |
 | 4 | Design system & UI foundation | Foundation | done |
 | 5 | Phone sign in & roles | Slice 1 | done |
-| 6 | Game creation | Slice 1 | in-progress |
+| 6 | Game creation | Slice 1 | done |
 | 7 | Pitch booking | Slice 1 | planned |
 | 26 | Activity record & undo | Slice 2 | planned |
 | 8 | Payment proof & approval | Slice 2 | planned |
@@ -109,7 +109,7 @@ spec [0004](../specs/0004-phone-sign-in-roles/index.md) · code in `src/features
 - [x] Review it (fresh model): `/check review phone sign in & roles`
 - [x] Document it: `/document phone sign in & roles`
 
-### 6. Game creation · in-progress
+### 6. Game creation · done
 The owner adds a game: field, date, time, format (for example 5 a side futsal, 9 a side or 11 a side), price and player limit. Replaces writing the details by hand in every post.
 **Done when:** the owner can create, edit and cancel a game, each game has its own link that opens the game page, players see a list of upcoming games with the format of each and open the one they want, the pitch drawn for a game matches its format, and a game can carry an optional field cost (one box, no tracker). What happens to people already booked when a game is edited is covered in feature 11.
 spec [0005](../specs/0005-game-creation/index.md) · weekly repeat moved here from feature 14 · code in `src/features/games/`
@@ -119,7 +119,7 @@ spec [0005](../specs/0005-game-creation/index.md) · weekly repeat moved here fr
   - [x] Edit and cancel: stale save check, format lock, reshape with booking moves, owner game view, cancel states (AC-6, AC-7, AC-8, AC-14, AC-16)
   - [x] Weekly series: repeat switch, the tick opening next week's game, this game or every week, stop and restart (AC-9, AC-10)
   - [x] Close the surface: error names, events, advisors, types, admin Games link, accessibility and size sweep (AC-15, AC-16, AC-17)
-- [ ] Verify it: `/check verify game creation`
+- [x] Verify it: `/check verify game creation`
 - [x] Test it: `/test game creation`
 
 ### 7. Pitch booking · needs a decision

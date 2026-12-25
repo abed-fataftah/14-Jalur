@@ -1,7 +1,7 @@
 # 0005. Game creation and weekly games
 
 **Date**: 2026-12-24
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

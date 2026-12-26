@@ -1,4 +1,4 @@
-# Verify: activity record & undo · spec 0007 · updated 2026-12-26 (build step 2)
+# Verify: activity record & undo · spec 0007 · updated 2026-12-26 (build step 4)
 _Steps derived from spec 0007 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Build steps 1 and 2 so far; later steps add their own._
 
 ## UI / manual
@@ -92,3 +92,32 @@ _Steps derived from spec 0007 acceptance criteria. `/check verify` runs these; `
 
 ### Acceptance-criteria coverage (build step 3)
 - AC-1: every games, owner and players write records one row, no change writes none · AC-3: the feed's area rule · AC-4: the feed, its filters and paging · AC-5: the player page section across the merge family · AC-9: role and power undo and their conflicts · AC-12: the quick undo on the player page · AC-14: merges never touch the record
+
+## Build step 4: money recorded, money undo with a reason, the history backfill
+
+### UI / manual
+- [ ] As the owner, open `/admin/activity` and pick the area Payments → imported money rows read as sentences in the club currency ("Charged {name} RM 10.00", "Recorded a bank transfer of RM 15.00 from {name}", "Reversed a charge of …"), each with the "Imported" badge and no Undo button → AC-4, AC-13
+- [ ] Pick the area Cash → only cash payments and their reversals show; a payments only helper does not see the Cash area at all → AC-3
+- [ ] Filter who did it to "Before records began" → only imported rows whose actor was not kept show, with that label → AC-4, AC-13
+- [ ] Open a player who had a booking removed before recording began → their Activity section shows "Removed {name} from the game" (no spot, the import did not keep it), not "A change that can not be shown" → AC-13, AC-15
+
+### Commands (database, run against the local stack)
+- [ ] `api.system_add_charge` (adjustment) → one `charge_added` row, area `payments`, actor `system`, `after` holds amount, pot, kind, person and payer, the result holds `activity_id`; the same `request_id` again → the same result and still one row → AC-1
+- [ ] `api.system_add_charge` (booking charge) → the row also carries the booking and its game, so it shows on that game's Activity section for the owner and a payments helper, never for a bookings only helper → AC-1, AC-3, AC-5
+- [ ] `api.system_record_payment` with method `cash` → one `payment_recorded` row in area `cash`; `after.charge_ids` lists the charges this payment covered, oldest first; a refund (`out`) lists none → AC-1
+- [ ] `api.system_reverse_charge` and `api.system_reverse_payment` → one `charge_reversed` / `payment_reversed` row each, naming the reversal row, with `reverses_*_id`, the amount, `released_sen` and the reason; a refused reversal (`charge_already_reversed`) writes no row → AC-1
+- [ ] Every system money row → `app.activity_undoable` is false for the owner, and `app.undo_activity` on it gives `activity_not_undoable` → AC-6
+- [ ] App level (feature 8 adds the person path): a person actor's `charge_added` row, undone by a payments helper with no reason → `reason_required`; with "  wrong amount  " → the charge is reversed with reason "wrong amount", money set against it becomes the payer's credit, one `undo` row in area `payments` with the trimmed reason; undo again → `activity_already_undone` → AC-8, AC-10, AC-11
+- [ ] App level: the charge reversed by hand first, then undo of its `charge_added` → `undo_changed_since` (never `charge_already_reversed`), nothing written → AC-8, AC-10
+- [ ] App level: the helper undoing a charge on their own balance → `own_payment_not_allowed`; a player calling undo → `not_allowed` → AC-8, AC-10
+- [ ] App level: a person's `payment_recorded` that covered a charge, undone with a reason → the charge is open again for its full amount; with a live refund drawing on the payment → `payment_already_refunded` passes through → AC-8
+- [ ] App level: a cash `payment_recorded` row → a payments only helper gets `not_allowed` and sees no Undo; the owner may undo it → AC-8
+- [ ] Backfill, on a database with history from before recording: every imported row has `imported = true`, an empty `before` (except `powers_changed`, which keeps the one power before and after), its source time in `created_at`, and `request_id` empty → AC-13
+- [ ] Backfill actors: a placed booking with no `booked_by_person_id` → `unknown`; an ended booking → the person in the `leave_game` or `admin_remove_booking` request that names it, else `unknown`; a game with no `create_game` request → `game_opened` by `system`; a field → the `add_field` request, else `unknown`; a power grant or revoke with no person → `system`; an account member → themself; a walk up → whoever made their first booking, else `unknown`; the owner made by `system_set_owner` → `system` → AC-13
+- [ ] Backfill counts once: no booking, game, member, charge or payment has both an imported and a live row of the same action; booking charges and their reversals are never imported on their own; a role change made after booking recording began but before role recording began is imported once → AC-13
+- [ ] Every imported row parses through `toActivityChange(…, imported = true)` to a change, not `undefined` (the fallback) → AC-13, AC-15
+- [ ] The spec 0002 money tests still pass (only `activity_id` added to results) → AC-1
+- [ ] `pnpm db:advisors` → no issues; `pnpm db:types` → no diff → AC-16
+
+### Acceptance-criteria coverage (build step 4)
+- AC-1: the four system money writes record one row each with `activity_id` · AC-3 and AC-5: money rows reach only payments and cash holders · AC-6: system and imported money rows never undoable · AC-8: money undo with the reason, the power on whose money it is, already reversed as `undo_changed_since`, refunds passing through · AC-10: refusal order for money · AC-11: the money undo row · AC-13: the backfill, its actors, its per action cutoff, nothing twice · AC-15: imported partial shapes parse

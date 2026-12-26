@@ -1,4 +1,4 @@
-# Verify: activity record & undo · spec 0007 · updated 2026-12-26 (build step 4)
+# Verify: activity record & undo · spec 0007 · updated 2026-12-26 (build step 5)
 _Steps derived from spec 0007 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Build steps 1 and 2 so far; later steps add their own._
 
 ## UI / manual
@@ -121,3 +121,26 @@ _Steps derived from spec 0007 acceptance criteria. `/check verify` runs these; `
 
 ### Acceptance-criteria coverage (build step 4)
 - AC-1: the four system money writes record one row each with `activity_id` · AC-3 and AC-5: money rows reach only payments and cash holders · AC-6: system and imported money rows never undoable · AC-8: money undo with the reason, the power on whose money it is, already reversed as `undo_changed_since`, refunds passing through · AC-10: refusal order for money · AC-11: the money undo row · AC-13: the backfill, its actors, its per action cutoff, nothing twice · AC-15: imported partial shapes parse
+
+## Build step 5: close the surface (shapes, errors, events, the one row per write guard, privacy, accessibility)
+
+### UI / manual
+- [ ] As the owner at phone (390), tablet (820) and laptop (1366) sizes, open `/admin/activity`, a game's `/admin/games/[gameId]` and a player's `/admin/players/[memberId]` → the axe scan (wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa) finds nothing, every button, link and field is at least 44 by 44, and nothing scrolls sideways → AC-16
+- [ ] Tab to a row's Undo and press Enter → at 768 wide and up an alert dialog opens, below it a bottom drawer; focus starts on "Keep it"; the dialog passes axe; Escape closes it and focus returns to that row's Undo button, on the phone drawer too → AC-12, AC-16
+- [ ] Press "Show more" → the polite live region says "30 more changes shown" (or the count loaded) → AC-4, AC-16
+- [ ] On the owner game view, remove a player → the success toast's Undo is at least 44 px tall; Tab to it → it shows the yellow focus ring; Enter → "Undone" and the player is back → AC-12, AC-16
+- [ ] Open a row whose shape can't be parsed (insert one by hand with a missing key through a direct connection) → it reads "A change that can not be shown" and the list still renders → AC-15
+
+### Commands (database, run against the local stack)
+- [ ] `pnpm exec vitest run tests/db/activity-record.test.ts` → passes: the api functions that take a `request_id` are exactly the 23 listed wrappers; each, called once, leaves exactly one `activity` row under its request id and returns that id (`undo_activity` as `undo_activity_id`); `app.open_series_games` writes one `game_opened` row by `system` per game it opens → AC-1
+- [ ] Add a throwaway `api` function that takes `request_id` and rerun that test → the first test fails, naming it → AC-1
+- [ ] The same test's privacy check → no `before`/`after` key holds name, phone, path, file or url; no value is a run of 5 or more digits; no linked person's name or full phone appears in the row, including the walk up add that sent a name and a phone → AC-15
+- [ ] `app.record_activity` with an unknown action, or a known action missing a required key → `invalid_input`, nothing written → AC-15
+- [ ] `update`, `delete` or `truncate` on `activity` or `activity_people` → `activity_is_final`, which the app shows as "The record can not be changed. Make a new change to fix it." → AC-2, AC-16
+- [ ] Grants: `api.undo_activity` runs for `authenticated` only, `api.system_list_activity` for `service_role` only, `app.record_activity` for neither; RLS is on for both tables and `anon`/`authenticated` hold no table rights; the `app` schema is not exposed in `supabase/config.jsonc` → AC-16
+- [ ] `undoActivity` with bad input, signed out, refused and saved → `activity_undo_refused` with `invalid_input`, `not_signed_in` or the error name, and `activity_undone` on a save → AC-16
+- [ ] Every error name in AC-16 is in `src/lib/errors.ts` with its own message key in `messages/en.json` → AC-16
+- [ ] `pnpm db:advisors` → no issues; `pnpm db:types` → no diff → AC-16
+
+### Acceptance-criteria coverage (build step 5)
+- AC-1: every write wrapper records exactly one row and returns its id, and a new wrapper can't skip the list · AC-2: add only, with its own message · AC-4 and AC-12: Show more announced, the confirm and the quick undo by keyboard · AC-15: shapes checked on write, the fallback row, no names or phones in the record · AC-16: error names and messages, both events on every try, grants, advisors, types, axe, 44 px targets and focus at three sizes

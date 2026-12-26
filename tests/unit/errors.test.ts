@@ -180,3 +180,33 @@ describe("pitch booking errors (spec 0006)", () => {
     expect(messages.errors).toHaveProperty(name);
   });
 });
+
+// The names the activity record and undo raise (spec 0007, AC-16). Each one
+// has its own message, so the confirm and the toast say why an undo did not
+// save, and an edit to the record says it can't be changed.
+const ACTIVITY_ERRORS = [
+  "activity_not_found",
+  "activity_not_undoable",
+  "activity_already_undone",
+  "undo_changed_since",
+  "activity_is_final",
+] as const;
+
+describe("activity record errors (spec 0007)", () => {
+  it.each(ACTIVITY_ERRORS)("turns a P0001 %s into its own message", (name) => {
+    const result = failFromDatabase({ code: "P0001", message: name }, "test");
+
+    expect(result).toEqual({
+      ok: false,
+      error: name,
+      messageKey: `errors.${name}`,
+    });
+    expect(messages.errors).toHaveProperty(name);
+  });
+
+  it("gives the record's add only refusal the plain message the app shows", () => {
+    expect(messages.errors.activity_is_final).toBe(
+      "The record can not be changed. Make a new change to fix it.",
+    );
+  });
+});

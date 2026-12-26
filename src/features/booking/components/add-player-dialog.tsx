@@ -8,7 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { useQuickUndo } from "@/features/activity/components/use-quick-undo";
 import { ResponsiveSheet } from "@/components/responsive-sheet";
 import { Button } from "@/components/ui/button";
 import {
@@ -86,6 +86,7 @@ export function AddPlayerDialog({
 }: AddPlayerDialogProps) {
   const t = useTranslations("ownerGame.add");
   const tAll = useTranslations();
+  const quickUndo = useQuickUndo();
   const ids = { spot: useId(), player: useId(), name: useId() };
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [slot, setSlot] = useState<number | undefined>(initialSlot);
@@ -194,10 +195,12 @@ export function AddPlayerDialog({
       setNumber("");
       setMatch(undefined);
       onAdded(shown);
-      toast.success(
+      quickUndo(
         result.data.existingPerson && mode === "walkUp"
           ? t("addedExisting", { name: shown })
           : t("added", { name: shown }),
+        result.data.activityId,
+        undefined,
       );
     });
   };

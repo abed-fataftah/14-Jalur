@@ -24,6 +24,34 @@ export function useActivitySentence(): SentenceOf {
     }
     const name = people[0]?.name ?? t("someone");
     switch (change.action) {
+      case "booking_placed":
+        return t(
+          change.walkUpCreated
+            ? "sentence.booking_placed.walkUp"
+            : "sentence.booking_placed.member",
+          { name, slot: change.slotNo },
+        );
+      case "booking_moved":
+        return t("sentence.booking_moved", {
+          name,
+          from: change.fromSlot,
+          to: change.toSlot,
+        });
+      case "booking_swapped": {
+        // The booking's person held slotNo; the other person otherSlotNo.
+        const other = people.find(
+          (person) => person.personId === change.otherPersonId,
+        );
+        const mover = people.find(
+          (person) => person.personId !== change.otherPersonId,
+        );
+        return t("sentence.booking_swapped", {
+          name: mover?.name ?? t("someone"),
+          slot: change.slotNo,
+          other: other?.name ?? t("someone"),
+          otherSlot: change.otherSlotNo,
+        });
+      }
       case "booking_ended":
         return t(`sentence.booking_ended.${change.status}`, {
           name,

@@ -533,7 +533,11 @@ describe("api.move_my_booking (AC-5)", () => {
       slot_no: number;
     };
 
-    expect(moved).toEqual({ booking_id: saved.bookingId, slot_no: 9 });
+    expect(moved).toEqual({
+      booking_id: saved.bookingId,
+      slot_no: 9,
+      activity_id: expect.any(String),
+    });
     expect((await bookingRow(saved.bookingId)).spots.slot_no).toBe(9);
     expect(await chargesOf(saved.bookingId)).toEqual(chargesBefore);
   });
@@ -544,7 +548,11 @@ describe("api.move_my_booking (AC-5)", () => {
 
     const result = must(await moveMine(player.client, gameId, 2));
 
-    expect(result).toEqual({ booking_id: saved.bookingId, slot_no: 2 });
+    expect(result).toEqual({
+      booking_id: saved.bookingId,
+      slot_no: 2,
+      activity_id: null,
+    });
     expect(await activeBookings(gameId)).toHaveLength(1);
   });
 
@@ -1057,7 +1065,11 @@ describe("api.admin_move_booking (AC-14)", () => {
 
     const data = must(await adminMove(owner.client, a.bookingId, 10));
 
-    expect(data).toEqual({ booking_id: a.bookingId, swapped_booking_id: null });
+    expect(data).toEqual({
+      booking_id: a.bookingId,
+      swapped_booking_id: null,
+      activity_id: expect.any(String),
+    });
     expect((await bookingRow(a.bookingId)).spots.slot_no).toBe(10);
     expect(await chargesOf(a.bookingId)).toEqual(charges);
     expect(await activeBookings(gameId)).toHaveLength(2);
@@ -1073,6 +1085,7 @@ describe("api.admin_move_booking (AC-14)", () => {
     expect(data).toEqual({
       booking_id: a.bookingId,
       swapped_booking_id: b.bookingId,
+      activity_id: expect.any(String),
     });
     expect((await bookingRow(a.bookingId)).spots.slot_no).toBe(5);
     expect((await bookingRow(b.bookingId)).spots.slot_no).toBe(2);

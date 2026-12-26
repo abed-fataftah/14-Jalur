@@ -47,26 +47,49 @@ function isRefused(value: string): value is Refused {
   return REFUSED.some((name) => name === value);
 }
 
+/** What a refusal sentence may name: the spot the undo wanted, and the player. */
+export type UndoContext = {
+  readonly slotNo: number;
+  readonly name: string;
+};
+
+/** The spot and player an undo of this row would put back, when it has one. Pure. */
+export function undoContextOf(entry: ActivityEntry): UndoContext | undefined {
+  const change = entry.change;
+  const name = entry.people[0]?.name;
+  if (name === undefined || change === undefined) {
+    return undefined;
+  }
+  switch (change.action) {
+    case "booking_ended":
+      return { slotNo: change.slotNo, name };
+    case "booking_moved":
+      return { slotNo: change.fromSlot, name };
+    case "booking_placed":
+    case "booking_swapped":
+    case "undo":
+      return undefined;
+  }
+}
+
 /**
  * The plain sentence for an undo that did not save (AC-10): a refusal named
- * with the spot or the person when the record knows them, else the error's
- * own message.
+ * with the spot and the player when they are known, else the error's own
+ * message.
  */
 export function useUndoRefusal(): (
   result: ActionResult<ActivityUndone> | undefined,
-  entry: ActivityEntry,
+  context: UndoContext | undefined,
 ) => string {
   const t = useTranslations();
-  return (result, entry) => {
+  return (result, context) => {
     if (result === undefined || result.ok) {
       return t("errors.general");
     }
-    const original =
-      entry.change?.action === "undo" ? entry.change.original : entry.change;
-    if (isRefused(result.error) && original?.action === "booking_ended") {
+    if (isRefused(result.error) && context !== undefined) {
       return t(`activity.refused.${result.error}`, {
-        slot: original.slotNo,
-        name: entry.people[0]?.name ?? t("activity.someone"),
+        slot: context.slotNo,
+        name: context.name,
       });
     }
     return t(result.messageKey);
@@ -125,7 +148,7 @@ export function UndoConfirm({
         onClose();
         return;
       }
-      const message = refusal(result, entry);
+      const message = refusal(result, undoContextOf(entry));
       setError(message);
       onSettled(message);
       router.refresh();

@@ -667,7 +667,13 @@
       "booking_ended": {
         "removed": "Removed {name} from spot {slot}",
         "cancelled": "{name} left spot {slot}"
-      }
+      },
+      "booking_placed": {
+        "member": "Booked {name} on spot {slot}",
+        "walkUp": "Added {name} as a new walk up on spot {slot}"
+      },
+      "booking_moved": "Moved {name} from spot {from} to spot {to}",
+      "booking_swapped": "Swapped {name} on spot {slot} with {other} on spot {otherSlot}"
     },
     "confirm": {
       "title": "Undo this?",

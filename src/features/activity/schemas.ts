@@ -46,6 +46,30 @@ export type ShowMoreActivityInput = z.input<typeof showMoreActivitySchema>;
 
 const slot = z.number().int().min(1);
 
+const bookingPlaced = z.object({
+  after: z.object({
+    slot_no: slot,
+    charge_id: z.uuid().optional(),
+    amount_sen: z.number().int().min(0).optional(),
+    walk_up_created: z.boolean(),
+  }),
+});
+
+const bookingMoved = z.object({
+  before: z.object({ slot_no: slot }),
+  after: z.object({ slot_no: slot }),
+});
+
+const bookingSwapped = z.object({
+  before: z.object({
+    slot_no: slot,
+    other_booking_id: z.uuid(),
+    other_person_id: z.uuid(),
+    other_slot_no: slot,
+  }),
+  after: z.object({ slot_no: slot, other_slot_no: slot }),
+});
+
 const bookingEnded = z.object({
   before: z.object({ slot_no: slot }),
   after: z.object({
@@ -57,6 +81,23 @@ const bookingEnded = z.object({
 
 /** A change the record can put into words. */
 export type ActivityChange =
+  | {
+      readonly action: "booking_placed";
+      readonly slotNo: number;
+      readonly walkUpCreated: boolean;
+    }
+  | {
+      readonly action: "booking_moved";
+      readonly fromSlot: number;
+      readonly toSlot: number;
+    }
+  | {
+      readonly action: "booking_swapped";
+      /** Where the booking's person was, and the other person's spot. */
+      readonly slotNo: number;
+      readonly otherSlotNo: number;
+      readonly otherPersonId: string;
+    }
   | {
       readonly action: "booking_ended";
       readonly slotNo: number;
@@ -119,6 +160,37 @@ export function toActivityChange(
     | undefined,
 ): ActivityChange | undefined {
   switch (action) {
+    case "booking_placed": {
+      const shape = bookingPlaced.safeParse({ after });
+      return shape.success
+        ? {
+            action: "booking_placed",
+            slotNo: shape.data.after.slot_no,
+            walkUpCreated: shape.data.after.walk_up_created,
+          }
+        : undefined;
+    }
+    case "booking_moved": {
+      const shape = bookingMoved.safeParse({ before, after });
+      return shape.success
+        ? {
+            action: "booking_moved",
+            fromSlot: shape.data.before.slot_no,
+            toSlot: shape.data.after.slot_no,
+          }
+        : undefined;
+    }
+    case "booking_swapped": {
+      const shape = bookingSwapped.safeParse({ before, after });
+      return shape.success
+        ? {
+            action: "booking_swapped",
+            slotNo: shape.data.before.slot_no,
+            otherSlotNo: shape.data.before.other_slot_no,
+            otherPersonId: shape.data.before.other_person_id,
+          }
+        : undefined;
+    }
     case "booking_ended": {
       const shape = bookingEnded.safeParse({ before, after });
       return shape.success

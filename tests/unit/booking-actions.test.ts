@@ -39,6 +39,7 @@ const GAME_ID = "00000000-0000-4000-8000-0000000000b1";
 const BOOKING_ID = "00000000-0000-4000-8000-0000000000d1";
 const OTHER_BOOKING_ID = "00000000-0000-4000-8000-0000000000d2";
 const PERSON_ID = "00000000-0000-4000-8000-0000000000c1";
+const ACTIVITY_ID = "00000000-0000-4000-8000-0000000000e1";
 
 function refused(name: string) {
   return { data: null, error: { code: "P0001", message: name } };
@@ -494,11 +495,14 @@ describe("removeBooking (AC-15)", () => {
   };
 
   it("removes and refreshes the owner view", async () => {
-    rpc.mockResolvedValue({ data: { booking_id: BOOKING_ID }, error: null });
+    rpc.mockResolvedValue({
+      data: { booking_id: BOOKING_ID, activity_id: ACTIVITY_ID },
+      error: null,
+    });
 
     const result = await removeBooking(base);
 
-    expect(result).toEqual({ ok: true, data: undefined });
+    expect(result).toEqual({ ok: true, data: { activityId: ACTIVITY_ID } });
     expect(rpc).toHaveBeenCalledWith("admin_remove_booking", {
       request_id: REQUEST_ID,
       booking_id: BOOKING_ID,

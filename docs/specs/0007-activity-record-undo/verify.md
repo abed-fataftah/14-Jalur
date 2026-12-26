@@ -1,5 +1,5 @@
-# Verify: activity record & undo · spec 0007 · updated 2026-12-26
-_Steps derived from spec 0007 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Build step 1 (the thread) so far; later steps add their own._
+# Verify: activity record & undo · spec 0007 · updated 2026-12-26 (build step 2)
+_Steps derived from spec 0007 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Build steps 1 and 2 so far; later steps add their own._
 
 ## UI / manual
 - [ ] Sign in as the owner, open `/admin/games/<an open game>`, press Remove on a booked player and confirm → an Activity section under the pitch shows "Removed {name} from spot {n}", "{owner} · {time}" in club time, and an Undo button → AC-1, AC-5
@@ -30,3 +30,28 @@ _Steps derived from spec 0007 acceptance criteria. `/check verify` runs these; `
 
 ## Acceptance-criteria coverage (build step 1)
 - AC-1: remove records one row, repeat and refusal write none · AC-2: add only triggers · AC-3: who reads which rows (bookings area only so far) · AC-4: paging and Show more · AC-5: the game page section · AC-6: undoable rules for `booking_ended` · AC-7: the `booking_ended` undo and its conflicts · AC-10: refusal order and messages · AC-11: the undo row and the race · AC-12: the confirm (the quick undo toast comes in build step 2) · AC-15, AC-16: partly, closed in build step 5
+
+## Build step 2: every booking write, the booking undos, the quick undo toast
+
+### UI / manual
+- [ ] On the owner game view, remove a player → the toast "{name} removed" has an Undo action; press it → toast "Undone", the player is back on the same spot, and the record shows the undo → AC-12, AC-7
+- [ ] Move a player from the list to an open spot → the toast has Undo; press it → the player is back on the old spot → AC-12, AC-7
+- [ ] Drag a player onto a taken spot and confirm the swap → the toast has Undo; press it → both players are back where they were → AC-12, AC-7
+- [ ] Add a member and add a new walk up → each toast has Undo; press it → the booking ends, the walk up stays in the players list → AC-12, AC-7
+- [ ] Move a player, then move them again, then press Undo on the first move's toast (or record row) → "This has changed since, so it can not be undone. Fix it by hand." → AC-7, AC-10
+- [ ] Move a player from spot 4 to 7, let someone take spot 4, then undo → "Spot 4 is taken now. Place them by hand from the pitch." → AC-7, AC-10
+- [ ] Hover the toast → it stays while the pointer is on it → AC-12
+- [ ] The record reads: "Booked {name} on spot {n}", "Added {name} as a new walk up on spot {n}", "Moved {name} from spot {a} to spot {b}", "Swapped {name} on spot {a} with {other} on spot {b}", "{name} left spot {n}" → AC-4
+
+### Commands (database)
+- [ ] `api.book_spot`, `api.move_my_booking`, `api.leave_game`, `api.admin_add_booking`, `api.admin_move_booking` (a move and a swap) each write exactly one `activity` row and return its `activity_id`; a swap links both people → AC-1
+- [ ] A move onto the spot already held → no row, `activity_id` null → AC-1
+- [ ] `admin_add_booking` with a new walk up → `after.walk_up_created` true; with a phone that belongs to someone, or a member → false → AC-1 (Value sourcing: walk_up_created only when a new people row was made)
+- [ ] Undo of `booking_placed` → the booking ends as `removed`, its charge is reversed with reason `undo` (money paid becomes credit); the walk up person and member row stay → AC-7
+- [ ] Undo of `booking_moved` when the booking moved again since → `undo_changed_since`; when the old spot is taken → `spot_taken`; when it was closed → `spot_not_found` → AC-7
+- [ ] Swap A and B, B leaves, undo the swap → `undo_changed_since`; without the leave → both back on their spots, still active, charges unchanged → AC-7
+- [ ] Admins may undo a player's own `book_spot`, `move_my_booking` and `leave_game` rows → AC-6
+- [ ] The spec 0006 database tests still pass (only the `activity_id` key changed in whole result comparisons) → AC-1
+
+### Acceptance-criteria coverage (build step 2)
+- AC-1: every booking write records one row · AC-6: player rows undoable by admins · AC-7: all four booking undos and their conflicts · AC-10: the changed since refusals · AC-12: the quick undo toast on add, move, swap and remove

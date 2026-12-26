@@ -17,6 +17,8 @@ import type { OwnerBooking, OwnerGameView } from "@/features/games/queries";
 import type { ActionResult } from "@/lib/errors";
 import { dropTarget, keyboardSteps, type Point } from "@/lib/pitch/drag";
 import type { PitchSpot, SpotRole } from "@/lib/pitch/types";
+import { useQuickUndo } from "@/features/activity/components/use-quick-undo";
+import type { UndoContext } from "@/features/activity/components/undo-confirm";
 import { moveBooking, removeBooking } from "../actions";
 import type { BookablePlayer } from "../queries";
 import { AddPlayerDialog, type SpotChoice } from "./add-player-dialog";
@@ -68,6 +70,7 @@ export function OwnerGameBooking({
   const [swap, setSwap] = useState<Swap | undefined>(undefined);
   const [announcement, setAnnouncement] = useState("");
   const [, startTransition] = useTransition();
+  const quickUndo = useQuickUndo();
 
   const cancelled = game.status === "cancelled";
   const writable = game.canBook && game.status === "open" && !game.ended;
@@ -89,8 +92,10 @@ export function OwnerGameBooking({
   const say = (message: string) => setAnnouncement(message);
 
   const finish = (
-    result: ActionResult<unknown> | undefined,
+    result:
+      ActionResult<{ readonly activityId: string | undefined }> | undefined,
     done: string,
+    undoContext: UndoContext | undefined,
   ): void => {
     setSaving(undefined);
     if (result === undefined || (!result.ok && result.error === "unknown")) {
@@ -105,7 +110,7 @@ export function OwnerGameBooking({
       router.refresh();
       return;
     }
-    toast.success(done);
+    quickUndo(done, result.data.activityId, undoContext);
     say(done);
   };
 
@@ -132,6 +137,7 @@ export function OwnerGameBooking({
           result?.ok === true && result.data.swapped && expected !== undefined
             ? t("ownerGame.swap.done", { a: booking.name, b: expected.name })
             : t("ownerGame.moveSheet.moved", { name: booking.name }),
+          { slotNo: booking.slotNo, name: booking.name },
         ),
       );
     });
@@ -148,7 +154,10 @@ export function OwnerGameBooking({
       // After the await: commit with the refreshed page the action brings.
       startTransition(() => {
         setRemoving(undefined);
-        finish(result, t("ownerGame.remove.done", { name: booking.name }));
+        finish(result, t("ownerGame.remove.done", { name: booking.name }), {
+          slotNo: booking.slotNo,
+          name: booking.name,
+        });
       });
     });
   };

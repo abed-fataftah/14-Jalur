@@ -37,6 +37,12 @@ function text(data: unknown, key: string): string {
     : "";
 }
 
+/** The activity row a write recorded, or undefined when it changed nothing (spec 0007). */
+function activityIdOf(data: unknown): string | undefined {
+  const id = text(data, "activity_id");
+  return id === "" || id === "null" ? undefined : id;
+}
+
 function whole(data: unknown, key: string): number {
   const value = Number(text(data, key));
   return Number.isSafeInteger(value) ? value : 0;
@@ -154,6 +160,8 @@ export type PlayerAdded = {
   readonly bookingId: string;
   readonly personId: string;
   readonly existingPerson: boolean;
+  /** The recorded change, for the quick undo toast (spec 0007, AC-12). */
+  readonly activityId: string | undefined;
 };
 
 /**
@@ -206,6 +214,7 @@ export async function addPlayer(
     bookingId: text(data, "booking_id"),
     personId: text(data, "person_id"),
     existingPerson: text(data, "existing_person") === "true",
+    activityId: activityIdOf(data),
   });
 }
 
@@ -242,9 +251,12 @@ export async function lookUpPhone(
  * Moves any booking to another spot, or swaps it with the booking the admin
  * saw on a taken spot (AC-14). Charges never change.
  */
-export async function moveBooking(
-  input: MoveBookingInput,
-): Promise<ActionResult<{ readonly swapped: boolean }>> {
+export async function moveBooking(input: MoveBookingInput): Promise<
+  ActionResult<{
+    readonly swapped: boolean;
+    readonly activityId: string | undefined;
+  }>
+> {
   const parsed = moveBookingSchema.safeParse(input);
   if (!parsed.success) {
     return fail("invalid_input");
@@ -267,7 +279,10 @@ export async function moveBooking(
   trackEvent("booking_admin_moved");
   refreshGamePages(parsed.data.gameId);
   const swapped = text(data, "swapped_booking_id");
-  return ok({ swapped: swapped !== "" && swapped !== "null" });
+  return ok({
+    swapped: swapped !== "" && swapped !== "null",
+    activityId: activityIdOf(data),
+  });
 }
 
 /**
@@ -276,7 +291,7 @@ export async function moveBooking(
  */
 export async function removeBooking(
   input: RemoveBookingInput,
-): Promise<ActionResult<undefined>> {
+): Promise<ActionResult<{ readonly activityId: string | undefined }>> {
   const parsed = removeBookingSchema.safeParse(input);
   if (!parsed.success) {
     return fail("invalid_input");
@@ -286,7 +301,7 @@ export async function removeBooking(
   }
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("admin_remove_booking", {
+  const { data, error } = await supabase.rpc("admin_remove_booking", {
     request_id: parsed.data.requestId,
     booking_id: parsed.data.bookingId,
   });
@@ -296,5 +311,5 @@ export async function removeBooking(
 
   trackEvent("booking_removed");
   refreshGamePages(parsed.data.gameId);
-  return ok(undefined);
+  return ok({ activityId: activityIdOf(data) });
 }

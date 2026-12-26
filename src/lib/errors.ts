@@ -78,7 +78,7 @@ export const ERROR_MESSAGE_KEYS = {
   activity_not_undoable: "errors.activity_not_undoable",
   activity_already_undone: "errors.activity_already_undone",
   undo_changed_since: "errors.undo_changed_since",
-  activity_is_final: "errors.general",
+  activity_is_final: "errors.activity_is_final",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

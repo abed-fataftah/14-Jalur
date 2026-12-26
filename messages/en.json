@@ -231,6 +231,7 @@
     "activity_not_undoable": "This change can not be undone.",
     "activity_already_undone": "Someone already undid this change.",
     "undo_changed_since": "This has changed since, so it can not be undone. Fix it by hand.",
+    "activity_is_final": "The record can not be changed. Make a new change to fix it.",
     "reason_required": "Write a reason, up to 200 letters.",
     "payment_already_refunded": "Part of this payment was refunded. Undo the refund first."
   },

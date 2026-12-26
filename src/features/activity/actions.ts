@@ -46,6 +46,7 @@ export async function undoActivity(
 ): Promise<ActionResult<ActivityUndone>> {
   const parsed = undoActivitySchema.safeParse(input);
   if (!parsed.success) {
+    trackEvent("activity_undo_refused", { error: "invalid_input" });
     return fail("invalid_input");
   }
   if ((await getCaller()).kind !== "person") {

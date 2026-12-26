@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { HistoryIcon, Undo2Icon } from "lucide-react";
 import { TextLink } from "@/components/text-link";
@@ -43,6 +43,10 @@ export function ActivityList({
   const [more, setMore] = useState<readonly ActivityEntry[]>([]);
   const [cursor, setCursor] = useState(page.nextCursor);
   const [undoing, setUndoing] = useState<ActivityEntry | undefined>(undefined);
+  // The Undo button that opened the confirm. The confirm unmounts as it
+  // closes, and the phone drawer can't hand focus back by then, so the list
+  // puts it back on that button (while the row still shows it).
+  const undoTrigger = useRef<HTMLButtonElement | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [loading, startLoading] = useTransition();
   // A refreshed first page replaces what "Show more" added.
@@ -86,6 +90,15 @@ export function ActivityList({
       case "unknown":
         return t("beforeRecords");
     }
+  };
+
+  const closeUndo = () => {
+    setUndoing(undefined);
+    requestAnimationFrame(() => {
+      if (undoTrigger.current?.isConnected === true) {
+        undoTrigger.current.focus();
+      }
+    });
   };
 
   const showMore = () => {
@@ -175,7 +188,10 @@ export function ActivityList({
                     size="dense"
                     className="self-start"
                     aria-label={t("undoLabel", { sentence: words })}
-                    onClick={() => setUndoing(entry)}
+                    onClick={(event) => {
+                      undoTrigger.current = event.currentTarget;
+                      setUndoing(entry);
+                    }}
                   >
                     <Undo2Icon aria-hidden="true" />
                     {t("undo")}
@@ -208,7 +224,7 @@ export function ActivityList({
           key={undoing.id}
           entry={undoing}
           sentence={sentence(undoing.change, undoing.people)}
-          onClose={() => setUndoing(undefined)}
+          onClose={closeUndo}
           onSettled={setAnnouncement}
         />
       )}

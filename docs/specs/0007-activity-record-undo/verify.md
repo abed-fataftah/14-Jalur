@@ -55,3 +55,40 @@ _Steps derived from spec 0007 acceptance criteria. `/check verify` runs these; `
 
 ### Acceptance-criteria coverage (build step 2)
 - AC-1: every booking write records one row · AC-6: player rows undoable by admins · AC-7: all four booking undos and their conflicts · AC-10: the changed since refusals · AC-12: the quick undo toast on add, move, swap and remove
+
+## Build step 3: games, roles, powers, phones, merges and sign ups, role and power undo, the feed, the player page section
+
+### UI / manual
+- [ ] As the owner, the owner nav shows Activity; `/admin/activity` lists every change newest first, 30 a page, with "Show more" only when there is more → AC-4
+- [ ] The area chips show every area to the owner; a helper with only `bookings` sees no area chips and only booking rows; a player opening `/admin/activity` sees "Owners only" → AC-3, AC-4
+- [ ] Pick Bookings → only booking rows; the address holds `?area=bookings` and a reload keeps it → AC-4
+- [ ] Type 3 letters of a member's name in "Who did it" → that member shows with their last 4 digits; pick them → only their changes; "System" → only system rows (a weekly game opened by the tick); the X clears it → AC-4
+- [ ] On a player page, make them a helper → toast "Role saved." with Undo; press it → "Undone", the page shows Player again, and the Activity section shows "Undo of: Made {name} a helper" and "Undone by {owner} · {time}" → AC-9, AC-12, AC-11
+- [ ] Tick powers and save → toast "Powers saved." with Undo; press it → the old powers are back → AC-9, AC-12
+- [ ] Save the same powers again → the toast has no Undo → AC-1, AC-12
+- [ ] Make a helper with Bookings and Cash a player, then press Undo on that row in the record → helper again with Bookings and Cash → AC-9
+- [ ] Make a player a helper, make them a player again, then press Undo on the first row → "This has changed since, so it can not be undone. Fix it by hand." → AC-9, AC-10
+- [ ] Change a helper's powers, demote them, then undo the powers change → the changed since refusal → AC-9
+- [ ] Merge two records on a player page → the kept player's Activity section shows "Merged two records of {name}" and both records' older rows; undo the merge → each page shows its own rows again → AC-5, AC-14
+- [ ] Sentences read right: "Created a game" / "Created a weekly game", "Changed the price and the player limit, moved 2 players and changed the weekly series", "Cancelled the game and stopped the weekly series", "Stopped the weekly series", "Opened the next weekly game", "Added a field", "Set {name}'s powers to Bookings and Cash", "Moved {name} to the number ending 1234", "{name} signed up and took over their record" → AC-4
+- [ ] Game, field, phone, merge and sign up rows never show Undo → AC-6
+- [ ] Feed, filters and the player section work by keyboard (Tab to the chips, arrow keys between them; the who search opens and picks with the keyboard) at phone, tablet and laptop sizes → AC-16 (sweep closes in build step 5)
+
+### Commands (database)
+- [ ] `create_game`, `update_game`, `cancel_game`, `stop_series`, `add_field`, `set_role`, `set_helper_powers`, `move_phone`, `merge_people`, `undo_merge`, `complete_sign_up` and `system_set_owner` each write exactly one `activity` row and return `activity_id` → AC-1
+- [ ] No row and `activity_id` null for: `set_role` to the same role, `set_helper_powers` with the same set, `system_set_owner` with the same phone, `complete_sign_up` when the person and member already exist, `update_game` that changes nothing → AC-1
+- [ ] `update_game` → `before`/`after` hold only the changed columns; a smaller player limit that moves bookings → `after.moved` lists `{booking_id, person_id, from_slot, to_slot}` and links those people; `after.series` is `started`, `stopped` or `rewritten` only when the series really changed → AC-1 (Value sourcing: moved bookings from what `app.reshape_spots` returns)
+- [ ] `cancel_game` with stop series on a running series → `series_stopped` true; on a game with no series or a stopped one → false → AC-1 (Value sourcing: what the update actually stopped)
+- [ ] `app.open_series_games()` opening a game → one `game_opened` row, actor `system`, no `request_id` → AC-1
+- [ ] `role_changed` and `powers_changed` hold the live powers before and after, sorted, read under the member lock → AC-1 (Value sourcing: member row and live `helper_powers`)
+- [ ] `system_set_owner` → `owner_set` records `role_changed` with actor `system`; `owner_moved` records `phone_moved` with actor `system`; neither is undoable → AC-1, AC-6
+- [ ] `phone_moved` → `before.last4`/`after.last4` hold 4 digits (null when there was no old phone), never the full phone → AC-15 (Value sourcing: last 4 characters of `people.phone`)
+- [ ] `complete_sign_up` → actor is the person it made or claimed; `claimed` true when it took over a person or member row that already existed → AC-1 (Value sourcing: the person row it returns)
+- [ ] Undo of `role_changed`/`powers_changed` by a helper → `not_allowed`; on a member no longer active → `undo_changed_since`; `role_changes` and `helper_powers` gain rows for the undo (history kept) → AC-9
+- [ ] A merge leaves every `activity` and `activity_people` row unchanged; `app.list_activity` with `family_person_id` = the kept person returns both people's rows → AC-14, AC-5
+- [ ] `app.list_activity` with `actor_filter` = a person matches their whole merge family; `system` and `unknown` match only those kinds; `area` outside the viewer's areas returns nothing → AC-3, AC-4
+- [ ] The spec 0004 and 0005 database tests still pass (only `activity_id` added to whole result comparisons) → AC-1
+- [ ] `pnpm db:advisors` → no issues; `pnpm db:types` → no diff → AC-16
+
+### Acceptance-criteria coverage (build step 3)
+- AC-1: every games, owner and players write records one row, no change writes none · AC-3: the feed's area rule · AC-4: the feed, its filters and paging · AC-5: the player page section across the merge family · AC-9: role and power undo and their conflicts · AC-12: the quick undo on the player page · AC-14: merges never touch the record

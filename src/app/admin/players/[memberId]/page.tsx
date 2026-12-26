@@ -5,6 +5,7 @@ import { SupportScreen } from "@/components/shell/support-screen";
 import { TextLink } from "@/components/text-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ActivitySection } from "@/features/activity/components/activity-section";
 import {
   MergeCandidate,
   UndoMergeButton,
@@ -29,7 +30,9 @@ const UUID = /^[0-9a-f-]{36}$/i;
 // One player (spec 0004, AC-12, AC-13 and AC-18): the owner and helpers with
 // the players power see it. Only the owner sees the full phone and the role
 // and power controls. Merging another record into this one (AC-16) is for
-// both; undoing a merge (AC-17) is for the owner.
+// both; undoing a merge (AC-17) is for the owner. The Activity section
+// (spec 0007, AC-5) holds every recorded change about this person and any
+// record merged into them.
 export default async function PlayerPage({
   params,
   searchParams,
@@ -262,6 +265,12 @@ export default async function PlayerPage({
           </ul>
         )}
       </section>
+
+      <ActivitySection
+        caller={gate.caller}
+        filter={{ familyPersonId: player.personId }}
+        showGame
+      />
     </div>
   );
 }

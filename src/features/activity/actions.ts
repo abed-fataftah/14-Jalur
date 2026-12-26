@@ -1,14 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { listPlayers } from "@/features/players/queries";
 import { getCaller } from "@/lib/auth/caller";
 import { fail, failFromDatabase, ok, type ActionResult } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { trackEvent } from "@/lib/track";
 import { listActivity, type ActivityPage } from "./queries";
 import {
+  searchActorsSchema,
   showMoreActivitySchema,
   undoActivitySchema,
+  type SearchActorsInput,
   type ShowMoreActivityInput,
   type UndoActivityInput,
 } from "./schemas";
@@ -17,6 +20,13 @@ import {
 export type ActivityUndone = {
   readonly undoActivityId: string;
   readonly activityId: string;
+};
+
+/** A member the feed's who filter can pick: their person and how they read. */
+export type ActorChoice = {
+  readonly personId: string;
+  readonly displayName: string;
+  readonly last4: string | undefined;
 };
 
 function text(data: unknown, key: string): string {
@@ -85,4 +95,34 @@ export async function showMoreActivity(
     return fail("not_signed_in");
   }
   return ok(await listActivity(caller, parsed.data.filter, parsed.data.cursor));
+}
+
+/**
+ * Members matching a name or the last digits of a phone, for the feed's
+ * who filter (AC-4): the existing player search, so it answers only for the
+ * owner and helpers with the players power, and is empty for anyone else.
+ */
+export async function searchActivityActors(
+  input: SearchActorsInput,
+): Promise<ActionResult<readonly ActorChoice[]>> {
+  const parsed = searchActorsSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+  const caller = await getCaller();
+  if (caller.kind !== "person") {
+    return fail("not_signed_in");
+  }
+  const page = await listPlayers(caller, {
+    search: parsed.data.search,
+    cursor: undefined,
+    purpose: "list",
+  });
+  return ok(
+    page.rows.map((row) => ({
+      personId: row.personId,
+      displayName: row.displayName,
+      last4: row.last4,
+    })),
+  );
 }

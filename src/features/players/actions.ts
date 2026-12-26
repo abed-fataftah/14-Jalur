@@ -20,6 +20,18 @@ import {
   type SetRoleInput,
 } from "./schemas";
 
+/** The activity row a write recorded, or undefined when it changed nothing (spec 0007). */
+function activityIdOf(data: unknown): string | undefined {
+  const id =
+    typeof data === "object" && data !== null && "activity_id" in data
+      ? data.activity_id
+      : undefined;
+  return typeof id === "string" && id !== "" ? id : undefined;
+}
+
+/** A role or power save: the activity row it recorded, for the quick undo. */
+export type RoleSaved = { readonly activityId: string | undefined };
+
 function playerPath(memberId: string): string {
   return `/admin/players/${memberId}`;
 }
@@ -27,17 +39,19 @@ function playerPath(memberId: string): string {
 /**
  * Makes an active account member a helper or a player (owner only, checked
  * in app.set_role). Making a helper a player revokes all their live powers.
+ * Returns the activity row it recorded (undefined when the role was already
+ * that one), so the toast can offer Undo.
  */
 export async function setRole(
   input: SetRoleInput,
-): Promise<ActionResult<"player" | "helper">> {
+): Promise<ActionResult<RoleSaved>> {
   const parsed = setRoleSchema.safeParse(input);
   if (!parsed.success) {
     return fail("invalid_input");
   }
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("set_role", {
+  const { data, error } = await supabase.rpc("set_role", {
     request_id: parsed.data.requestId,
     member_id: parsed.data.memberId,
     role: parsed.data.role,
@@ -47,23 +61,25 @@ export async function setRole(
   }
 
   revalidatePath(playerPath(parsed.data.memberId));
-  return ok(parsed.data.role);
+  return ok({ activityId: activityIdOf(data) });
 }
 
 /**
  * Sets a helper's live powers to exactly the list given (owner only,
  * checked in app.set_helper_powers). Powers not in the list are revoked.
+ * Returns the activity row it recorded (undefined when the set was already
+ * that one), so the toast can offer Undo.
  */
 export async function setHelperPowers(
   input: SetHelperPowersInput,
-): Promise<ActionResult<undefined>> {
+): Promise<ActionResult<RoleSaved>> {
   const parsed = setHelperPowersSchema.safeParse(input);
   if (!parsed.success) {
     return fail("invalid_input");
   }
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("set_helper_powers", {
+  const { data, error } = await supabase.rpc("set_helper_powers", {
     request_id: parsed.data.requestId,
     member_id: parsed.data.memberId,
     powers: [...parsed.data.powers],
@@ -73,7 +89,7 @@ export async function setHelperPowers(
   }
 
   revalidatePath(playerPath(parsed.data.memberId));
-  return ok(undefined);
+  return ok({ activityId: activityIdOf(data) });
 }
 
 /**

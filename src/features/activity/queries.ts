@@ -1,11 +1,14 @@
 import "server-only";
-import type { Caller } from "@/lib/auth/caller";
+import { holdsPower } from "@/lib/auth/admin-gate";
+import type { Caller, PersonCaller } from "@/lib/auth/caller";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   ACTIVITY_ACTIONS,
+  ACTIVITY_AREAS,
   MONEY_ACTIONS,
   toActivityChange,
   type ActivityAction,
+  type ActivityArea,
   type ActivityChange,
   type ActivityCursor,
   type ActivityFilter,
@@ -14,17 +17,7 @@ import {
 /** Rows a page of the record holds (AC-4). */
 export const ACTIVITY_PAGE_SIZE = 30;
 
-export type ActivityArea =
-  "bookings" | "games" | "payments" | "cash" | "players" | "owner";
-
-const AREAS: readonly ActivityArea[] = [
-  "bookings",
-  "games",
-  "payments",
-  "cash",
-  "players",
-  "owner",
-];
+export type { ActivityArea } from "./schemas";
 
 /** Who made a change. A name is read at display time, never stored. */
 export type ActivityActor =
@@ -110,7 +103,7 @@ function actionOf(value: string): ActivityAction {
 }
 
 function areaOf(value: string): ActivityArea {
-  const found = AREAS.find((area) => area === value);
+  const found = ACTIVITY_AREAS.find((area) => area === value);
   if (found === undefined) {
     throw new Error(`activity.unexpected_area: ${value}`);
   }
@@ -212,6 +205,9 @@ export async function listActivity(
       viewer_person_id: caller.personId,
       club_id: caller.clubId,
       game_id: filter.gameId,
+      family_person_id: filter.familyPersonId,
+      area: filter.area,
+      actor_filter: filter.actor,
       after_created_at: cursor?.createdAt,
       after_id: cursor?.id,
       max_rows: ACTIVITY_PAGE_SIZE,
@@ -229,4 +225,50 @@ export async function listActivity(
         ? { createdAt: last.created_at, id: last.id }
         : undefined,
   };
+}
+
+/**
+ * The areas a caller reads in the record, for the feed's area filter (AC-3):
+ * the owner every area, an active helper the areas of their live powers (no
+ * area maps to team yet), anyone else none. Pure. Postgres decides again on
+ * every read.
+ */
+export function readableAreas(caller: PersonCaller): readonly ActivityArea[] {
+  if (caller.status !== "active") {
+    return [];
+  }
+  if (caller.role === "owner") {
+    return ACTIVITY_AREAS;
+  }
+  return ACTIVITY_AREAS.filter(
+    (area) => area !== "owner" && holdsPower(caller, area),
+  );
+}
+
+/**
+ * The club name of the person a feed filter names, to show the picked
+ * choice again after a reload: their display name in the club, else
+ * undefined. Only for the owner and active helpers.
+ */
+export async function activityActorName(
+  caller: Caller,
+  personId: string,
+): Promise<string | undefined> {
+  if (
+    caller.kind !== "person" ||
+    caller.status !== "active" ||
+    (caller.role !== "owner" && caller.role !== "helper")
+  ) {
+    return undefined;
+  }
+  const { data, error } = await createSupabaseAdminClient()
+    .from("club_members")
+    .select("display_name")
+    .eq("club_id", caller.clubId)
+    .eq("person_id", personId)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`activity.actor_name_failed: ${error.code}`);
+  }
+  return data?.display_name ?? undefined;
 }

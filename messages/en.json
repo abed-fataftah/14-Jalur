@@ -17,7 +17,8 @@
       "tag": "Owner",
       "newGame": "New game",
       "viewAsPlayer": "View as player",
-      "later": "Players, payments and the club page are added with later features."
+      "later": "Players, payments and the club page are added with later features.",
+      "activity": "Activity"
     },
     "account": {
       "label": "Account",
@@ -673,7 +674,60 @@
         "walkUp": "Added {name} as a new walk up on spot {slot}"
       },
       "booking_moved": "Moved {name} from spot {from} to spot {to}",
-      "booking_swapped": "Swapped {name} on spot {slot} with {other} on spot {otherSlot}"
+      "booking_swapped": "Swapped {name} on spot {slot} with {other} on spot {otherSlot}",
+      "game_created": {
+        "once": "Created a game",
+        "weekly": "Created a weekly game"
+      },
+      "game_updated": {
+        "edited": "Edited the game",
+        "changed": "Changed {list}",
+        "moved": ", moved {count, plural, one {# player} other {# players}}",
+        "series": {
+          "started": " and started a weekly series",
+          "stopped": " and stopped the weekly series",
+          "rewritten": " and changed the weekly series"
+        },
+        "column": {
+          "price_sen": "the price",
+          "starts_at": "the start time",
+          "duration_minutes": "the length",
+          "field_id": "the field",
+          "players_per_side": "the team size",
+          "formation": "the formation",
+          "player_limit": "the player limit",
+          "field_cost_sen": "the field cost",
+          "positions_matter": "whether positions matter",
+          "name": "the name",
+          "keepers_open_hours": "when keeper spots open"
+        }
+      },
+      "game_cancelled": {
+        "only": "Cancelled the game",
+        "seriesStopped": "Cancelled the game and stopped the weekly series"
+      },
+      "series_stopped": "Stopped the weekly series",
+      "game_opened": "Opened the next weekly game",
+      "field_added": "Added a field",
+      "role_changed": {
+        "player": "Made {name} a player",
+        "helper": "Made {name} a helper",
+        "owner": "Made {name} the owner"
+      },
+      "powers_changed": {
+        "some": "Set {name}'s powers to {list}",
+        "none": "Took away all of {name}'s powers"
+      },
+      "phone_moved": "Moved {name} to the number ending {last4}",
+      "people_merged": {
+        "named": "Merged {merged} into {keep}",
+        "same": "Merged two records of {keep}"
+      },
+      "merge_undone": "Undid the merge of {first} and {second}",
+      "member_joined": {
+        "new": "{name} signed up",
+        "claimed": "{name} signed up and took over their record"
+      }
     },
     "confirm": {
       "title": "Undo this?",
@@ -693,6 +747,25 @@
       "game_not_open": "This game is cancelled or closed, so the change can not be undone.",
       "game_ended": "This game has ended, so the change can not be undone."
     },
-    "gameLabel": "Open the game: {field} · {when}"
+    "gameLabel": "Open the game: {field} · {when}",
+    "feed": {
+      "title": "Activity",
+      "intro": "Every change to bookings, games, roles and players, newest first.",
+      "area": "Area",
+      "allAreas": "All",
+      "areas": {
+        "bookings": "Bookings",
+        "games": "Games",
+        "payments": "Payments",
+        "cash": "Cash",
+        "players": "Players",
+        "owner": "Owner"
+      },
+      "who": "Who did it",
+      "whoPlaceholder": "Search a name or last digits",
+      "whoHelp": "Pick a member, System, or Before records began.",
+      "clearWho": "Show changes by anyone",
+      "noMatch": "No one matches."
+    }
   }
 }

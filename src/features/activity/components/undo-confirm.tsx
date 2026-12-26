@@ -67,6 +67,18 @@ export function undoContextOf(entry: ActivityEntry): UndoContext | undefined {
       return { slotNo: change.fromSlot, name };
     case "booking_placed":
     case "booking_swapped":
+    case "game_created":
+    case "game_updated":
+    case "game_cancelled":
+    case "series_stopped":
+    case "game_opened":
+    case "field_added":
+    case "role_changed":
+    case "powers_changed":
+    case "phone_moved":
+    case "people_merged":
+    case "merge_undone":
+    case "member_joined":
     case "undo":
       return undefined;
   }

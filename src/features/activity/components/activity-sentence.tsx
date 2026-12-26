@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import type { ActivityPerson } from "../queries";
 import type { ActivityChange } from "../schemas";
 
@@ -17,12 +17,17 @@ export type SentenceOf = (
  */
 export function useActivitySentence(): SentenceOf {
   const t = useTranslations("activity");
+  const tPlayers = useTranslations("players");
+  const format = useFormatter();
 
   const sentence: SentenceOf = (change, people) => {
     if (change === undefined) {
       return t("unreadable");
     }
     const name = people[0]?.name ?? t("someone");
+    const nameOf = (personId: string): string =>
+      people.find((person) => person.personId === personId)?.name ??
+      t("someone");
     switch (change.action) {
       case "booking_placed":
         return t(
@@ -39,16 +44,13 @@ export function useActivitySentence(): SentenceOf {
         });
       case "booking_swapped": {
         // The booking's person held slotNo; the other person otherSlotNo.
-        const other = people.find(
-          (person) => person.personId === change.otherPersonId,
-        );
         const mover = people.find(
           (person) => person.personId !== change.otherPersonId,
         );
         return t("sentence.booking_swapped", {
           name: mover?.name ?? t("someone"),
           slot: change.slotNo,
-          other: other?.name ?? t("someone"),
+          other: nameOf(change.otherPersonId),
           otherSlot: change.otherSlotNo,
         });
       }
@@ -57,6 +59,83 @@ export function useActivitySentence(): SentenceOf {
           name,
           slot: change.slotNo,
         });
+      case "game_created":
+        return t(
+          change.weekly
+            ? "sentence.game_created.weekly"
+            : "sentence.game_created.once",
+        );
+      case "game_updated": {
+        // "Changed the price and the start time, moved 2 players and
+        // changed the weekly series".
+        const lead =
+          change.columns.length === 0
+            ? t("sentence.game_updated.edited")
+            : t("sentence.game_updated.changed", {
+                list: format.list(
+                  change.columns.map((column) =>
+                    t(`sentence.game_updated.column.${column}`),
+                  ),
+                  { type: "conjunction" },
+                ),
+              });
+        const moved =
+          change.moved === 0
+            ? ""
+            : t("sentence.game_updated.moved", { count: change.moved });
+        const series =
+          change.series === undefined
+            ? ""
+            : t(`sentence.game_updated.series.${change.series}`);
+        return `${lead}${moved}${series}`;
+      }
+      case "game_cancelled":
+        return t(
+          change.seriesStopped
+            ? "sentence.game_cancelled.seriesStopped"
+            : "sentence.game_cancelled.only",
+        );
+      case "series_stopped":
+        return t("sentence.series_stopped");
+      case "game_opened":
+        return t("sentence.game_opened");
+      case "field_added":
+        return t("sentence.field_added");
+      case "role_changed":
+        return t(`sentence.role_changed.${change.role}`, { name });
+      case "powers_changed":
+        return change.powers.length === 0
+          ? t("sentence.powers_changed.none", { name })
+          : t("sentence.powers_changed.some", {
+              name,
+              list: format.list(
+                change.powers.map((power) => tPlayers(`powers.${power}`)),
+                { type: "conjunction" },
+              ),
+            });
+      case "phone_moved":
+        return t("sentence.phone_moved", { name, last4: change.last4 });
+      case "people_merged": {
+        // While the merge stands, the merged record reads with the kept
+        // person's name, so both names match.
+        const merged = nameOf(change.mergedPersonId);
+        const keep = nameOf(change.keepPersonId);
+        return merged === keep
+          ? t("sentence.people_merged.same", { keep })
+          : t("sentence.people_merged.named", { merged, keep });
+      }
+      case "merge_undone":
+        return t("sentence.merge_undone", {
+          first: people[0]?.name ?? t("someone"),
+          second: people[1]?.name ?? t("someone"),
+        });
+      case "member_joined":
+        return t(
+          change.claimed
+            ? "sentence.member_joined.claimed"
+            : "sentence.member_joined.new",
+          { name },
+        );
       case "undo":
         return t("undoOf", { sentence: sentence(change.original, people) });
     }

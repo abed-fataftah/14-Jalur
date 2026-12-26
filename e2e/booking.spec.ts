@@ -122,9 +122,26 @@ async function playerSlot(gameId: string): Promise<number | undefined> {
   return rows[0]?.spots.slot_no;
 }
 
-/** Deletes the game, its bookings and spots, and walk ups made for it. */
+/**
+ * Deletes the game, its bookings and spots, and walk ups made for it. A game
+ * booked through the app has activity rows, which are never deleted and keep
+ * the game, its bookings and those people (spec 0007): that game is left
+ * cancelled instead, so it leaves the open lists.
+ */
 async function deleteGame(gameId: string): Promise<void> {
   const system = systemClient();
+  const { count } = await system
+    .from("activity")
+    .select("id", { count: "exact", head: true })
+    .eq("game_id", gameId);
+  if ((count ?? 0) > 0) {
+    const { error } = await system
+      .from("games")
+      .update({ status: "cancelled" })
+      .eq("id", gameId);
+    expect(error).toBeNull();
+    return;
+  }
   const { data: rows } = await system
     .from("bookings")
     .select("person_id")

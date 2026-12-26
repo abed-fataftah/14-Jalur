@@ -8,8 +8,8 @@ import { OWNER_STATE, PLAYER_STATE } from "./global-setup";
 
 // Spec 0005, game creation: the new game form, the owner view, the game page
 // and the list, at the three sizes of playwright.config.ts. The create flow
-// makes a game in the seed club, cancels it, then deletes it with the secret
-// key, so no test game is left on the list for the other specs to scan.
+// makes a game in the seed club and cancels it. Its activity rows keep the
+// game (spec 0007), so cleanup leaves it cancelled, off the open list.
 
 const SEED_GAME = "/g/00000000-0000-4000-8000-0000000000b1";
 const { gameForm, ownerGame, games, game, support } = messages;
@@ -31,9 +31,25 @@ function systemClient() {
   );
 }
 
-/** Removes a game this spec made, with its spots. Nobody booked it. */
+/**
+ * Removes a game this spec made, with its spots. Nobody booked it. A game
+ * made through the app has activity rows, which are never deleted and keep
+ * the game (spec 0007), so that one is left cancelled instead.
+ */
 async function deleteTestGame(gameId: string): Promise<void> {
   const system = systemClient();
+  const { count } = await system
+    .from("activity")
+    .select("id", { count: "exact", head: true })
+    .eq("game_id", gameId);
+  if ((count ?? 0) > 0) {
+    const { error } = await system
+      .from("games")
+      .update({ status: "cancelled" })
+      .eq("id", gameId);
+    expect(error).toBeNull();
+    return;
+  }
   await system.from("spots").delete().eq("game_id", gameId);
   const { error } = await system.from("games").delete().eq("id", gameId);
   expect(error).toBeNull();

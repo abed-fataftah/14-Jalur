@@ -55,7 +55,7 @@ export default async function ActivityPage({
   const actor = whoParsed.success ? whoParsed.data : undefined;
   const filter: ActivityFilter = { area, actor };
 
-  const [page, { timeZone }, t, actorName] = await Promise.all([
+  const [page, { timeZone, currency }, t, actorName] = await Promise.all([
     listActivity(gate.caller, filter, undefined),
     getClubSettings(),
     getTranslations("activity"),
@@ -83,7 +83,13 @@ export default async function ActivityPage({
           actor === undefined ? undefined : { value: actor, label: whoLabel }
         }
       />
-      <ActivityList page={page} filter={filter} timeZone={timeZone} showGame />
+      <ActivityList
+        page={page}
+        filter={filter}
+        timeZone={timeZone}
+        currency={currency}
+        showGame
+      />
     </div>
   );
 }

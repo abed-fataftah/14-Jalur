@@ -62,7 +62,9 @@ export function undoContextOf(entry: ActivityEntry): UndoContext | undefined {
   }
   switch (change.action) {
     case "booking_ended":
-      return { slotNo: change.slotNo, name };
+      return change.slotNo === undefined
+        ? undefined
+        : { slotNo: change.slotNo, name };
     case "booking_moved":
       return { slotNo: change.fromSlot, name };
     case "booking_placed":
@@ -79,6 +81,10 @@ export function undoContextOf(entry: ActivityEntry): UndoContext | undefined {
     case "people_merged":
     case "merge_undone":
     case "member_joined":
+    case "charge_added":
+    case "charge_reversed":
+    case "payment_recorded":
+    case "payment_reversed":
     case "undo":
       return undefined;
   }

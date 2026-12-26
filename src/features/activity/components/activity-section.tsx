@@ -21,7 +21,7 @@ export async function ActivitySection({
   filter,
   showGame,
 }: ActivitySectionProps) {
-  const [page, { timeZone }, t] = await Promise.all([
+  const [page, { timeZone, currency }, t] = await Promise.all([
     listActivity(caller, filter, undefined),
     getClubSettings(),
     getTranslations("activity"),
@@ -36,6 +36,7 @@ export async function ActivitySection({
         page={page}
         filter={filter}
         timeZone={timeZone}
+        currency={currency}
         showGame={showGame}
       />
     </section>

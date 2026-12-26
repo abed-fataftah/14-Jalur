@@ -18,6 +18,8 @@ type ActivityListProps = {
   readonly filter: ActivityFilter;
   /** The club time zone: every time here reads in club time. */
   readonly timeZone: string;
+  /** The club currency: money changes read in it. */
+  readonly currency: string;
   /** Leave the game link out where the list already sits on that game. */
   readonly showGame: boolean;
 };
@@ -32,11 +34,12 @@ export function ActivityList({
   page,
   filter,
   timeZone,
+  currency,
   showGame,
 }: ActivityListProps) {
   const t = useTranslations("activity");
   const format = useFormatter();
-  const sentence = useActivitySentence();
+  const sentence = useActivitySentence(currency);
   const [more, setMore] = useState<readonly ActivityEntry[]>([]);
   const [cursor, setCursor] = useState(page.nextCursor);
   const [undoing, setUndoing] = useState<ActivityEntry | undefined>(undefined);

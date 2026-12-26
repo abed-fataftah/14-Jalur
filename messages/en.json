@@ -230,7 +230,9 @@
     "activity_not_found": "That change is not in the record.",
     "activity_not_undoable": "This change can not be undone.",
     "activity_already_undone": "Someone already undid this change.",
-    "undo_changed_since": "This has changed since, so it can not be undone. Fix it by hand."
+    "undo_changed_since": "This has changed since, so it can not be undone. Fix it by hand.",
+    "reason_required": "Write a reason, up to 200 letters.",
+    "payment_already_refunded": "Part of this payment was refunded. Undo the refund first."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -667,7 +669,9 @@
     "sentence": {
       "booking_ended": {
         "removed": "Removed {name} from spot {slot}",
-        "cancelled": "{name} left spot {slot}"
+        "cancelled": "{name} left spot {slot}",
+        "removedGame": "Removed {name} from the game",
+        "cancelledGame": "{name} left the game"
       },
       "booking_placed": {
         "member": "Booked {name} on spot {slot}",
@@ -727,7 +731,20 @@
       "member_joined": {
         "new": "{name} signed up",
         "claimed": "{name} signed up and took over their record"
-      }
+      },
+      "charge_added": {
+        "adjustment": "Charged {name} {amount}",
+        "booking": "Charged {name} {amount} for a booking"
+      },
+      "charge_reversed": "Reversed a charge of {amount} for {name}",
+      "payment_recorded": {
+        "transfer": "Recorded a bank transfer of {amount} from {name}",
+        "qr": "Recorded a QR payment of {amount} from {name}",
+        "cash": "Recorded {amount} in cash from {name}",
+        "grant": "Gave {name} {amount} of credit",
+        "out": "Recorded a refund of {amount} to {name}"
+      },
+      "payment_reversed": "Reversed a payment of {amount} for {name}"
     },
     "confirm": {
       "title": "Undo this?",
@@ -750,7 +767,7 @@
     "gameLabel": "Open the game: {field} · {when}",
     "feed": {
       "title": "Activity",
-      "intro": "Every change to bookings, games, roles and players, newest first.",
+      "intro": "Every change to bookings, money, games, roles and players, newest first.",
       "area": "Area",
       "allAreas": "All",
       "areas": {

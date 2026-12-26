@@ -76,15 +76,23 @@ export type SearchActorsInput = z.input<typeof searchActorsSchema>;
 // shape fails to parse shows "A change that can not be shown".
 // ---------------------------------------------------------------------------
 
-const slot = z.number().int().min(1);
+// An imported row (AC-13) has an empty before and may lack keys the
+// history did not keep; its action's imported schema accepts that shape.
 
-const bookingPlaced = z.object({
-  after: z.object({
-    slot_no: slot,
-    charge_id: z.uuid().optional(),
-    amount_sen: z.number().int().min(0).optional(),
-    walk_up_created: z.boolean(),
-  }),
+const slot = z.number().int().min(1);
+const sen = z.number().int().min(0);
+
+const bookingPlacedAfter = z.object({
+  slot_no: slot,
+  charge_id: z.uuid().optional(),
+  amount_sen: sen.optional(),
+  walk_up_created: z.boolean(),
+});
+
+const bookingPlaced = z.object({ after: bookingPlacedAfter });
+
+const bookingPlacedImported = z.object({
+  after: bookingPlacedAfter.partial({ walk_up_created: true }),
 });
 
 const bookingMoved = z.object({
@@ -102,13 +110,20 @@ const bookingSwapped = z.object({
   after: z.object({ slot_no: slot, other_slot_no: slot }),
 });
 
+const bookingEndedAfter = z.object({
+  status: z.enum(["removed", "cancelled"]),
+  reversed_charge_id: z.uuid().optional(),
+  amount_sen: sen.optional(),
+});
+
 const bookingEnded = z.object({
   before: z.object({ slot_no: slot }),
-  after: z.object({
-    status: z.enum(["removed", "cancelled"]),
-    reversed_charge_id: z.uuid().optional(),
-    amount_sen: z.number().int().min(0).optional(),
-  }),
+  after: bookingEndedAfter,
+});
+
+const bookingEndedImported = z.object({
+  before: z.object({ slot_no: slot.optional() }),
+  after: bookingEndedAfter,
 });
 
 /** The game columns an edit can change, in the order a sentence names them. */
@@ -130,15 +145,20 @@ export type GameColumn = (typeof GAME_COLUMNS)[number];
 
 const SERIES_CHANGES = ["started", "stopped", "rewritten"] as const;
 
-const gameCreated = z.object({
-  after: z.object({
-    starts_at: z.string(),
-    field_id: z.uuid(),
-    players_per_side: z.number().int(),
-    price_sen: z.number().int().min(0),
-    player_limit: z.number().int(),
-    weekly: z.boolean(),
-  }),
+const gameCreatedAfter = z.object({
+  starts_at: z.string(),
+  field_id: z.uuid(),
+  players_per_side: z.number().int(),
+  price_sen: sen,
+  player_limit: z.number().int(),
+  weekly: z.boolean(),
+});
+
+const gameCreated = z.object({ after: gameCreatedAfter });
+
+// The game as created was not kept, only whether it started a series.
+const gameCreatedImported = z.object({
+  after: gameCreatedAfter.pick({ weekly: true }),
 });
 
 const gameUpdated = z.object({
@@ -167,23 +187,32 @@ const gameCancelled = z.object({
 
 const seriesStopped = z.object({ after: z.object({ series_id: z.uuid() }) });
 
-const gameOpened = z.object({
-  after: z.object({ series_id: z.uuid(), starts_at: z.string() }),
+const gameOpenedAfter = z.object({
+  series_id: z.uuid(),
+  starts_at: z.string(),
+});
+
+const gameOpened = z.object({ after: gameOpenedAfter });
+
+// A game made outside the tick and with no create request has no series.
+const gameOpenedImported = z.object({
+  after: gameOpenedAfter.partial({ series_id: true }),
 });
 
 const fieldAdded = z.object({ after: z.object({ field_id: z.uuid() }) });
 
 const powerList = z.array(z.enum(POWERS));
 
-const roleChanged = z.object({
-  before: z.object({
-    role: z.enum(["player", "helper", "owner"]),
-    powers: powerList,
-  }),
-  after: z.object({
-    role: z.enum(["player", "helper", "owner"]),
-    powers: powerList,
-  }),
+const roleSide = z.object({
+  role: z.enum(["player", "helper", "owner"]),
+  powers: powerList,
+});
+
+const roleChanged = z.object({ before: roleSide, after: roleSide });
+
+// role_changes kept the new role, not the powers around it.
+const roleChangedImported = z.object({
+  after: roleSide.pick({ role: true }),
 });
 
 const powersChanged = z.object({
@@ -208,8 +237,64 @@ const peopleMerged = z.object({
 
 const mergeUndone = z.object({ after: z.object({ merge_id: z.uuid() }) });
 
-const memberJoined = z.object({
-  after: z.object({ member_kind: z.string(), claimed: z.boolean() }),
+const memberJoinedAfter = z.object({
+  member_kind: z.string(),
+  claimed: z.boolean(),
+});
+
+const memberJoined = z.object({ after: memberJoinedAfter });
+
+const memberJoinedImported = z.object({
+  after: memberJoinedAfter.partial({ claimed: true }),
+});
+
+const chargeAdded = z.object({
+  after: z.object({
+    amount_sen: sen,
+    pot: z.enum(["social", "team"]),
+    kind: z.enum(["booking", "adjustment"]),
+    person_id: z.uuid(),
+    payer_person_id: z.uuid(),
+  }),
+});
+
+const chargeReversedAfter = z.object({
+  reverses_charge_id: z.uuid(),
+  amount_sen: sen,
+  released_sen: sen,
+  // The charge's person: the row's people also hold its payer.
+  person_id: z.uuid().optional(),
+});
+
+const chargeReversed = z.object({ after: chargeReversedAfter });
+
+const chargeReversedImported = z.object({
+  after: chargeReversedAfter.partial({ released_sen: true }),
+});
+
+const PAYMENT_METHODS = ["transfer", "qr", "cash", "grant"] as const;
+
+/** How money came in or went out. */
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+const paymentRecordedAfter = z.object({
+  direction: z.enum(["in", "out"]),
+  method: z.enum(PAYMENT_METHODS),
+  amount_sen: sen,
+  charge_ids: z.array(z.uuid()),
+});
+
+const paymentRecorded = z.object({ after: paymentRecordedAfter });
+
+const paymentRecordedImported = z.object({
+  after: paymentRecordedAfter.partial({ charge_ids: true }),
+});
+
+const paymentReversed = z.object({
+  after: z.object({
+    reverses_payment_id: z.uuid(),
+    amount_sen: sen,
+  }),
 });
 
 /** A change the record can put into words. */
@@ -277,8 +362,32 @@ export type ActivityChange =
     }
   | {
       readonly action: "booking_ended";
-      readonly slotNo: number;
+      /** The spot it ended on; undefined on an imported row. */
+      readonly slotNo: number | undefined;
       readonly status: "removed" | "cancelled";
+    }
+  | {
+      readonly action: "charge_added";
+      readonly amountSen: number;
+      readonly kind: "booking" | "adjustment";
+      /** Who the charge is about (the row's people also hold the payer). */
+      readonly personId: string;
+    }
+  | {
+      readonly action: "charge_reversed";
+      readonly amountSen: number;
+      /** Who the charge was about; undefined on rows recorded before it was kept. */
+      readonly personId: string | undefined;
+    }
+  | {
+      readonly action: "payment_recorded";
+      readonly amountSen: number;
+      readonly direction: "in" | "out";
+      readonly method: PaymentMethod;
+    }
+  | {
+      readonly action: "payment_reversed";
+      readonly amountSen: number;
     }
   | {
       readonly action: "undo";
@@ -322,7 +431,9 @@ export const MONEY_ACTIONS: readonly ActivityAction[] = [
 /**
  * One row's action and shapes as a typed change, or undefined when the
  * shape does not parse or the action has no words yet. An undo row is
- * parsed with its original's action and shapes. Pure.
+ * parsed with its original's action and shapes (never imported: an imported
+ * row can't be undone). An imported row is parsed with its action's
+ * imported shape (AC-13). Pure.
  */
 export function toActivityChange(
   action: string,
@@ -335,15 +446,18 @@ export function toActivityChange(
         readonly after: unknown;
       }
     | undefined,
+  imported: boolean,
 ): ActivityChange | undefined {
   switch (action) {
     case "booking_placed": {
-      const shape = bookingPlaced.safeParse({ after });
+      const shape = (
+        imported ? bookingPlacedImported : bookingPlaced
+      ).safeParse({ after });
       return shape.success
         ? {
             action: "booking_placed",
             slotNo: shape.data.after.slot_no,
-            walkUpCreated: shape.data.after.walk_up_created,
+            walkUpCreated: shape.data.after.walk_up_created ?? false,
           }
         : undefined;
     }
@@ -369,7 +483,10 @@ export function toActivityChange(
         : undefined;
     }
     case "booking_ended": {
-      const shape = bookingEnded.safeParse({ before, after });
+      const shape = (imported ? bookingEndedImported : bookingEnded).safeParse({
+        before,
+        after,
+      });
       return shape.success
         ? {
             action: "booking_ended",
@@ -379,7 +496,9 @@ export function toActivityChange(
         : undefined;
     }
     case "game_created": {
-      const shape = gameCreated.safeParse({ after });
+      const shape = (imported ? gameCreatedImported : gameCreated).safeParse({
+        after,
+      });
       return shape.success
         ? { action: "game_created", weekly: shape.data.after.weekly }
         : undefined;
@@ -411,7 +530,8 @@ export function toActivityChange(
         ? { action: "series_stopped" }
         : undefined;
     case "game_opened":
-      return gameOpened.safeParse({ after }).success
+      return (imported ? gameOpenedImported : gameOpened).safeParse({ after })
+        .success
         ? { action: "game_opened" }
         : undefined;
     case "field_added":
@@ -419,7 +539,10 @@ export function toActivityChange(
         ? { action: "field_added" }
         : undefined;
     case "role_changed": {
-      const shape = roleChanged.safeParse({ before, after });
+      const shape = (imported ? roleChangedImported : roleChanged).safeParse({
+        before,
+        after,
+      });
       return shape.success
         ? { action: "role_changed", role: shape.data.after.role }
         : undefined;
@@ -451,9 +574,59 @@ export function toActivityChange(
         ? { action: "merge_undone" }
         : undefined;
     case "member_joined": {
-      const shape = memberJoined.safeParse({ after });
+      const shape = (imported ? memberJoinedImported : memberJoined).safeParse({
+        after,
+      });
       return shape.success
-        ? { action: "member_joined", claimed: shape.data.after.claimed }
+        ? {
+            action: "member_joined",
+            claimed: shape.data.after.claimed ?? false,
+          }
+        : undefined;
+    }
+    case "charge_added": {
+      const shape = chargeAdded.safeParse({ after });
+      return shape.success
+        ? {
+            action: "charge_added",
+            amountSen: shape.data.after.amount_sen,
+            kind: shape.data.after.kind,
+            personId: shape.data.after.person_id,
+          }
+        : undefined;
+    }
+    case "charge_reversed": {
+      const shape = (
+        imported ? chargeReversedImported : chargeReversed
+      ).safeParse({ after });
+      return shape.success
+        ? {
+            action: "charge_reversed",
+            amountSen: shape.data.after.amount_sen,
+            personId: shape.data.after.person_id,
+          }
+        : undefined;
+    }
+    case "payment_recorded": {
+      const shape = (
+        imported ? paymentRecordedImported : paymentRecorded
+      ).safeParse({ after });
+      return shape.success
+        ? {
+            action: "payment_recorded",
+            amountSen: shape.data.after.amount_sen,
+            direction: shape.data.after.direction,
+            method: shape.data.after.method,
+          }
+        : undefined;
+    }
+    case "payment_reversed": {
+      const shape = paymentReversed.safeParse({ after });
+      return shape.success
+        ? {
+            action: "payment_reversed",
+            amountSen: shape.data.after.amount_sen,
+          }
         : undefined;
     }
     case "undo":
@@ -467,6 +640,7 @@ export function toActivityChange(
                 original.before,
                 original.after,
                 undefined,
+                false,
               ),
       };
     default:

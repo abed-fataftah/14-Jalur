@@ -168,6 +168,7 @@ export function toActivityEntry(row: ActivityRow): ActivityEntry {
             before: original.before,
             after: original.after,
           },
+      row.imported,
     ),
     reason: row.reason ?? undefined,
     undone:

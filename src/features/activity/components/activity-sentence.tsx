@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
+import { formatMoney } from "@/lib/money";
 import type { ActivityPerson } from "../queries";
 import type { ActivityChange } from "../schemas";
 
@@ -12,13 +13,16 @@ export type SentenceOf = (
 
 /**
  * The one place a recorded change becomes words (spec 0007, AC-4): the
- * action and its shapes, with names read at display time. A change that
- * can't be shown reads "A change that can not be shown".
+ * action and its shapes, with names read at display time and money shown in
+ * the club's currency. A change that can't be shown reads "A change that can
+ * not be shown".
  */
-export function useActivitySentence(): SentenceOf {
+export function useActivitySentence(currency: string): SentenceOf {
   const t = useTranslations("activity");
   const tPlayers = useTranslations("players");
   const format = useFormatter();
+  const locale = useLocale();
+  const money = (sen: number): string => formatMoney(sen, currency, locale);
 
   const sentence: SentenceOf = (change, people) => {
     if (change === undefined) {
@@ -55,9 +59,37 @@ export function useActivitySentence(): SentenceOf {
         });
       }
       case "booking_ended":
-        return t(`sentence.booking_ended.${change.status}`, {
+        // An imported row did not keep the spot.
+        return change.slotNo === undefined
+          ? t(`sentence.booking_ended.${change.status}Game`, { name })
+          : t(`sentence.booking_ended.${change.status}`, {
+              name,
+              slot: change.slotNo,
+            });
+      case "charge_added":
+        return t(`sentence.charge_added.${change.kind}`, {
+          name: nameOf(change.personId),
+          amount: money(change.amountSen),
+        });
+      case "charge_reversed":
+        return t("sentence.charge_reversed", {
+          name: change.personId === undefined ? name : nameOf(change.personId),
+          amount: money(change.amountSen),
+        });
+      case "payment_recorded":
+        return change.direction === "out"
+          ? t("sentence.payment_recorded.out", {
+              name,
+              amount: money(change.amountSen),
+            })
+          : t(`sentence.payment_recorded.${change.method}`, {
+              name,
+              amount: money(change.amountSen),
+            });
+      case "payment_reversed":
+        return t("sentence.payment_reversed", {
           name,
-          slot: change.slotNo,
+          amount: money(change.amountSen),
         });
       case "game_created":
         return t(
@@ -147,10 +179,16 @@ export function useActivitySentence(): SentenceOf {
 type ActivitySentenceProps = {
   readonly change: ActivityChange | undefined;
   readonly people: readonly ActivityPerson[];
+  /** The club's currency, for money changes. */
+  readonly currency: string;
 };
 
 /** One recorded change as a sentence. */
-export function ActivitySentence({ change, people }: ActivitySentenceProps) {
-  const sentence = useActivitySentence();
+export function ActivitySentence({
+  change,
+  people,
+  currency,
+}: ActivitySentenceProps) {
+  const sentence = useActivitySentence(currency);
   return <>{sentence(change, people)}</>;
 }

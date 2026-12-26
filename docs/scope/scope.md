@@ -141,13 +141,13 @@ spec [0006](../specs/0006-pitch-booking/index.md) · code in `src/features/booki
 ### 26. Activity record & undo · in-progress
 Every change to money, a booking or a role is saved with who did it and when, so a mistake by the owner or a helper can be traced and reversed. It comes before payments because every admin screen from here on writes to it, and it also picks up the admin booking actions from Slice 1.
 **Done when:** each change to money, a booking or a role shows in a record with who did it and when, an admin can reverse a change and the reversal is recorded too, nothing that touches money is ever deleted silently, and the owner can read the record per player and per game.
-spec [0007](../specs/0007-activity-record-undo/index.md) · code in `src/features/activity/`, `supabase/migrations/20261226120000_activity_record.sql`, `supabase/migrations/20261226130000_activity_record_bookings.sql`, `supabase/migrations/20261226140000_activity_record_owner.sql`, `src/app/admin/activity/`
+spec [0007](../specs/0007-activity-record-undo/index.md) · code in `src/features/activity/`, `supabase/migrations/20261226120000_activity_record.sql`, `supabase/migrations/20261226130000_activity_record_bookings.sql`, `supabase/migrations/20261226140000_activity_record_owner.sql`, `supabase/migrations/20261226150000_activity_record_money.sql`, `supabase/migrations/20261226160000_activity_backfill.sql`, `src/app/admin/activity/`
 - [x] Design it (spec): `/architect activity record & undo`
 - [ ] Build it: `/develop activity record & undo`
   - [x] Thread: remove a player, see it on the owner game page, undo it (tables, record helper, the first undo branch, the read, the Activity section) (AC-1, AC-2, AC-5, AC-6, AC-7, AC-10, AC-11)
   - [x] Every booking write recorded, all booking undos, quick undo toast (AC-1, AC-7, AC-12)
   - [x] Games, roles, powers, merges and sign ups recorded, role and power undo, the club feed and the player page section (AC-1, AC-3, AC-4, AC-5, AC-9, AC-12, AC-14)
-  - [ ] Money recorded with money undo, and the history backfill (AC-1, AC-8, AC-13)
+  - [x] Money recorded with money undo, and the history backfill (AC-1, AC-8, AC-13)
   - [ ] Close the surface: shapes, errors, events, the one row per write test, advisors, types, privacy and accessibility sweep (AC-15, AC-16)
 - [ ] Verify it: `/check verify activity record & undo`
 - [ ] Test it: `/test activity record & undo`

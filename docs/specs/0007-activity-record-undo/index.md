@@ -1,7 +1,7 @@
 # 0007. Activity record and undo
 
 **Date**: 2026-12-25
-**Status**: In Progress
+**Status**: Accepted
 
 ## Summary
 

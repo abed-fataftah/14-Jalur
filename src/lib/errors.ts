@@ -16,19 +16,20 @@ export const ERROR_MESSAGE_KEYS = {
   // gives it its own message then.
   person_not_found: "errors.general",
   club_not_found: "errors.general",
-  not_a_member: "errors.general",
+  not_a_member: "errors.not_a_member",
   invalid_amount: "errors.general",
-  reason_required: "errors.general",
+  reason_required: "errors.reason_required",
   not_enough_credit: "errors.general",
   charge_not_found: "errors.general",
   charge_already_reversed: "errors.general",
   payment_not_found: "errors.general",
   payment_already_reversed: "errors.general",
-  payment_already_refunded: "errors.general",
+  payment_already_refunded: "errors.payment_already_refunded",
   over_allocated: "errors.general",
   money_rows_are_final: "errors.general",
-  // Design system (spec 0003): parseFormation's error, for feature 6's action.
-  invalid_formation: "errors.invalid_input",
+  // Design system (spec 0003): parseFormation's error. Game creation (spec
+  // 0005) shows it under the Formation field.
+  invalid_formation: "errors.invalid_formation",
   // Phone sign in and roles (spec 0004).
   invalid_phone: "signIn.phone.invalid",
   country_not_allowed: "signIn.phone.countryNotAllowed",
@@ -49,6 +50,35 @@ export const ERROR_MESSAGE_KEYS = {
   merge_not_allowed: "errors.merge_not_allowed",
   merge_not_found: "errors.general",
   merge_undo_blocked: "errors.merge_undo_blocked",
+  // Game creation and weekly games (spec 0005).
+  start_in_past: "errors.start_in_past",
+  invalid_spot_count: "errors.invalid_spot_count",
+  field_not_found: "errors.field_not_found",
+  field_name_taken: "errors.field_name_taken",
+  game_not_found: "errors.game_not_found",
+  game_changed: "errors.game_changed",
+  game_started: "errors.game_started",
+  game_not_open: "errors.game_not_open",
+  format_locked: "errors.format_locked",
+  spots_below_booked: "errors.spots_below_booked",
+  series_not_running: "errors.series_not_running",
+  // Pitch booking (spec 0006).
+  spot_taken: "errors.spot_taken",
+  spot_not_found: "errors.spot_not_found",
+  keeper_spot_held: "errors.keeper_spot_held",
+  already_booked: "errors.already_booked",
+  game_full: "errors.game_full",
+  not_booked: "errors.not_booked",
+  booking_not_found: "errors.booking_not_found",
+  member_blocked: "errors.member_blocked",
+  payer_not_a_member: "errors.payer_not_a_member",
+  game_ended: "errors.game_ended",
+  // Activity record and undo (spec 0007).
+  activity_not_found: "errors.activity_not_found",
+  activity_not_undoable: "errors.activity_not_undoable",
+  activity_already_undone: "errors.activity_already_undone",
+  undo_changed_since: "errors.undo_changed_since",
+  activity_is_final: "errors.activity_is_final",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

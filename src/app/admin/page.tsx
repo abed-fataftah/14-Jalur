@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { cn } from "cn";
 import { SupportScreen } from "@/components/shell/support-screen";
 import { buttonVariants } from "@/components/ui/button";
 import { adminGate, holdsPower } from "@/lib/auth/admin-gate";
@@ -38,11 +37,18 @@ export default async function AdminHomePage() {
     <div className="flex flex-col items-start gap-3">
       <h1 className="type-title md:type-display">{t("title")}</h1>
       <p className="max-w-prose text-text-muted">{t("body")}</p>
-      {holdsPower(gate.caller, "players") ? (
-        <Link href="/admin/players" className={cn(buttonVariants(), "mt-3")}>
-          {t("players")}
-        </Link>
-      ) : undefined}
+      <div className="mt-3 flex flex-wrap gap-3">
+        {holdsPower(gate.caller, "games") ? (
+          <Link href="/" className={buttonVariants({ variant: "secondary" })}>
+            {t("games")}
+          </Link>
+        ) : undefined}
+        {holdsPower(gate.caller, "players") ? (
+          <Link href="/admin/players" className={buttonVariants()}>
+            {t("players")}
+          </Link>
+        ) : undefined}
+      </div>
     </div>
   );
 }

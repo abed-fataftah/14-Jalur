@@ -31,11 +31,21 @@ export type PitchPlayer = {
   readonly name: string;
   readonly photoUrl: string | undefined;
   readonly state: CardState;
+  /** The gold sweep runs once: the booking just saved (spec 0006, AC-2). */
+  readonly sweep?: boolean;
+  /** Stays the same while the booking moves, so the card glides to its new spot. */
+  readonly key?: string;
 };
 
 export type PitchSpot = {
   readonly slotNo: number;
   readonly role: SpotRole;
-  readonly status: "open" | "closed";
+  /**
+   * taken: booked, drawn without a name (the read only game page, spec 0005).
+   * held: a keeper spot held for keepers until a set time (spec 0006, AC-4).
+   */
+  readonly status: "open" | "closed" | "taken" | "held";
   readonly player: PitchPlayer | undefined;
+  /** With status held: when it opens to everyone, in club time, like "Sat 9:00 PM". */
+  readonly heldUntil?: string;
 };

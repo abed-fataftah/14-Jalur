@@ -70,14 +70,20 @@ test("the pitch is one ordered list in slot order inside a Pitch region", async 
   const pitch = page
     .getByTestId("pitch-tilted")
     .getByRole("region", { name: "Pitch" });
-  const slots = await pitch
-    .locator("ol > li[data-slot-no]")
-    .evaluateAll((items) => items.map((item) => Number(item.dataset.slotNo)));
+  const slotsIn = (list: Locator) =>
+    list
+      .locator(":scope > li[data-slot-no]")
+      .evaluateAll((items) =>
+        items.map((item) => Number((item as HTMLElement).dataset.slotNo)),
+      );
+  const slots = await slotsIn(pitch.locator("ol").first());
   expect(slots).toEqual(Array.from({ length: 14 }, (_, index) => index + 1));
 
-  // Two places over the full pitch sit on the bench, in a row under it.
+  // Two places over the full pitch sit on the bench, in a row under it. They
+  // carry their slot too, so a dragged card can drop there (spec 0006).
   const bench = pitch.getByRole("region", { name: "Bench" });
   await expect(bench.locator("li")).toHaveCount(2);
+  expect(await slotsIn(bench.locator("ol"))).toEqual([15, 16]);
   const pitchBottom = await box(pitch.locator("ol").first());
   const benchTop = await box(bench);
   expect(benchTop.y).toBeGreaterThan(pitchBottom.y);
@@ -163,7 +169,11 @@ test("the tilted pitch scales cards with depth from 1024, and is flat under it",
   page,
 }) => {
   const pitch = page.getByTestId("pitch-tilted");
-  const cards = pitch.locator("ol > li[data-slot-no]");
+  // The places on the pitch itself: the bench sits flat under it.
+  const cards = pitch
+    .locator("ol")
+    .first()
+    .locator(":scope > li[data-slot-no]");
   const scales = await cards.evaluateAll((list) =>
     list.map((item) => getComputedStyle(item).scale),
   );

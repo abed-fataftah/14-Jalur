@@ -86,6 +86,7 @@ describe("api.set_role (AC-12)", () => {
       member_id: player.memberId,
       role: "helper",
       changed: true,
+      activity_id: expect.any(String),
     });
     expect(await roleOf(player.memberId)).toBe("helper");
     const changes = must(
@@ -260,6 +261,7 @@ describe("api.set_helper_powers (AC-13)", () => {
     expect(result).toEqual({
       member_id: helper.memberId,
       powers: ["games", "players"],
+      activity_id: expect.any(String),
     });
     expect(await livePowers(helper.memberId)).toEqual(["games", "players"]);
     const granted = must(
@@ -356,6 +358,7 @@ describe("api.move_phone (AC-10)", () => {
       person_id: player.personId,
       old_last4: player.phone?.slice(-4),
       new_last4: next.slice(-4),
+      activity_id: expect.any(String),
     });
     const person = must(
       await system

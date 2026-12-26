@@ -3,10 +3,6 @@
     "name": "14 Jalur",
     "description": "Book and pay for weekly games at 14 Jalur."
   },
-  "home": {
-    "title": "14 Jalur",
-    "body": "The club app is being built. Games will open here soon."
-  },
   "shell": {
     "wordmark": "<accent>14</accent>JALUR",
     "skip": "Skip to content",
@@ -21,7 +17,8 @@
       "tag": "Owner",
       "newGame": "New game",
       "viewAsPlayer": "View as player",
-      "later": "Players, payments and the club page are added with later features."
+      "later": "Players, payments and the club page are added with later features.",
+      "activity": "Activity"
     },
     "account": {
       "label": "Account",
@@ -84,7 +81,10 @@
     "openStill": "{shown}, open {role} spot",
     "openStillAny": "Open spot",
     "openStillAnyShown": "{shown}, open spot",
-    "closed": "Closed"
+    "closed": "Closed",
+    "taken": "Taken",
+    "takenLabel": "Taken spot",
+    "takenRoleLabel": "Taken {role} spot"
   },
   "card": {
     "nameTag": "{name} {short}",
@@ -203,7 +203,37 @@
     "merge_two_accounts": "Both players have their own sign in, so they cannot be merged.",
     "merge_booking_clash": "Both players are booked in the same game. Remove one booking first.",
     "merge_not_allowed": "These two records cannot be merged.",
-    "merge_undo_blocked": "This merge cannot be undone any more."
+    "merge_undo_blocked": "This merge cannot be undone any more.",
+    "invalid_formation": "That formation does not fit this format.",
+    "start_in_past": "Pick a time in the future.",
+    "invalid_spot_count": "That number of spots does not fit this format.",
+    "field_not_found": "That field is not available. Pick another one.",
+    "field_name_taken": "A field with this name already exists.",
+    "game_not_found": "This game is not there any more.",
+    "game_changed": "Someone else changed this game. Reload to see it.",
+    "game_started": "This game has started. It can not be changed now.",
+    "game_not_open": "This game is cancelled or closed, so it can not be changed.",
+    "format_locked": "Players are booked. Cancel the game to change the format.",
+    "spots_below_booked": "More players are booked than that. Pick more spots.",
+    "series_not_running": "This weekly game is already stopped.",
+    "not_a_member": "Only club members can do this. Make your player card first.",
+    "spot_taken": "That spot just went. Pick another.",
+    "spot_not_found": "That spot is not open any more. Pick another.",
+    "keeper_spot_held": "Keeper spots are held for keepers until closer to kickoff.",
+    "already_booked": "Already booked in this game.",
+    "game_full": "This game is full.",
+    "not_booked": "You are not booked in this game.",
+    "booking_not_found": "That booking has already ended. The pitch is up to date now.",
+    "member_blocked": "This player can not book right now. Ask the club for help.",
+    "payer_not_a_member": "The person who pays for this player is not in the club yet.",
+    "game_ended": "This game has ended. Bookings can not change now.",
+    "activity_not_found": "That change is not in the record.",
+    "activity_not_undoable": "This change can not be undone.",
+    "activity_already_undone": "Someone already undid this change.",
+    "undo_changed_since": "This has changed since, so it can not be undone. Fix it by hand.",
+    "activity_is_final": "The record can not be changed. Make a new change to fix it.",
+    "reason_required": "Write a reason, up to 200 letters.",
+    "payment_already_refunded": "Part of this payment was refunded. Undo the refund first."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -261,7 +291,8 @@
     "home": {
       "title": "Owner pages",
       "body": "Run the club from here. More tools arrive with later features.",
-      "players": "Players"
+      "players": "Players",
+      "games": "Games"
     }
   },
   "players": {
@@ -355,6 +386,404 @@
       "undoConfirm": "Undo the merge of {name}? Their record comes back as it was.",
       "undoYes": "Undo merge",
       "undone": "Merge undone."
+    }
+  },
+  "games": {
+    "title": "Games",
+    "intro": "Pick a game, then pick your spot on the pitch.",
+    "next": "Next game",
+    "open": "Open game",
+    "comingUp": "Coming up",
+    "weekOf": "Week of {day} {month}",
+    "spotsLeft": "{n, plural, one {# spot left} other {# spots left}}",
+    "full": "Full",
+    "cancelled": "Cancelled",
+    "youreIn": "You're in",
+    "onNow": "On now",
+    "perPlayer": "per player",
+    "format": "{n} vs {n}",
+    "autoName": "{weekday} {n} vs {n}",
+    "meta": "{time} · {format} · {price}",
+    "newGame": "New game",
+    "empty": {
+      "title": "No games yet",
+      "body": "The next one shows here as soon as it opens."
+    },
+    "error": {
+      "title": "We could not load the games",
+      "retry": "Try again"
+    },
+    "metaDescription": "Upcoming social football games at 14 Jalur, Petaling. See open spots and book yours.",
+    "date": "{weekday} {day} {month}"
+  },
+  "game": {
+    "back": "All games",
+    "when": "{weekday} {day} {month} · {time} · {minutes} min",
+    "spotsLeftOf": "spots left of {limit}",
+    "full": "Full",
+    "perPlayer": "per player",
+    "formation": "Formation {formation} · positions matter",
+    "formationAny": "Formation {formation} · any spot",
+    "teamsOnTheDay": "Teams are picked on the day, so either half is fine.",
+    "cancelled": "This game was cancelled.",
+    "started": "This game has started. Booking is closed.",
+    "map": "Open in maps",
+    "manage": "Manage game",
+    "metaTitle": "{name} · {weekday} {time}",
+    "metaDescription": "{n, plural, one {# spot left} other {# spots left}}. {price} per player at {field}.",
+    "spotsLeft": "{n, plural, one {# spot left} other {# spots left}}",
+    "book": "Book a spot",
+    "bookThis": "Book this spot",
+    "share": "Share this game",
+    "shareShort": "Share",
+    "linkCopied": "Link copied",
+    "youreIn": "You're in",
+    "yourCard": "Your card",
+    "dragMe": "Drag me to a spot",
+    "tapToBook": "Tap an open spot, or press Book a spot.",
+    "move": "Move spot",
+    "moveHint": "Pick a new spot on the pitch.",
+    "cancelMove": "Keep this spot",
+    "leave": "Leave game",
+    "leaveShort": "Leave",
+    "leaveConfirmTitle": "Leave this game?",
+    "leaveConfirmBody": "Your spot opens for someone else.",
+    "leaveConfirm": "Leave game",
+    "leaveCancel": "Stay in",
+    "left": "You left this game.",
+    "playing": "Playing {n} of {limit}",
+    "you": "{name} (you)",
+    "nobodyYet": "Nobody yet. Be the first.",
+    "signInToSee": "Sign in to see who is playing.",
+    "saving": "Saving your spot…",
+    "saved": "You're in. See you on the pitch.",
+    "moved": "Spot changed.",
+    "spotTaken": "That spot just went. Pick another.",
+    "notSaved": "Not saved. Check your signal, then tap Retry.",
+    "retry": "Retry",
+    "droppedOutside": "Dropped outside a spot. Your card went back.",
+    "live": "Live",
+    "reconnecting": "Reconnecting…",
+    "keepersUntil": "Keepers until {when}",
+    "keepersUntilLong": "Keeper spots are for keepers until {when}. Then anyone can take them.",
+    "heldLabel": "Keeper spot, held for keepers until {when}",
+    "othersBooked": "The pitch changed. {n, plural, one {# spot left} other {# spots left}}.",
+    "readOnlyIn": "You're in this game. The club will tell you what happens next.",
+    "fullButton": "Full",
+    "pickedUp": "Card picked up. Use the arrow keys to pick a spot, then press Space to drop it. Escape cancels.",
+    "aimAt": "Spot {slot}: {spot}",
+    "dropCancelled": "Card put back.",
+    "formationChanged": "The formation changed to {formation}.",
+    "leaving": "Leaving the game…",
+    "close": "Close",
+    "playerCard": "{name}'s card",
+    "cardHint": "Drag your card onto an open spot. Or press Space to pick it up, the arrow keys to choose a spot, and Space again to drop it.",
+    "dragToMove": "Drag your card to move to another spot.",
+    "keepersWhen": "{weekday} {time}"
+  },
+  "gameForm": {
+    "new": "New game",
+    "edit": "Edit game",
+    "name": "Game name",
+    "nameHelp": "Leave empty to use {auto}.",
+    "date": "Date",
+    "start": "Start",
+    "length": "Length",
+    "lengthOption": "{minutes} min",
+    "field": "Field",
+    "fieldPlaceholder": "Pick a field",
+    "noFields": "Add the first field to make a game.",
+    "addField": "Add a field",
+    "perSide": "Players per side",
+    "formation": "Formation",
+    "formationHelp": "You can change this later. Nobody loses their place.",
+    "spots": "Spots",
+    "spotsHelp": "{n} a side makes {twoN}. Add more for a bench.",
+    "price": "Price per player",
+    "priceHelp": "In ringgit, like 15 or 12.50. 0 makes it a free game.",
+    "fieldCost": "Field cost",
+    "fieldCostHelp": "What you pay for the field. Only admins see it.",
+    "positions": "Positions matter",
+    "positionsHelp": "On: players pick keeper, defender, midfielder or forward. Off: every spot is \"any\".",
+    "keeperHours": "Keeper spots open to everyone",
+    "keeperHoursHelp": "Hours before kickoff. 0 means anyone can take them at once.",
+    "repeat": "Repeat every week",
+    "repeatHelp": "The next game opens by itself as soon as this one ends.",
+    "preview": "Preview · {n} a side · {formation} · {spots} spots",
+    "previewHelp": "The pitch updates as you change the format or the formation.",
+    "previewSummary": "{total} spots: {parts}",
+    "roleCount": {
+      "keeper": "{n, plural, one {# keeper} other {# keepers}}",
+      "defender": "{n, plural, one {# defender} other {# defenders}}",
+      "midfielder": "{n, plural, one {# midfielder} other {# midfielders}}",
+      "forward": "{n, plural, one {# forward} other {# forwards}}",
+      "any": "{n, plural, one {# open to anyone} other {# open to anyone}}",
+      "bench": "{n, plural, one {# on the bench} other {# on the bench}}"
+    },
+    "create": "Create game",
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "created": "Game created",
+    "saved": "Game saved",
+    "formatLocked": "Players are booked. Cancel the game to change the format.",
+    "reload": "Reload",
+    "err": {
+      "required": "Fill this in.",
+      "past": "Pick a time in the future.",
+      "spotsLow": "{n} players are already booked. Spots can not go below {n}.",
+      "spotRange": "Pick from {min} to {max} spots.",
+      "save": "We could not save the game. Nothing was changed. Try again.",
+      "changed": "Someone else changed this game. Reload to see it.",
+      "startStep": "Pick a start from 6:00 to 23:45, on the quarter hour.",
+      "maxMoney": "Type an amount from 0 to 9999.99, like 15 or 12.50.",
+      "nameLong": "Keep the name to 60 letters or fewer.",
+      "keeperHours": "Pick a whole number of hours from {min} to {max}."
+    },
+    "leave": {
+      "title": "Leave without saving?",
+      "body": "Your changes to this game are not saved.",
+      "confirm": "Leave",
+      "stay": "Keep editing"
+    },
+    "applyTo": {
+      "title": "Change the weekly game too?",
+      "body": "This game repeats every week. Pick what your changes apply to.",
+      "this": "Only this game",
+      "series": "This and every later week"
+    },
+    "addFieldDialog": {
+      "title": "Add a field",
+      "name": "Field name",
+      "address": "Address",
+      "addressHelp": "Optional.",
+      "mapUrl": "Map link",
+      "mapUrlHelp": "Optional. A link that starts with https://",
+      "save": "Add field",
+      "cancel": "Cancel",
+      "added": "Field added",
+      "mapUrlInvalid": "Paste a link that starts with https://"
+    }
+  },
+  "ownerGame": {
+    "booked": "{n} of {limit} booked",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "copyFailed": "We could not copy the link. Copy it from here: {url}",
+    "edit": "Edit game",
+    "weekly": "Repeats every week",
+    "empty": "Nobody yet. Copy the link and send it to the group.",
+    "past": "This game has started. It can not be changed now.",
+    "cancelledBanner": "This game is cancelled",
+    "viewAsPlayer": "View as player",
+    "cancel": {
+      "open": "Cancel this game",
+      "title": "Cancel this game?",
+      "body": "{n, plural, =0 {Nobody is booked yet.} one {# player is booked. They will see the game as cancelled.} other {# players are booked. They will see the game as cancelled.}} This can not be undone.",
+      "confirm": "Cancel the game",
+      "thisWeek": "Cancel only this week",
+      "stopSeries": "Cancel and stop the weekly game",
+      "seriesBody": "This game repeats every week. You can cancel only this week, or stop the weekly game too.",
+      "done": "Game cancelled"
+    },
+    "keep": "Keep it",
+    "stopSeries": {
+      "open": "Stop the weekly game",
+      "title": "Stop the weekly game?",
+      "body": "No more games open by themselves. Games already made stay as they are.",
+      "confirm": "Stop the weekly game",
+      "done": "The weekly game is stopped."
+    },
+    "addOpen": "Add a player",
+    "full": "Full",
+    "walkUp": "Walk-up",
+    "players": "Players",
+    "help": "Drag a card to another spot, or press Move in the list. Tap an open spot to add a player there.",
+    "ended": "This game has ended. Bookings can not change now.",
+    "spotLabel": "Spot {slot} · {role}",
+    "phoneEnd": "•••• {last4}",
+    "list": {
+      "move": "Move",
+      "remove": "Remove",
+      "moveLabel": "Move {name}",
+      "removeLabel": "Remove {name}"
+    },
+    "add": {
+      "title": "Add a player",
+      "spot": "Spot",
+      "who": "Who to add",
+      "member": "Club player",
+      "walkUp": "New walk-up",
+      "player": "Player",
+      "search": "Name or last 4 digits",
+      "searchHelp": "Pick from the club's players. Past walk-ups are in the list too.",
+      "noMatch": "No player with that name or number.",
+      "name": "Name",
+      "phone": "Phone (optional)",
+      "thisNumberIs": "This number is {name}. Saving books them.",
+      "save": "Add to the game",
+      "cancel": "Cancel",
+      "added": "{name} added",
+      "addedExisting": "{name} added. That number was already theirs.",
+      "pickSpot": "Pick a spot.",
+      "pickPlayer": "Pick a player from the list.",
+      "nameRule": "Type a name of 1 to 40 letters.",
+      "notSaved": "Not saved. Check your signal, then try again."
+    },
+    "moveSheet": {
+      "title": "Move {name}",
+      "body": "Pick an open spot.",
+      "moved": "{name} moved",
+      "none": "No open spots. Drag a card onto another to swap them."
+    },
+    "remove": {
+      "title": "Remove {name}?",
+      "body": "Their spot opens for someone else.",
+      "confirm": "Remove",
+      "done": "{name} removed"
+    },
+    "swap": {
+      "title": "Swap {a} and {b}?",
+      "body": "They trade spots. Nothing else changes.",
+      "confirm": "Swap",
+      "done": "{a} and {b} swapped"
+    },
+    "notSaved": "That did not save. Try again.",
+    "changed": "Someone changed this game. The pitch is up to date now."
+  },
+  "activity": {
+    "title": "Activity",
+    "empty": "No changes yet.",
+    "showMore": "Show more",
+    "loaded": "{n, plural, one {# more change shown} other {# more changes shown}}",
+    "notLoaded": "We could not load more. Try again.",
+    "system": "System",
+    "beforeRecords": "Before records began",
+    "someone": "Someone",
+    "unreadable": "A change that can not be shown",
+    "imported": "Imported",
+    "undoneBy": "Undone by {name} · {time}",
+    "undoOf": "Undo of: {sentence}",
+    "game": "{field} · {when}",
+    "reason": "Reason: {reason}",
+    "undo": "Undo",
+    "undoLabel": "Undo: {sentence}",
+    "sentence": {
+      "booking_ended": {
+        "removed": "Removed {name} from spot {slot}",
+        "cancelled": "{name} left spot {slot}",
+        "removedGame": "Removed {name} from the game",
+        "cancelledGame": "{name} left the game"
+      },
+      "booking_placed": {
+        "member": "Booked {name} on spot {slot}",
+        "walkUp": "Added {name} as a new walk up on spot {slot}"
+      },
+      "booking_moved": "Moved {name} from spot {from} to spot {to}",
+      "booking_swapped": "Swapped {name} on spot {slot} with {other} on spot {otherSlot}",
+      "game_created": {
+        "once": "Created a game",
+        "weekly": "Created a weekly game"
+      },
+      "game_updated": {
+        "edited": "Edited the game",
+        "changed": "Changed {list}",
+        "moved": ", moved {count, plural, one {# player} other {# players}}",
+        "series": {
+          "started": " and started a weekly series",
+          "stopped": " and stopped the weekly series",
+          "rewritten": " and changed the weekly series"
+        },
+        "column": {
+          "price_sen": "the price",
+          "starts_at": "the start time",
+          "duration_minutes": "the length",
+          "field_id": "the field",
+          "players_per_side": "the team size",
+          "formation": "the formation",
+          "player_limit": "the player limit",
+          "field_cost_sen": "the field cost",
+          "positions_matter": "whether positions matter",
+          "name": "the name",
+          "keepers_open_hours": "when keeper spots open"
+        }
+      },
+      "game_cancelled": {
+        "only": "Cancelled the game",
+        "seriesStopped": "Cancelled the game and stopped the weekly series"
+      },
+      "series_stopped": "Stopped the weekly series",
+      "game_opened": "Opened the next weekly game",
+      "field_added": "Added a field",
+      "role_changed": {
+        "player": "Made {name} a player",
+        "helper": "Made {name} a helper",
+        "owner": "Made {name} the owner"
+      },
+      "powers_changed": {
+        "some": "Set {name}'s powers to {list}",
+        "none": "Took away all of {name}'s powers"
+      },
+      "phone_moved": "Moved {name} to the number ending {last4}",
+      "people_merged": {
+        "named": "Merged {merged} into {keep}",
+        "same": "Merged two records of {keep}"
+      },
+      "merge_undone": "Undid the merge of {first} and {second}",
+      "member_joined": {
+        "new": "{name} signed up",
+        "claimed": "{name} signed up and took over their record"
+      },
+      "charge_added": {
+        "adjustment": "Charged {name} {amount}",
+        "booking": "Charged {name} {amount} for a booking"
+      },
+      "charge_reversed": "Reversed a charge of {amount} for {name}",
+      "payment_recorded": {
+        "transfer": "Recorded a bank transfer of {amount} from {name}",
+        "qr": "Recorded a QR payment of {amount} from {name}",
+        "cash": "Recorded {amount} in cash from {name}",
+        "grant": "Gave {name} {amount} of credit",
+        "out": "Recorded a refund of {amount} to {name}"
+      },
+      "payment_reversed": "Reversed a payment of {amount} for {name}"
+    },
+    "confirm": {
+      "title": "Undo this?",
+      "reason": "Reason",
+      "reasonOptional": "Reason (optional)",
+      "reasonRequired": "Write a reason, up to 200 letters.",
+      "keep": "Keep it",
+      "undo": "Undo",
+      "done": "Undone"
+    },
+    "refused": {
+      "spot_taken": "Spot {slot} is taken now. Place them by hand from the pitch.",
+      "spot_not_found": "Spot {slot} is not open any more. Place them by hand from the pitch.",
+      "already_booked": "{name} is already booked in this game.",
+      "member_blocked": "{name} is blocked, so they can not be booked.",
+      "not_a_member": "{name} is not in the club any more.",
+      "game_not_open": "This game is cancelled or closed, so the change can not be undone.",
+      "game_ended": "This game has ended, so the change can not be undone."
+    },
+    "gameLabel": "Open the game: {field} · {when}",
+    "feed": {
+      "title": "Activity",
+      "intro": "Every change to bookings, money, games, roles and players, newest first.",
+      "area": "Area",
+      "allAreas": "All",
+      "areas": {
+        "bookings": "Bookings",
+        "games": "Games",
+        "payments": "Payments",
+        "cash": "Cash",
+        "players": "Players",
+        "owner": "Owner"
+      },
+      "who": "Who did it",
+      "whoPlaceholder": "Search a name or last digits",
+      "whoHelp": "Pick a member, System, or Before records began.",
+      "clearWho": "Show changes by anyone",
+      "noMatch": "No one matches."
     }
   }
 }

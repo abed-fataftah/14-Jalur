@@ -21,20 +21,24 @@ export function holdsPower(caller: PersonCaller, power: Power): boolean {
 /**
  * Who may open an admin page (spec 0004, AC-14). A visitor or an unfinished
  * person signs in and comes back to `path`. Without a power, the page opens
- * for the owner and for active helpers with any live power; with one, for the
- * owner and helpers holding it. Everyone else sees "Owners only". Pure. The
- * database checks again on every write.
+ * for the owner and for active helpers with any live power; with one or
+ * more, for the owner and helpers holding any of them. Everyone else sees
+ * "Owners only". Pure. The database checks again on every write.
  */
 export function adminGate(
   caller: Caller,
   path: string,
-  power?: Power,
+  power?: Power | readonly Power[],
 ): AdminGate {
   if (caller.kind !== "person") {
     return { kind: "signIn", to: signInPath(path) };
   }
+  const powers: readonly Power[] =
+    power === undefined ? [] : typeof power === "string" ? [power] : power;
   const allowed =
-    power === undefined ? canOpenAdmin(caller) : holdsPower(caller, power);
+    powers.length === 0
+      ? canOpenAdmin(caller)
+      : powers.some((one) => holdsPower(caller, one));
   return allowed ? { kind: "open", caller } : { kind: "noAccess" };
 }
 

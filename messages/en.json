@@ -225,7 +225,11 @@
     "booking_not_found": "That booking has already ended. The pitch is up to date now.",
     "member_blocked": "This player can not book right now. Ask the club for help.",
     "payer_not_a_member": "The person who pays for this player is not in the club yet.",
-    "game_ended": "This game has ended. Bookings can not change now."
+    "game_ended": "This game has ended. Bookings can not change now.",
+    "activity_not_found": "That change is not in the record.",
+    "activity_not_undoable": "This change can not be undone.",
+    "activity_already_undone": "Someone already undid this change.",
+    "undo_changed_since": "This has changed since, so it can not be undone. Fix it by hand."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -641,5 +645,48 @@
     },
     "notSaved": "That did not save. Try again.",
     "changed": "Someone changed this game. The pitch is up to date now."
+  },
+  "activity": {
+    "title": "Activity",
+    "empty": "No changes yet.",
+    "showMore": "Show more",
+    "loaded": "{n, plural, one {# more change shown} other {# more changes shown}}",
+    "notLoaded": "We could not load more. Try again.",
+    "system": "System",
+    "beforeRecords": "Before records began",
+    "someone": "Someone",
+    "unreadable": "A change that can not be shown",
+    "imported": "Imported",
+    "undoneBy": "Undone by {name} · {time}",
+    "undoOf": "Undo of: {sentence}",
+    "game": "{field} · {when}",
+    "reason": "Reason: {reason}",
+    "undo": "Undo",
+    "undoLabel": "Undo: {sentence}",
+    "sentence": {
+      "booking_ended": {
+        "removed": "Removed {name} from spot {slot}",
+        "cancelled": "{name} left spot {slot}"
+      }
+    },
+    "confirm": {
+      "title": "Undo this?",
+      "reason": "Reason",
+      "reasonOptional": "Reason (optional)",
+      "reasonRequired": "Write a reason, up to 200 letters.",
+      "keep": "Keep it",
+      "undo": "Undo",
+      "done": "Undone"
+    },
+    "refused": {
+      "spot_taken": "Spot {slot} is taken now. Place them by hand from the pitch.",
+      "spot_not_found": "Spot {slot} is not open any more. Place them by hand from the pitch.",
+      "already_booked": "{name} is already booked in this game.",
+      "member_blocked": "{name} is blocked, so they can not be booked.",
+      "not_a_member": "{name} is not in the club any more.",
+      "game_not_open": "This game is cancelled or closed, so the change can not be undone.",
+      "game_ended": "This game has ended, so the change can not be undone."
+    },
+    "gameLabel": "Open the game: {field} · {when}"
   }
 }

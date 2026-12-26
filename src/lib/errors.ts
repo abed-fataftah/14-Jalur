@@ -73,6 +73,12 @@ export const ERROR_MESSAGE_KEYS = {
   member_blocked: "errors.member_blocked",
   payer_not_a_member: "errors.payer_not_a_member",
   game_ended: "errors.game_ended",
+  // Activity record and undo (spec 0007).
+  activity_not_found: "errors.activity_not_found",
+  activity_not_undoable: "errors.activity_not_undoable",
+  activity_already_undone: "errors.activity_already_undone",
+  undo_changed_since: "errors.undo_changed_since",
+  activity_is_final: "errors.general",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

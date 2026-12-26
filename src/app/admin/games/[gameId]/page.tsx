@@ -11,6 +11,7 @@ import {
   OwnerGameDangerActions,
   OwnerGameTopActions,
 } from "@/features/games/components/owner-game-actions";
+import { ActivitySection } from "@/features/activity/components/activity-section";
 import { OwnerGameBooking } from "@/features/booking/components/owner-game-booking";
 import { listBookablePlayers } from "@/features/booking/queries";
 import { getOwnerGame } from "@/features/games/queries";
@@ -170,6 +171,12 @@ export default async function OwnerGamePage({
             />
           ) : undefined
         }
+      />
+
+      <ActivitySection
+        caller={gate.caller}
+        filter={{ gameId: game.id }}
+        showGame={false}
       />
     </div>
   );

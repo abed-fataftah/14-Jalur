@@ -20,7 +20,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 5 | Phone sign in & roles | Slice 1 | done |
 | 6 | Game creation | Slice 1 | done |
 | 7 | Pitch booking | Slice 1 | done |
-| 26 | Activity record & undo | Slice 2 | planned |
+| 26 | Activity record & undo | Slice 2 | in-progress |
 | 8 | Payment proof & approval | Slice 2 | planned |
 | 9 | Notifications | Slice 3 | planned |
 | 10 | Waitlist & auto fill | Slice 4 | planned |
@@ -138,10 +138,19 @@ spec [0006](../specs/0006-pitch-booking/index.md) · code in `src/features/booki
 
 ## Slice 2: Payments
 
-### 26. Activity record & undo · needs a decision
+### 26. Activity record & undo · in-progress
 Every change to money, a booking or a role is saved with who did it and when, so a mistake by the owner or a helper can be traced and reversed. It comes before payments because every admin screen from here on writes to it, and it also picks up the admin booking actions from Slice 1.
 **Done when:** each change to money, a booking or a role shows in a record with who did it and when, an admin can reverse a change and the reversal is recorded too, nothing that touches money is ever deleted silently, and the owner can read the record per player and per game.
-- [ ] Design it (spec): `/architect activity record & undo`
+spec [0007](../specs/0007-activity-record-undo/index.md) · code in `src/features/activity/`, `supabase/migrations/20261226120000_activity_record.sql`
+- [x] Design it (spec): `/architect activity record & undo`
+- [ ] Build it: `/develop activity record & undo`
+  - [x] Thread: remove a player, see it on the owner game page, undo it (tables, record helper, the first undo branch, the read, the Activity section) (AC-1, AC-2, AC-5, AC-6, AC-7, AC-10, AC-11)
+  - [ ] Every booking write recorded, all booking undos, quick undo toast (AC-1, AC-7, AC-12)
+  - [ ] Games, roles, powers, merges and sign ups recorded, role and power undo, the club feed and the player page section (AC-1, AC-3, AC-4, AC-5, AC-9, AC-12, AC-14)
+  - [ ] Money recorded with money undo, and the history backfill (AC-1, AC-8, AC-13)
+  - [ ] Close the surface: shapes, errors, events, the one row per write test, advisors, types, privacy and accessibility sweep (AC-15, AC-16)
+- [ ] Verify it: `/check verify activity record & undo`
+- [ ] Test it: `/test activity record & undo`
 
 ### 8. Payment proof & approval · needs a decision
 Players pay by transfer or QR and upload the receipt, before the game or after it. The owner approves with one tap when the amount matches, or marks cash by hand. Each game day has its own paid and unpaid board, and money still owed after a game stays on the player's balance until it is settled. Ends the chasing and the scrolling through chats for screenshots.

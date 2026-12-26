@@ -18,17 +18,28 @@ export type TrackEventName =
   | "booking_left"
   | "walkup_added"
   | "booking_admin_moved"
-  | "booking_removed";
+  | "booking_removed"
+  // Activity record and undo (spec 0007, AC-16).
+  | "activity_undone"
+  | "activity_undo_refused";
+
+/** What an event may carry besides its name: codes, never personal data. */
+export type TrackEventDetail = Readonly<Record<string, string>>;
 
 /**
  * Records that something happened, as one structured log line. Works on the
- * server and in the browser. Never pass personal data in an event name.
+ * server and in the browser. Never pass personal data in an event name or
+ * its detail (an error name, for example, is fine).
  */
-export function trackEvent(name: TrackEventName): void {
+export function trackEvent(
+  name: TrackEventName,
+  detail?: TrackEventDetail,
+): void {
   console.info(
     JSON.stringify({
       level: "info",
       event: name,
+      ...detail,
       time: new Date().toISOString(),
     }),
   );

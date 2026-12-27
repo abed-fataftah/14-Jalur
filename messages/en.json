@@ -18,7 +18,8 @@
       "newGame": "New game",
       "viewAsPlayer": "View as player",
       "later": "Players, payments and the club page are added with later features.",
-      "activity": "Activity"
+      "activity": "Activity",
+      "payments": "Payments"
     },
     "account": {
       "label": "Account",
@@ -233,7 +234,13 @@
     "undo_changed_since": "This has changed since, so it can not be undone. Fix it by hand.",
     "activity_is_final": "The record can not be changed. Make a new change to fix it.",
     "reason_required": "Write a reason, up to 200 letters.",
-    "payment_already_refunded": "Part of this payment was refunded. Undo the refund first."
+    "payment_already_refunded": "Part of this payment was refunded. Undo the refund first.",
+    "upload_not_found": "The picture did not finish uploading. Try again.",
+    "invalid_targets": "Check what this receipt covers and try again.",
+    "too_many_waiting": "You already have 10 receipts waiting. Wait for the club to check them first.",
+    "proof_not_found": "That receipt is not there any more.",
+    "proof_changed": "Someone else already decided this receipt. The list is up to date now.",
+    "invalid_reason": "Pick a reason from the list."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -285,6 +292,11 @@
       "send": "Send code",
       "cancel": "Cancel",
       "done": "Your number is changed."
+    },
+    "money": {
+      "title": "Money",
+      "body": "What you owe, your credit and your receipts.",
+      "open": "Open my money"
     }
   },
   "admin": {
@@ -745,7 +757,22 @@
         "grant": "Gave {name} {amount} of credit",
         "out": "Recorded a refund of {amount} to {name}"
       },
-      "payment_reversed": "Reversed a payment of {amount} for {name}"
+      "payment_reversed": "Reversed a payment of {amount} for {name}",
+      "proof_sent": {
+        "qr": "{name} sent a QR receipt for {amount}",
+        "transfer": "{name} sent a transfer receipt for {amount}"
+      },
+      "proof_withdrawn": "{name} withdrew a receipt",
+      "proof_approved": {
+        "plain": "Approved {amount} from {name}'s receipt",
+        "credit": "Approved {amount} from {name}'s receipt, {credit} became credit"
+      },
+      "proof_rejected": "Rejected {name}'s receipt: {reason}",
+      "payment_settings_changed": {
+        "kept": "Changed the payment settings",
+        "set": "Changed the payment settings and the club QR",
+        "removed": "Changed the payment settings and removed the club QR"
+      }
     },
     "confirm": {
       "title": "Undo this?",
@@ -784,6 +811,273 @@
       "whoHelp": "Pick a member, System, or Before records began.",
       "clearWho": "Show changes by anyone",
       "noMatch": "No one matches."
+    }
+  },
+  "payments": {
+    "state": {
+      "unpaid": "Unpaid",
+      "proofSent": "Receipt sent",
+      "rejected": "Rejected ({reason})",
+      "rejectedPlain": "Rejected",
+      "paid": "Paid",
+      "paidCredit": "Paid (credit)",
+      "paidBy": "Paid by {name}"
+    },
+    "reason": {
+      "amount_mismatch": "Amount doesn't match",
+      "unreadable": "Can't read the picture",
+      "wrong_account": "Not paid to the club account",
+      "already_used": "Receipt already used",
+      "no_money_arrived": "No money arrived"
+    },
+    "proofStatus": {
+      "sent": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "banner": {
+      "owe": "You owe {amount}",
+      "help": "Pay by QR or transfer and send the receipt here.",
+      "pay": "Pay"
+    },
+    "spot": {
+      "title": "Your payment",
+      "owes": "{amount} to pay",
+      "pay": "Pay",
+      "sendAgain": "Send again"
+    },
+    "tabs": {
+      "label": "Payments",
+      "receipts": "Receipts",
+      "owed": "Owed",
+      "settings": "Settings"
+    },
+    "pay": {
+      "title": "Pay",
+      "titleFor": "Add a receipt for {name}",
+      "intro": "Pay the club by QR or bank transfer, then send the receipt picture here.",
+      "introFor": "Attach the receipt {name} sent you. It counts as their payment.",
+      "gameWhen": "{weekday} {day} {month} · {time}",
+      "someone": "Someone",
+      "owed": {
+        "self": "You owe for this",
+        "for": "{name} owes for this",
+        "credit": "You also have {amount} of credit. It is used on your next charge."
+      },
+      "how": {
+        "title": "How you pay",
+        "qr": "QR",
+        "transfer": "Bank transfer"
+      },
+      "qr": {
+        "none": "The club hasn't added a QR yet. Use bank transfer.",
+        "alt": "The club's payment QR",
+        "save": "Save QR",
+        "help": "Scan it with your banking app, or save it and open it there."
+      },
+      "transfer": {
+        "none": "The club hasn't added its bank details yet.",
+        "bank": "Bank",
+        "account": "Account number",
+        "holder": "Account holder",
+        "copy": "Copy the account number",
+        "copied": "Account number copied",
+        "reference": "Type {name} as the reference"
+      },
+      "cover": {
+        "title": "What this receipt covers",
+        "booking": "This booking",
+        "balance": "My balance",
+        "theirBalance": "{name}'s balance",
+        "people": "People you pay for",
+        "remove": "Remove {name}",
+        "add": "Add a person",
+        "addPlaceholder": "Type a name",
+        "addName": "Add {name}",
+        "full": "A receipt covers up to {n} people and games."
+      },
+      "covers": {
+        "booking": "Game on {game}: {amount}",
+        "person": "{name}: {amount}",
+        "balance": "Balance: {amount}"
+      },
+      "picture": {
+        "title": "Receipt picture",
+        "add": "Add the receipt picture",
+        "change": "Change the picture",
+        "help": "A screenshot of the receipt from your banking app.",
+        "preview": "The receipt you picked",
+        "required": "Add the receipt picture first.",
+        "cannotOpen": "We can't open this picture. Take a screenshot of the receipt and send that."
+      },
+      "amount": {
+        "label": "Amount you sent (RM)",
+        "help": "Change it if you sent a different amount.",
+        "invalid": "Type an amount from 0.01 to 9999.99."
+      },
+      "paid": "I've paid",
+      "saving": "Sending",
+      "retry": "Retry",
+      "note": "The club checks the receipt and marks you paid. Only the club and you see the picture.",
+      "failed": {
+        "upload": "The picture did not upload.",
+        "kept": "Nothing was lost, try again."
+      },
+      "sent": {
+        "title": "Sent",
+        "body": "Your receipt is with the club. You will see Paid once it is approved.",
+        "dropped": "Your spot was freed. Your receipt is saved and will count toward your balance.",
+        "done": "Done"
+      }
+    },
+    "queue": {
+      "title": "Receipts",
+      "intro": "{n, plural, =0 {No receipts are waiting.} one {# receipt is waiting, oldest first.} other {# receipts are waiting, oldest first.}}",
+      "empty": "Nothing to check. New receipts show here as players send them.",
+      "open": "Open the receipt from {name} for {amount}",
+      "sender": "{name} · {last4}",
+      "meta": "{method} · sent {when}",
+      "method": {
+        "qr": "QR",
+        "transfer": "Bank transfer"
+      },
+      "covers": {
+        "booking": "{name}'s game on {game}, owes {owes}",
+        "person": "{name}, owes {owes}",
+        "balance": "{name}'s balance, owes {owes}"
+      },
+      "own": "A helper with payment rights decides your own receipts.",
+      "detailTitle": "Receipt",
+      "loading": "Loading the receipt",
+      "noPicture": "The picture can not be shown.",
+      "pictureAlt": "Receipt from {name}",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fullSize": "Open full size",
+      "from": "From",
+      "claimed": "Says they sent",
+      "sentAt": "Sent",
+      "coversTitle": "Covers",
+      "recentTitle": "Their last receipts",
+      "recentNone": "No earlier receipts.",
+      "recentRejected": "Rejected: {reason}",
+      "received": "Amount received (RM)",
+      "amountInvalid": "Type an amount from 0.01 to 9999.99.",
+      "approve": "Approve",
+      "approving": "Approving",
+      "rejectTitle": "Or reject it",
+      "reject": "Reject",
+      "rejecting": "Rejecting",
+      "reasonRequired": "Pick a reason to reject.",
+      "changed": "Someone else already decided this receipt. The list is up to date now.",
+      "approved": {
+        "plain": "Approved",
+        "game": "{amount} to {name}'s game on {game}",
+        "balance": "{amount} to {name}'s balance",
+        "credit": "{amount} credit for {name}"
+      },
+      "rejected": "Rejected {name}'s receipt: {reason}",
+      "pages": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}"
+    },
+    "owed": {
+      "title": "Owed",
+      "intro": "{n, plural, =0 {Nobody owes anything.} one {# player owes, oldest debt first.} other {# players owe, oldest debt first.}}",
+      "empty": "Nobody owes anything right now.",
+      "who": "{name} · {last4}",
+      "since": "Owes since {date}",
+      "credit": "{amount} credit",
+      "waiting": "{n, plural, one {# receipt waiting} other {# receipts waiting}}",
+      "pages": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}"
+    },
+    "board": {
+      "title": "Payments",
+      "empty": "No bookings yet.",
+      "count": {
+        "paid": "Paid",
+        "proofSent": "Receipt sent",
+        "unpaid": "Unpaid",
+        "rejected": "Rejected"
+      },
+      "collected": "Collected",
+      "owed": "Still owed",
+      "slot": "Spot {slot}",
+      "owes": "Owes {amount}",
+      "method": {
+        "transfer": "Bank transfer",
+        "qr": "QR",
+        "cash": "Cash",
+        "grant": "Credit given"
+      },
+      "openReceipt": "Open {name}'s receipt",
+      "addReceipt": "Add receipt for {name}"
+    },
+    "money": {
+      "title": "My money",
+      "adminTitle": "Money",
+      "titleFor": "{name}'s money",
+      "back": "Back to Me",
+      "backToOwed": "Back to Owed",
+      "owed": "You owe",
+      "credit": "Credit",
+      "payAll": "Pay what I owe",
+      "addReceiptFor": "Add receipt for {name}",
+      "openTitle": "To pay",
+      "openNone": "Nothing to pay. You are all square.",
+      "charge": {
+        "game": "Game on {game}",
+        "gameAt": "Game on {game} at {field}",
+        "other": "Charge",
+        "for": "For {name}"
+      },
+      "gameWhen": "{weekday} {day} {month}",
+      "pay": "Pay",
+      "payOne": "Pay for {what}",
+      "receiptsTitle": "Receipts",
+      "receiptsNone": "No receipts sent yet.",
+      "approvedOf": "{approved} of {claimed} approved",
+      "rejectedBecause": "Rejected: {reason}",
+      "withdraw": "Withdraw",
+      "withdrawn": "Receipt withdrawn",
+      "sendAgain": "Send again",
+      "othersTitle": "Paid by others",
+      "paidFor": "{name} paid {amount} for your game on {game}",
+      "paidForBalance": "{name} paid {amount} toward your balance"
+    },
+    "settings": {
+      "title": "Payment settings",
+      "intro": "What players see on the pay screen, and the names a receipt may show as the club account.",
+      "qrTitle": "Club QR",
+      "qrHelp": "Players scan or save this to pay. Upload the DuitNow QR from your banking app.",
+      "qrAlt": "The club's payment QR",
+      "qrNewAlt": "The new QR you picked",
+      "qrNone": "No QR yet.",
+      "qrAdd": "Add the QR",
+      "qrReplace": "Replace the QR",
+      "qrRemove": "Remove the QR",
+      "qrCannotOpen": "We can't open this picture. Save the QR as a picture and pick that.",
+      "qrUploadFailed": "The QR did not upload. Try again.",
+      "payeesTitle": "Payee names",
+      "payeesHelp": "Up to 5 names a receipt may show as the receiver, exactly as the bank prints them. Leave empty to skip this check.",
+      "payeeLabel": "Payee name {n}",
+      "payeeRemove": "Remove payee name {n}",
+      "payeeAdd": "Add a name",
+      "payeeTooLong": "A name is at most 80 letters.",
+      "bankTitle": "Bank transfer",
+      "bankName": "Bank",
+      "accountNo": "Account number",
+      "accountHelp": "Digits and spaces, 6 to 20 digits.",
+      "accountInvalid": "Type 6 to 20 digits, spaces are fine.",
+      "holder": "Account holder",
+      "save": "Save",
+      "saving": "Saving",
+      "saved": "Payment settings saved"
     }
   }
 }

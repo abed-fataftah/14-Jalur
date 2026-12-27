@@ -20,6 +20,7 @@ import {
   recordPayment,
   rid,
 } from "./fixtures";
+import { sendProof, sentProof, uploadPicture } from "./payments";
 
 // Spec 0007, build step 5: the guard against a write that forgets to record.
 // Every api write wrapper (every api function that takes a request_id) is
@@ -51,6 +52,7 @@ const RECORDED_WRAPPERS = [
   "admin_add_booking",
   "admin_move_booking",
   "admin_remove_booking",
+  "approve_proof",
   "book_spot",
   "cancel_game",
   "complete_sign_up",
@@ -59,6 +61,9 @@ const RECORDED_WRAPPERS = [
   "merge_people",
   "move_my_booking",
   "move_phone",
+  "reject_proof",
+  "save_payment_settings",
+  "send_proof",
   "set_helper_powers",
   "set_role",
   "stop_series",
@@ -70,6 +75,7 @@ const RECORDED_WRAPPERS = [
   "undo_activity",
   "undo_merge",
   "update_game",
+  "withdraw_proof",
 ] as const;
 
 type RecordedWrapper = (typeof RECORDED_WRAPPERS)[number];
@@ -418,6 +424,73 @@ const SCENARIOS: Record<RecordedWrapper, () => Promise<Call>> = {
         request_id,
         payment_id: paymentId,
         reason: "wrong person",
+      }),
+    );
+  },
+  send_proof: async () => {
+    const { player, bookingId } = await gameWithBooking();
+    const requestId = rid();
+    const data = must(
+      await sendProof(
+        player.client,
+        [{ kind: "booking", booking_id: bookingId }],
+        {
+          requestId,
+        },
+      ),
+    );
+    return { requestId, data };
+  },
+  withdraw_proof: async () => {
+    const { player, bookingId } = await gameWithBooking();
+    const { proofId } = await sentProof(player.client, [
+      { kind: "booking", booking_id: bookingId },
+    ]);
+    return run((request_id) =>
+      player.client
+        .schema("api")
+        .rpc("withdraw_proof", { request_id, proof_id: proofId, version: 1 }),
+    );
+  },
+  approve_proof: async () => {
+    const { owner, player, bookingId } = await gameWithBooking();
+    const { proofId } = await sentProof(player.client, [
+      { kind: "booking", booking_id: bookingId },
+    ]);
+    return run((request_id) =>
+      owner.client.schema("api").rpc("approve_proof", {
+        request_id,
+        proof_id: proofId,
+        version: 1,
+        amount_sen: 1500,
+      }),
+    );
+  },
+  reject_proof: async () => {
+    const { owner, player, bookingId } = await gameWithBooking();
+    const { proofId } = await sentProof(player.client, [
+      { kind: "booking", booking_id: bookingId },
+    ]);
+    return run((request_id) =>
+      owner.client.schema("api").rpc("reject_proof", {
+        request_id,
+        proof_id: proofId,
+        version: 1,
+        reason: "unreadable",
+      }),
+    );
+  },
+  save_payment_settings: async () => {
+    const { owner } = await clubWithOwner();
+    const qr = await uploadPicture(owner.client, "club_qr");
+    return run((request_id) =>
+      owner.client.schema("api").rpc("save_payment_settings", {
+        request_id,
+        payee_names: ["14 JALUR FC"],
+        bank_name: "Maybank",
+        bank_account_no: "5140 1234 5678",
+        bank_account_holder: "14 Jalur FC",
+        qr_pending_upload_id: qr.pendingUploadId,
       }),
     );
   },

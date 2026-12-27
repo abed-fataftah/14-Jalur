@@ -20,6 +20,7 @@ export type SentenceOf = (
 export function useActivitySentence(currency: string): SentenceOf {
   const t = useTranslations("activity");
   const tPlayers = useTranslations("players");
+  const tReason = useTranslations("payments.reason");
   const format = useFormatter();
   const locale = useLocale();
   const money = (sen: number): string => formatMoney(sen, currency, locale);
@@ -168,6 +169,42 @@ export function useActivitySentence(currency: string): SentenceOf {
             : "sentence.member_joined.new",
           { name },
         );
+      case "proof_sent":
+        return t(`sentence.proof_sent.${change.method}`, {
+          name:
+            change.senderPersonId === undefined
+              ? name
+              : nameOf(change.senderPersonId),
+          amount: money(change.amountSen),
+        });
+      case "proof_withdrawn":
+        return t("sentence.proof_withdrawn", { name });
+      case "proof_approved": {
+        const sender =
+          change.senderPersonId === undefined
+            ? name
+            : nameOf(change.senderPersonId);
+        return change.creditSen > 0
+          ? t("sentence.proof_approved.credit", {
+              name: sender,
+              amount: money(change.amountSen),
+              credit: money(change.creditSen),
+            })
+          : t("sentence.proof_approved.plain", {
+              name: sender,
+              amount: money(change.amountSen),
+            });
+      }
+      case "proof_rejected":
+        return t("sentence.proof_rejected", {
+          name:
+            change.senderPersonId === undefined
+              ? name
+              : nameOf(change.senderPersonId),
+          reason: tReason(change.reason),
+        });
+      case "payment_settings_changed":
+        return t(`sentence.payment_settings_changed.${change.qr}`);
       case "undo":
         return t("undoOf", { sentence: sentence(change.original, people) });
     }

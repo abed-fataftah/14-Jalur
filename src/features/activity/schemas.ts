@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REJECT_REASONS, type RejectReason } from "@/features/payments/schemas";
 import { POWERS, type Power } from "@/lib/auth/roles";
 
 /** The longest reason an undo may carry, after trimming. */
@@ -297,6 +298,48 @@ const paymentReversed = z.object({
   }),
 });
 
+// Payment proof and approval (spec 0008). The sender rides along so the
+// sentence names them; the row's people also hold who the receipt covers.
+const proofSent = z.object({
+  after: z.object({
+    proof_id: z.uuid(),
+    method: z.enum(["qr", "transfer"]),
+    claimed_amount_sen: sen,
+    target_count: z.number().int().min(1),
+    sender_person_id: z.uuid().optional(),
+  }),
+});
+
+const proofWithdrawn = z.object({
+  after: z.object({ proof_id: z.uuid(), status: z.literal("withdrawn") }),
+});
+
+const proofApproved = z.object({
+  after: z.object({
+    proof_id: z.uuid(),
+    amount_sen: sen,
+    credit_sen: sen,
+    charge_ids: z.array(z.uuid()),
+    sender_person_id: z.uuid().optional(),
+  }),
+});
+
+const proofRejected = z.object({
+  after: z.object({
+    proof_id: z.uuid(),
+    reason: z.enum(REJECT_REASONS),
+    sender_person_id: z.uuid().optional(),
+  }),
+});
+
+const paymentSettingsChanged = z.object({
+  after: z.object({
+    qr: z.enum(["kept", "set", "removed"]),
+    payee_count: z.number().int().min(0),
+    bank_set: z.boolean(),
+  }),
+});
+
 /** A change the record can put into words. */
 export type ActivityChange =
   | {
@@ -390,6 +433,29 @@ export type ActivityChange =
       readonly amountSen: number;
     }
   | {
+      readonly action: "proof_sent";
+      readonly amountSen: number;
+      readonly method: "qr" | "transfer";
+      /** Whose money it is; undefined when the row did not keep it. */
+      readonly senderPersonId: string | undefined;
+    }
+  | { readonly action: "proof_withdrawn" }
+  | {
+      readonly action: "proof_approved";
+      readonly amountSen: number;
+      readonly creditSen: number;
+      readonly senderPersonId: string | undefined;
+    }
+  | {
+      readonly action: "proof_rejected";
+      readonly reason: RejectReason;
+      readonly senderPersonId: string | undefined;
+    }
+  | {
+      readonly action: "payment_settings_changed";
+      readonly qr: "kept" | "set" | "removed";
+    }
+  | {
       readonly action: "undo";
       /** The change this row undid, or undefined when it can't be shown. */
       readonly original: ActivityChange | undefined;
@@ -417,6 +483,11 @@ export const ACTIVITY_ACTIONS = [
   "people_merged",
   "merge_undone",
   "member_joined",
+  "proof_sent",
+  "proof_withdrawn",
+  "proof_approved",
+  "proof_rejected",
+  "payment_settings_changed",
   "undo",
 ] as const;
 
@@ -426,6 +497,7 @@ export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
 export const MONEY_ACTIONS: readonly ActivityAction[] = [
   "charge_added",
   "payment_recorded",
+  "proof_approved",
 ];
 
 /**
@@ -627,6 +699,48 @@ export function toActivityChange(
             action: "payment_reversed",
             amountSen: shape.data.after.amount_sen,
           }
+        : undefined;
+    }
+    case "proof_sent": {
+      const shape = proofSent.safeParse({ after });
+      return shape.success
+        ? {
+            action: "proof_sent",
+            amountSen: shape.data.after.claimed_amount_sen,
+            method: shape.data.after.method,
+            senderPersonId: shape.data.after.sender_person_id,
+          }
+        : undefined;
+    }
+    case "proof_withdrawn":
+      return proofWithdrawn.safeParse({ after }).success
+        ? { action: "proof_withdrawn" }
+        : undefined;
+    case "proof_approved": {
+      const shape = proofApproved.safeParse({ after });
+      return shape.success
+        ? {
+            action: "proof_approved",
+            amountSen: shape.data.after.amount_sen,
+            creditSen: shape.data.after.credit_sen,
+            senderPersonId: shape.data.after.sender_person_id,
+          }
+        : undefined;
+    }
+    case "proof_rejected": {
+      const shape = proofRejected.safeParse({ after });
+      return shape.success
+        ? {
+            action: "proof_rejected",
+            reason: shape.data.after.reason,
+            senderPersonId: shape.data.after.sender_person_id,
+          }
+        : undefined;
+    }
+    case "payment_settings_changed": {
+      const shape = paymentSettingsChanged.safeParse({ after });
+      return shape.success
+        ? { action: "payment_settings_changed", qr: shape.data.after.qr }
         : undefined;
     }
     case "undo":

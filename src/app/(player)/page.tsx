@@ -7,6 +7,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { GameCard, NextGameCard } from "@/features/games/components/game-card";
 import { GamesSkeleton } from "@/features/games/components/games-skeleton";
 import { listUpcomingGames, type ListedGame } from "@/features/games/queries";
+import { OweBanner } from "@/features/payments/components/owe-banner";
 import { holdsPower } from "@/lib/auth/admin-gate";
 import { getCaller } from "@/lib/auth/caller";
 import { getClubSettings } from "@/lib/club";
@@ -75,16 +76,20 @@ async function GamesList() {
 
   if (games.length === 0) {
     return (
-      <div className="flex flex-col items-start gap-3 rounded-lg border border-hairline bg-surface-1 p-6">
-        <h2 className="type-h3">{t("empty.title")}</h2>
-        <p className="text-text-muted">{t("empty.body")}</p>
-        {newGame}
-      </div>
+      <>
+        <OweBanner caller={caller} />
+        <div className="flex flex-col items-start gap-3 rounded-lg border border-hairline bg-surface-1 p-6">
+          <h2 className="type-h3">{t("empty.title")}</h2>
+          <p className="text-text-muted">{t("empty.body")}</p>
+          {newGame}
+        </div>
+      </>
     );
   }
 
   return (
     <>
+      <OweBanner caller={caller} />
       {newGame}
       {next === undefined ? undefined : (
         <NextGameCard game={next} {...cardProps} />

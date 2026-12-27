@@ -542,11 +542,12 @@ describe("toActivityChange, imported rows (AC-13)", () => {
   });
 });
 
-describe("MONEY_ACTIONS (AC-8)", () => {
-  it("asks for a reason only on charges and payments", () => {
+describe("MONEY_ACTIONS (AC-8, spec 0008 AC-15)", () => {
+  it("asks for a reason only on charges, payments and approved receipts", () => {
     expect([...MONEY_ACTIONS].toSorted()).toEqual([
       "charge_added",
       "payment_recorded",
+      "proof_approved",
     ]);
   });
 });

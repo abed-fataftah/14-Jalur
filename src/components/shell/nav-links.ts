@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import {
+  BanknoteIcon,
   Grid2x2Icon,
   HistoryIcon,
   SquarePlusIcon,
@@ -8,7 +9,11 @@ import {
 
 /** Message keys under `shell` for the words on each shell link. */
 export type NavLabelKey =
-  "nav.games" | "nav.me" | "owner.newGame" | "owner.activity";
+  | "nav.games"
+  | "nav.me"
+  | "owner.newGame"
+  | "owner.payments"
+  | "owner.activity";
 
 export type NavLink = {
   readonly href: string;
@@ -22,10 +27,11 @@ export const PLAYER_LINKS: readonly NavLink[] = [
   { href: "/me", labelKey: "nav.me", icon: UserRoundIcon },
 ];
 
-/** The three owner links, in the sidebar from 1024 and the top bar under it. */
+/** The four owner links, in the sidebar from 1024 and the top bar under it. */
 export const OWNER_LINKS: readonly NavLink[] = [
   { href: "/admin", labelKey: "nav.games", icon: Grid2x2Icon },
   { href: "/admin/games/new", labelKey: "owner.newGame", icon: SquarePlusIcon },
+  { href: "/admin/payments", labelKey: "owner.payments", icon: BanknoteIcon },
   { href: "/admin/activity", labelKey: "owner.activity", icon: HistoryIcon },
 ];
 

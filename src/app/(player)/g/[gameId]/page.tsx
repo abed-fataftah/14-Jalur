@@ -11,6 +11,9 @@ import { GameBooking } from "@/features/booking/components/game-booking";
 import { spotFromAddress } from "@/features/booking/schemas";
 import { getGame, type BookingGameView } from "@/features/games/queries";
 import { gameIdSchema } from "@/features/games/schemas";
+import { OweBanner } from "@/features/payments/components/owe-banner";
+import { PayStateChip } from "@/features/payments/components/pay-state-chip";
+import { getMyBookingPay } from "@/features/payments/queries";
 import { holdsPower } from "@/lib/auth/admin-gate";
 import { getCaller } from "@/lib/auth/caller";
 import { getClubSettings } from "@/lib/club";
@@ -64,12 +67,15 @@ export default async function GamePage({
     notFound();
   }
 
-  const [caller, { timeZone, currency }, locale, t] = await Promise.all([
+  const [caller, { timeZone, currency }, locale, t, tPay] = await Promise.all([
     getCaller(),
     getClubSettings(),
     getLocale(),
     getTranslations("game"),
+    getTranslations("payments.spot"),
   ]);
+  // The money state of the caller's own booking (spec 0008, AC-8).
+  const myPay = await getMyBookingPay(caller, game.id);
   const words = dateWords(game.startsAt, timeZone, locale);
   // Held keeper spots open to everyone at this time (AC-4), in club time.
   const keepersOpen =
@@ -145,6 +151,44 @@ export default async function GamePage({
             </a>
           )}
         </div>
+
+        <OweBanner caller={caller} />
+
+        {myPay === undefined || myPay.state === "free" ? undefined : (
+          <section
+            aria-labelledby="my-pay"
+            className="flex flex-col gap-3 rounded-md bg-surface-2 p-4"
+          >
+            <h2 id="my-pay" className="type-label">
+              {tPay("title")}
+            </h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <PayStateChip
+                state={myPay.state}
+                paidByName={myPay.paidByName}
+                rejectReason={myPay.rejectReason}
+              />
+              {myPay.owedSen > 0 ? (
+                <span className="tabular-nums">
+                  {tPay("owes", {
+                    amount: formatMoney(myPay.owedSen, currency, locale),
+                  })}
+                </span>
+              ) : undefined}
+            </div>
+            {myPay.owedSen > 0 && myPay.state !== "proof_sent" ? (
+              <Link
+                href={`/pay?booking=${myPay.bookingId}`}
+                className={cn(
+                  buttonVariants({ variant: "secondary" }),
+                  "self-start",
+                )}
+              >
+                {myPay.state === "rejected" ? tPay("sendAgain") : tPay("pay")}
+              </Link>
+            ) : undefined}
+          </section>
+        )}
 
         {readOnlyLine === undefined ? undefined : (
           <div className="flex flex-col items-start gap-2">

@@ -1,0 +1,75 @@
+# Verify: payment proof and approval · spec 0008 · updated 2026-12-27
+
+_Steps derived from spec 0008 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Child 1 (receipts and approval) only so far; children 2 to 4 add theirs when built._
+
+Setup for the UI steps: local database up, `pnpm dev --port 3100`, sign in as the seed owner (`+60123456701`) and the seed player (`+60123456702`), code `123456`. Use a club with a payments helper and a second player for the permission steps. Money rows are add only, so use a fresh club (or `pnpm db:reset`) when a step needs exact counts.
+
+## UI / manual
+
+### Child 1: receipts and approval
+
+- [ ] As the player, open a booked game and tap Pay → `/pay?booking=<id>` shows, top to bottom: amount owed for that booking, QR and Bank transfer tabs (QR first), the cover choice with "This booking" picked, the picture button, the amount field, "I've paid" → AC-1
+- [ ] Switch to Bank transfer → bank name, account number with Copy (copies digits only), account holder, "Type {your name} as the reference"; send from this tab → the proof's `method` is `transfer` → AC-1
+- [ ] Open `/pay` from the "You owe" banner → it starts on "My balance" and the amount is the whole balance → AC-1, AC-20
+- [ ] Add a person by typing part of their name → they appear as a chip, the owed line and the amount grow by what they owe; remove them → the amount drops back; type your own amount, then change targets → the typed amount stays → AC-2
+- [ ] Search shows display names only (no phone digits), never yourself, at most 10; with 10 targets the search is disabled → AC-2
+- [ ] Pick a PNG or JPEG → a preview shows; pick a PDF or a file the browser can't decode → "We can't open this picture. Take a screenshot of the receipt and send that."; tap "I've paid" with no picture → "Add the receipt picture first." → AC-3
+- [ ] Stop the network after the upload and tap "I've paid" → error with Retry, the picture and amount stay; restore and Retry → exactly one proof exists (one `payment_proofs` row for the request) → AC-4
+- [ ] "Sent" shows only after the save; the booking then reads "Receipt sent" on the game page → AC-4, AC-8
+- [ ] Cancel the booking (or have an admin remove it) between opening Pay and sending → "Your spot was freed. Your receipt is saved and will count toward your balance." and the proof's only target is `balance` → AC-5
+- [ ] Send an 11th waiting receipt → refused "You already have 10 receipts waiting…" → AC-5
+- [ ] As the owner on the game board, tap "Add receipt for {name}" → `/pay?person=…&booking=…` titled "Add a receipt for {name}", amounts are that player's; the sent proof has the player as sender and the owner as uploader → AC-6
+- [ ] On `/me/money`, tap Withdraw on a waiting receipt → "Receipt withdrawn", the booking goes back to Unpaid, the queue no longer lists it; approving it from a stale screen → "Someone else already decided this receipt…" → AC-7
+- [ ] Booking labels: Unpaid, Receipt sent, Rejected ({reason}), Paid, Paid (credit), Paid by {name}; a zero price booking shows no chip → AC-8
+- [ ] `/admin/payments` as owner: waiting receipts from every game, oldest first, 20 a page with Previous/Next; each row has name · last 4 digits, method, amount, what it covers with what each owes now, sent time, thumbnail → AC-9
+- [ ] Open a row → picture large with Zoom in/out and Open full size, the sender's last 5 receipts, Approve and Reject → AC-9
+- [ ] Approve with the claimed amount prefilled (edit it to the amount received) → one payment with `proof_id`, toast like "RM 20.00 to Ali's game on …, and RM 5.00 credit for Ali" → AC-10
+- [ ] Approve RM 10 on a RM 15 booking → RM 5 still owed, chip stays Unpaid with RM 5; approve RM 20 → RM 5 credit, and the sender's next open charge shows Paid (credit) → AC-11
+- [ ] Ali sends RM 45 covering himself and two friends; approve → each friend's booking shows "Paid by Ali" and their money page lists "Ali paid RM 15.00 for your game on …" → AC-11, AC-19
+- [ ] Reject with each reason → the player sees "Rejected ({reason})" on the booking and on the money page with Send again; Send again opens `/pay?cover=…` with the same targets → AC-12
+- [ ] Reject with no reason picked → "Pick a reason to reject." → AC-12, AC-13
+- [ ] As a helper without payments, open `/admin/payments` → "Owners only"; as the owner, your own receipt shows with "A helper with payment rights decides your own receipts" and Approve/Reject off → AC-13
+- [ ] Two owner/helper tabs approve the same receipt → one succeeds, the other says "Someone else already decided this receipt…" → AC-13
+- [ ] As a friend covered by Ali's receipt, try `api.proof_image` for it → `not_allowed`; the picture's storage path never appears in that friend's page HTML → AC-14
+- [ ] Undo "Approved … from {name}'s receipt" in Activity with a reason → booking back to Receipt sent, receipt back in the queue; undo without a reason → "Write a reason"; undo again → "Someone already undid this change." → AC-15
+- [ ] Undo a rejection (no reason needed) → receipt back in the queue → AC-16
+- [ ] `/admin/games/<id>` → Payments section with Paid / Receipt sent / Unpaid / Rejected counts, Collected and Still owed, one row per active booking with state, owes, method, Open receipt and Add receipt; a helper with only cash or payments sees the game name, time and this board → AC-17
+- [ ] `/admin/payments/owed` → every payer who owes, oldest open charge first, 30 a page, with last 4, owed, credit, "Owes since …", receipts waiting; tap a row → `/admin/players/<member id>/money` → AC-18
+- [ ] `/me/money` → owed, credit, open charges each with Pay, receipts newest first with claimed and approved amounts, reject reason, Withdraw while waiting, Send again when rejected, and "Paid by others" lines → AC-19
+- [ ] A player who owes sees "You owe {amount}" on the games list and the game page; a player who owes nothing sees no banner → AC-20
+- [ ] `/admin/settings/payments` as owner: upload a QR, set up to 5 payee names, bank name, account number (6 to 20 digits, spaces allowed), holder; Save → "Payment settings saved"; replace the QR → the old object is gone from the `club-assets` bucket; Remove the QR → no QR; as a helper or player → "Owners only" → AC-21
+- [ ] As the player, the QR tab shows the club QR; Save QR downloads `14-jalur-pay-qr.<ext>`; with no QR the tab says "The club hasn't added a QR yet" and Bank transfer opens first; with neither set, a receipt can still be sent → AC-22
+- [ ] Each screen above at 390, 820 and 1366 wide, by keyboard only and with a screen reader: every control is reachable, focus is visible, chips carry a word and an icon → AC-1, AC-9, AC-17, AC-18, AC-19
+- [ ] With the queue open in one tab, approve in another → the first tab updates within about 2 seconds (payments live signal) → umbrella "Live screens"
+
+### Value sourcing (child 1)
+
+- [ ] Pay screen amount = sum of `open_sen` of the targets' charges, each charge once: cover a booking AND its payer as a person → counted once, not twice
+- [ ] QR picture comes from `clubs.payment_qr_path`: change it in settings → the pay screen shows the new one
+- [ ] Bank details come from `clubs.bank_*`: clear them in settings → the transfer tab says the club hasn't added them
+- [ ] Reference suggestion is the sender's club display name (for an admin attaching: the player's name, not the admin's)
+- [ ] `method` follows the tab open at "I've paid": send once per tab → `qr` and `transfer`
+- [ ] `fingerprint` and `path` come from the `pending_uploads` row: the browser never sends a path; a send with another person's pending upload id → `upload_not_found`
+- [ ] Sender resolves through merges: merge the sender into another record, then approve → the payment's payer is the kept person
+- [ ] Queue last 4 digits come from `people.phone`, cut in SQL (the full phone never reaches the page)
+- [ ] Owed now per target is read at the moment of reading: approve another payment for the same booking, reload the queue → the row's "owes" drops
+- [ ] Approve prefill is the claimed amount (child 4 will prefill the read amount)
+- [ ] `received_at` of the approval payment equals the proof's `created_at` (until child 4 reads a date)
+- [ ] Credit in the result is the payment's `unused_sen` after credit use: sender with an older open charge, approve over the amount → the result names no credit when it went to that charge
+- [ ] Payer of the approval payment is `payment_proofs.person_id`, also when an admin uploaded it
+- [ ] Board "paid by" is the payer of the newest live named allocation, shown only when it differs from the charge payer (after merges)
+- [ ] Board method is the newest live allocation's payment method (credit used from a transfer shows Bank transfer)
+- [ ] Owed list owed and credit match `app.balance`; oldest date is shown in the club time zone (check a charge made near midnight Kuala Lumpur time)
+- [ ] Money page "Paid by others" lines are live allocations whose payment payer is outside the person's merge family
+- [ ] Reject reason sentence comes from `messages/en.json` for each of the five codes
+
+## Commands
+
+- [ ] `pnpm db:advisors` → "No issues found" → AC-14
+- [ ] `pnpm exec vitest run tests/db/activity-record.test.ts` → `send_proof`, `withdraw_proof`, `approve_proof`, `reject_proof`, `save_payment_settings` each write exactly one activity row with no names or full phones → AC-4, AC-7, AC-10, AC-12, AC-21
+- [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build` → clean
+
+## Acceptance-criteria coverage
+
+- AC-1 pay screen order and tabs · AC-2 cover choice and amount · AC-3 picture rules · AC-4 two step upload and retry · AC-5 send refusals and dropped bookings · AC-6 admin attach · AC-7 withdraw · AC-8 state labels · AC-9 queue and detail · AC-10 approve · AC-11 short, over, paid by · AC-12 reject and send again · AC-13 decision refusals and race · AC-14 picture permission · AC-15 undo approve · AC-16 undo reject · AC-17 game board · AC-18 owed list · AC-19 money pages · AC-20 owe banner · AC-21 settings · AC-22 club QR
+- AC-23 to AC-52: added when children 2 to 4 are built

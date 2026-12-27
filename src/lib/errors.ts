@@ -79,6 +79,14 @@ export const ERROR_MESSAGE_KEYS = {
   activity_already_undone: "errors.activity_already_undone",
   undo_changed_since: "errors.undo_changed_since",
   activity_is_final: "errors.activity_is_final",
+  // Payment proof and approval (spec 0008).
+  upload_not_found: "errors.upload_not_found",
+  invalid_targets: "errors.invalid_targets",
+  too_many_waiting: "errors.too_many_waiting",
+  proof_not_found: "errors.proof_not_found",
+  proof_changed: "errors.proof_changed",
+  invalid_reason: "errors.invalid_reason",
+  proof_rows_are_final: "errors.general",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

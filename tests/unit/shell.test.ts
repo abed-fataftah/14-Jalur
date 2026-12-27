@@ -80,11 +80,12 @@ describe("linksFor", () => {
     ]);
   });
 
-  it("gives the owner links Games, New game then Activity", () => {
+  it("gives the owner links Games, New game, Payments then Activity", () => {
     expect(linksFor("owner")).toBe(OWNER_LINKS);
     expect(OWNER_LINKS.map((link) => [link.href, link.labelKey])).toEqual([
       ["/admin", "nav.games"],
       ["/admin/games/new", "owner.newGame"],
+      ["/admin/payments", "owner.payments"],
       ["/admin/activity", "owner.activity"],
     ]);
   });

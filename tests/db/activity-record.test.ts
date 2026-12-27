@@ -61,6 +61,8 @@ const RECORDED_WRAPPERS = [
   "merge_people",
   "move_my_booking",
   "move_phone",
+  "record_cash",
+  "record_handover",
   "reject_proof",
   "save_payment_settings",
   "send_proof",
@@ -477,6 +479,37 @@ const SCENARIOS: Record<RecordedWrapper, () => Promise<Call>> = {
         proof_id: proofId,
         version: 1,
         reason: "unreadable",
+      }),
+    );
+  },
+  record_cash: async () => {
+    const { owner, player, bookingId } = await gameWithBooking();
+    return run((request_id) =>
+      owner.client.schema("api").rpc("record_cash", {
+        request_id,
+        payer_person_id: player.personId,
+        amount_sen: 1500,
+        booking_id: bookingId,
+      }),
+    );
+  },
+  record_handover: async () => {
+    const { clubId, owner } = await clubWithOwner();
+    const helper = await newPerson(clubId, { role: "helper" });
+    const player = await newPerson(clubId);
+    await db.query(
+      "insert into public.helper_powers (club_id, member_id, power) values ($1, $2, 'cash')",
+      [clubId, helper.memberId],
+    );
+    await recordPayment(clubId, player.personId, 700, {
+      method: "cash",
+      receivedByPersonId: helper.personId,
+    });
+    return run((request_id) =>
+      owner.client.schema("api").rpc("record_handover", {
+        request_id,
+        from_person_id: helper.personId,
+        amount_sen: 700,
       }),
     );
   },

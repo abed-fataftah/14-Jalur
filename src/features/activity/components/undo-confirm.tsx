@@ -90,6 +90,8 @@ export function undoContextOf(entry: ActivityEntry): UndoContext | undefined {
     case "proof_approved":
     case "proof_rejected":
     case "payment_settings_changed":
+    case "cash_recorded":
+    case "cash_handed_over":
     case "undo":
       return undefined;
   }

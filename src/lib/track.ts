@@ -28,7 +28,9 @@ export type TrackEventName =
   | "proof_withdrawn"
   | "proof_approved"
   | "proof_rejected"
-  | "payment_settings_saved";
+  | "payment_settings_saved"
+  | "cash_recorded"
+  | "cash_handed_over";
 
 /** What an event may carry besides its name: codes, never personal data. */
 export type TrackEventDetail = Readonly<Record<string, string>>;

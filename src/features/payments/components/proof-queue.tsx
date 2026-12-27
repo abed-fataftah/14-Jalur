@@ -6,6 +6,7 @@ import { useFormatter, useLocale, useTranslations } from "next-intl";
 import {
   ExternalLinkIcon,
   ImageOffIcon,
+  BanknoteIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import { approveProof, loadProofDetail, rejectProof } from "../actions";
 import { approvalParts, targetKey } from "../lib/states";
 import type { ProofDetail, ProofRow, TargetView } from "../queries";
 import { REJECT_REASONS, type RejectReason } from "../schemas";
+import { CashForm } from "./cash-form";
 import { usePaymentsLive } from "./use-payments-live";
 
 type ProofQueueProps = {
@@ -198,13 +200,19 @@ function ProofSheet({ proofId, currency, timeZone, onClose }: ProofSheetProps) {
   const tAll = useTranslations();
   const tReason = useTranslations("payments.reason");
   const tStatus = useTranslations("payments.proofStatus");
+  const tCash = useTranslations("payments.cash");
   const format = useFormatter();
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const coverLine = useCoverLine(currency, timeZone);
   const when = useGameWhen(timeZone);
-  const ids = { amount: useId(), amountError: useId(), reasons: useId() };
+  const ids = {
+    amount: useId(),
+    amountError: useId(),
+    reasons: useId(),
+    cash: useId(),
+  };
   const money = (sen: number) => formatMoney(sen, currency, locale);
 
   const [load, setLoad] = useState<Load>({ kind: "loading" });
@@ -216,6 +224,7 @@ function ProofSheet({ proofId, currency, timeZone, onClose }: ProofSheetProps) {
   const [zoomed, setZoomed] = useState(false);
   const [busy, setBusy] = useState<"approve" | "reject" | undefined>(undefined);
   const [refusal, setRefusal] = useState<string | undefined>(undefined);
+  const [cashOpen, setCashOpen] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -558,6 +567,45 @@ function ProofSheet({ proofId, currency, timeZone, onClose }: ProofSheetProps) {
               {busy === "reject" ? t("rejecting") : t("reject")}
             </Button>
           </fieldset>
+
+          {/* Paid cash instead (AC-24): the cash covers what the receipt
+              names, and the receipt closes as withdrawn. */}
+          {load.detail.canCashInstead ? (
+            <section
+              aria-labelledby={ids.cash}
+              className="flex flex-col gap-3 border-t border-hairline pt-4"
+            >
+              <h3 id={ids.cash} className="type-label">
+                {tCash("instead")}
+              </h3>
+              <p className="text-text-muted type-small">
+                {tCash("insteadHint")}
+              </p>
+              {cashOpen ? (
+                <CashForm
+                  payerPersonId={load.detail.senderPersonId}
+                  payerName={load.detail.senderName}
+                  proofId={load.detail.proofId}
+                  owedSen={load.detail.claimedAmountSen}
+                  currency={currency}
+                  onSaved={settle}
+                  onStale={() => router.refresh()}
+                />
+              ) : (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="self-start"
+                  disabled={busy !== undefined}
+                  aria-expanded={false}
+                  onClick={() => setCashOpen(true)}
+                >
+                  <BanknoteIcon aria-hidden="true" />
+                  {tCash("instead")}
+                </Button>
+              )}
+            </section>
+          ) : undefined}
         </div>
       )}
     </ResponsiveSheet>

@@ -41,7 +41,7 @@ export default async function PaymentSettingsPage() {
         <h1 className="type-title md:type-display">{t("title")}</h1>
         <p className="max-w-prose text-text-muted">{t("intro")}</p>
       </div>
-      <PaymentsTabs current="settings" showSettings />
+      <PaymentsTabs current="settings" caller={caller} />
       <PaymentSettingsForm initial={settings} />
     </div>
   );

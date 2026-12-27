@@ -8,7 +8,7 @@ import { PaymentsTabs } from "@/features/payments/components/payments-tabs";
 import { PaymentsLive } from "@/features/payments/components/use-payments-live";
 import { getOwedList, OWED_PAGE_SIZE } from "@/features/payments/queries";
 import { pageFromAddress } from "@/features/payments/schemas";
-import { adminGate, isOwner } from "@/lib/auth/admin-gate";
+import { adminGate } from "@/lib/auth/admin-gate";
 import { getCaller } from "@/lib/auth/caller";
 import { toViewer } from "@/lib/auth/viewer";
 import { getClubSettings } from "@/lib/club";
@@ -69,7 +69,7 @@ export default async function OwedPage({
           {t("intro", { n: read.data.total })}
         </p>
       </div>
-      <PaymentsTabs current="owed" showSettings={isOwner(gate.caller)} />
+      <PaymentsTabs current="owed" caller={gate.caller} />
       {read.data.rows.length === 0 ? (
         <p className="text-text-muted">{t("empty")}</p>
       ) : (

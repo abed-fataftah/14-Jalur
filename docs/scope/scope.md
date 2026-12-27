@@ -159,7 +159,7 @@ spec [0008](../specs/0008-payment-proof-approval/index.md) · code in `src/featu
 - [x] Design it (spec): `/architect payment proof & approval`
 - [ ] Build it: `/develop payment proof & approval`
   - [x] Receipts and approval: send a receipt, the queue, approve and reject, the board, the owed list, money pages, QR settings, undo (child 0001, AC-1 to AC-22)
-  - [ ] Cash and handovers: mark cash, cash held per helper, handover to the owner (child 0002, AC-23 to AC-29)
+  - [x] Cash and handovers: mark cash, cash held per helper, handover to the owner (child 0002, AC-23 to AC-29)
   - [ ] Pay timing and limits: pay first holds, due and block limits, the admin exception (child 0003, AC-30 to AC-40)
   - [ ] Receipt reading and statement: Claude reads receipts, checks and the matches pile, Approve all, Maybank statement matching (child 0004, AC-41 to AC-52)
 - [ ] Verify it: `/check verify payment proof & approval`

@@ -8,7 +8,7 @@ import { PaymentsTabs } from "@/features/payments/components/payments-tabs";
 import { ProofQueue } from "@/features/payments/components/proof-queue";
 import { getProofQueue, QUEUE_PAGE_SIZE } from "@/features/payments/queries";
 import { pageFromAddress } from "@/features/payments/schemas";
-import { adminGate, isOwner } from "@/lib/auth/admin-gate";
+import { adminGate } from "@/lib/auth/admin-gate";
 import { getCaller } from "@/lib/auth/caller";
 import { toViewer } from "@/lib/auth/viewer";
 import { getClubSettings } from "@/lib/club";
@@ -32,6 +32,10 @@ export default async function PaymentsPage({
     redirect(gate.to);
   }
   if (gate.kind === "noAccess") {
+    // A helper with cash but not payments has only the cash page (AC-27).
+    if (adminGate(caller, "/admin/payments/cash", "cash").kind === "open") {
+      redirect("/admin/payments/cash");
+    }
     return (
       <SupportScreen
         kind="noAccess"
@@ -70,7 +74,7 @@ export default async function PaymentsPage({
           {t("intro", { n: read.data.total })}
         </p>
       </div>
-      <PaymentsTabs current="receipts" showSettings={isOwner(gate.caller)} />
+      <PaymentsTabs current="receipts" caller={gate.caller} />
       {read.data.rows.length === 0 ? (
         <p className="text-text-muted">{t("empty")}</p>
       ) : undefined}

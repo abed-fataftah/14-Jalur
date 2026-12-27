@@ -8,6 +8,7 @@ import { formatMoney } from "@/lib/money";
 import { coverParam } from "../lib/states";
 import type { Money } from "../queries";
 import type { ProofStatus } from "../schemas";
+import { CashButton } from "./cash-button";
 import { PaymentsLive } from "./use-payments-live";
 import { WithdrawButton } from "./withdraw-button";
 
@@ -84,12 +85,25 @@ export async function MoneyView({
         </div>
       </dl>
 
-      {money.owedSen > 0 ? (
-        <Link href={payHref("")} className={cn(buttonVariants(), "self-start")}>
-          {money.isSelf
-            ? t("payAll")
-            : t("addReceiptFor", { name: money.name })}
-        </Link>
+      {money.owedSen > 0 || money.canRecordCash ? (
+        <div className="flex flex-wrap gap-3">
+          {money.owedSen > 0 ? (
+            <Link href={payHref("")} className={cn(buttonVariants())}>
+              {money.isSelf
+                ? t("payAll")
+                : t("addReceiptFor", { name: money.name })}
+            </Link>
+          ) : undefined}
+          {money.canRecordCash ? (
+            <CashButton
+              look="button"
+              payerPersonId={money.personId}
+              payerName={money.name}
+              owedSen={money.owedSen}
+              currency={currency}
+            />
+          ) : undefined}
+        </div>
       ) : undefined}
 
       <section aria-labelledby="money-open" className="flex flex-col gap-2">

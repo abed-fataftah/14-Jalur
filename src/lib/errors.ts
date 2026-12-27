@@ -87,6 +87,10 @@ export const ERROR_MESSAGE_KEYS = {
   proof_changed: "errors.proof_changed",
   invalid_reason: "errors.invalid_reason",
   proof_rows_are_final: "errors.general",
+  // Cash and handovers (spec 0008, child 2).
+  received_by_not_allowed: "errors.received_by_not_allowed",
+  more_than_held: "errors.more_than_held",
+  cash_already_handed_over: "errors.cash_already_handed_over",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

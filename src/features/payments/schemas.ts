@@ -162,6 +162,40 @@ export const searchPayMembersSchema = z.object({
 
 export type SearchPayMembersInput = z.input<typeof searchPayMembersSchema>;
 
+/**
+ * "Paid cash" (AC-23, AC-24): one cash payment from the payer. A booking
+ * covers that booking first; a proof covers its targets and closes it;
+ * neither covers the payer's balance. The owner may name who received it
+ * (AC-25); left out, it is the caller.
+ */
+export const recordCashSchema = z
+  .object({
+    requestId: z.uuid(),
+    payerPersonId: z.uuid(),
+    amountSen,
+    bookingId: z.uuid().optional(),
+    proofId: z.uuid().optional(),
+    receivedByPersonId: z.uuid().optional(),
+  })
+  .refine(
+    (value) => !(value.bookingId !== undefined && value.proofId !== undefined),
+  );
+
+export type RecordCashInput = z.input<typeof recordCashSchema>;
+
+/** The longest note a handover carries (AC-28). */
+export const MAX_HANDOVER_NOTE = 200;
+
+/** "Received from {helper}" (AC-28): cash a helper gave the owner. */
+export const recordHandoverSchema = z.object({
+  requestId: z.uuid(),
+  fromPersonId: z.uuid(),
+  amountSen,
+  note: optionalText(MAX_HANDOVER_NOTE),
+});
+
+export type RecordHandoverInput = z.input<typeof recordHandoverSchema>;
+
 /** One proof, for the detail view and its picture. */
 export const proofIdSchema = z.object({ proofId: z.uuid() });
 

@@ -1,6 +1,6 @@
 # Verify: payment proof and approval · spec 0008 · updated 2026-12-27
 
-_Steps derived from spec 0008 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Child 1 (receipts and approval) only so far; children 2 to 4 add theirs when built._
+_Steps derived from spec 0008 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Children 1 (receipts and approval) and 2 (cash and handovers) so far; children 3 and 4 add theirs when built._
 
 Setup for the UI steps: local database up, `pnpm dev --port 3100`, sign in as the seed owner (`+60123456701`) and the seed player (`+60123456702`), code `123456`. Use a club with a payments helper and a second player for the permission steps. Money rows are add only, so use a fresh club (or `pnpm db:reset`) when a step needs exact counts.
 
@@ -63,13 +63,38 @@ Setup for the UI steps: local database up, `pnpm dev --port 3100`, sign in as th
 - [ ] Money page "Paid by others" lines are live allocations whose payment payer is outside the person's merge family
 - [ ] Reject reason sentence comes from `messages/en.json` for each of the five codes
 
+### Child 2: cash and handovers
+
+Setup: in a fresh club, the owner, helper H with only `cash`, helper P with only `payments`, helper HP with both, and players A and B each booked on one game at RM 15.
+
+- [ ] As H, open the game's board → A's unpaid row has "Paid cash for A"; tap it → a sheet titled "Cash from A" with the amount prefilled to 15.00 and no "Who has the cash" choice → AC-23, AC-25
+- [ ] Save → toast "RM 15.00 in cash from A saved, held by H"; the row shows Paid and "Cash with H"; A's pitch card shows Paid → AC-23
+- [ ] Change the amount to 0 or 10000.00 → "Enter an amount above 0, up to 9,999.99." and nothing is saved → AC-23, AC-26
+- [ ] As the owner, open the board → B's row has "Paid cash"; the sheet shows "Who has the cash" with "Me (owner)" picked and H and HP listed (not P); pick H and save 20.00 → B is Paid, held by H, and B has RM 5.00 credit → AC-23, AC-25
+- [ ] As the owner, open `/admin/players/<A's member id>/money` with an open charge → "Paid cash" beside "Add receipt for A"; record 15.00 → the oldest open social charge is paid first, the owner holds it → AC-24
+- [ ] As A, send a receipt; as HP open it in the queue → "Paid cash instead" shows; tap it, save → toast, the receipt leaves the queue and shows Withdrawn on A's money page, the booking is Paid → AC-24
+- [ ] As H (cash, no payments) and as P (payments, no cash), open the same kind of receipt → no "Paid cash instead" → AC-24
+- [ ] As the owner, open `/admin/payments/cash` (the Cash tab) → the owner first (badge Owner, no handover button), then H with "Holds RM 35.00" and "Received from H"; "See H's entries" lists the cash newest first → AC-27
+- [ ] As H, Payments in the menu goes straight to `/admin/payments/cash` with only the Cash tab and only H's own amount and entries; `/admin/payments/cash?person=<owner id>` shows Owners only → AC-27
+- [ ] As the owner, "Received from H": the amount is prefilled to all H holds; try one sen more → "Enter an amount above 0, up to RM 35.00."; record 35.00 with note "Sunday" → H holds RM 0.00 and the entry "Handed to owner" shows → AC-28
+- [ ] On `/admin/activity`, undo H's cash entry for A → refused "This cash was already handed to the owner. Undo the handover first, then try again." → AC-29
+- [ ] Undo the handover (a reason is required) → H holds RM 35.00 again and the entry shows Undone; now undo A's cash entry with a reason → A's row is Unpaid again and H holds RM 20.00 → AC-29
+- [ ] Undo the "Paid cash instead" entry → the booking is Unpaid again and the receipt stays Withdrawn → AC-29
+- [ ] Activity sentences read "Recorded RM 15.00 in cash from A, held by H", "… instead of their receipt …" and "Recorded RM 35.00 in cash handed over by H"; a helper with only `cash` sees the cash rows → AC-23, AC-28
+
 ## Commands
 
 - [ ] `pnpm db:advisors` → "No issues found" → AC-14
 - [ ] `pnpm exec vitest run tests/db/activity-record.test.ts` → `send_proof`, `withdraw_proof`, `approve_proof`, `reject_proof`, `save_payment_settings` each write exactly one activity row with no names or full phones → AC-4, AC-7, AC-10, AC-12, AC-21
+- [ ] `pnpm exec vitest run tests/db/activity-record.test.ts` → `record_cash` and `record_handover` each write exactly one activity row → AC-23, AC-28
+- [ ] Database test (child 2): the AC-26 refusals in order (`not_allowed` for a player and for a helper without `cash`, `own_payment_not_allowed`, `invalid_amount`, `booking_not_found`, `received_by_not_allowed`, `proof_changed`); a used `request_id` returns the first result → AC-25, AC-26
+- [ ] Database test (child 2): `record_handover` refuses `not_allowed` (a helper), `more_than_held`, `invalid_input` (from the owner); held never goes below zero; undo of a handover twice → `activity_already_undone` → AC-28, AC-29
+- [ ] Database test (value sourcing): held = live cash in as receiver − live cash refunds − live handovers, through a merge (cash received by a merged person counts for the winner, and again for each after the merge is undone); payer = the booking charge's payer for a guest booked by a host; receiver defaults to the caller → AC-27, AC-25
+- [ ] Database test: undo of an older `payment_recorded` cash payment is also refused `cash_already_handed_over` once handed over → AC-29
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build` → clean
 
 ## Acceptance-criteria coverage
 
 - AC-1 pay screen order and tabs · AC-2 cover choice and amount · AC-3 picture rules · AC-4 two step upload and retry · AC-5 send refusals and dropped bookings · AC-6 admin attach · AC-7 withdraw · AC-8 state labels · AC-9 queue and detail · AC-10 approve · AC-11 short, over, paid by · AC-12 reject and send again · AC-13 decision refusals and race · AC-14 picture permission · AC-15 undo approve · AC-16 undo reject · AC-17 game board · AC-18 owed list · AC-19 money pages · AC-20 owe banner · AC-21 settings · AC-22 club QR
-- AC-23 to AC-52: added when children 2 to 4 are built
+- AC-23 paid cash on the board · AC-24 cash on the money view and paid cash instead · AC-25 who received it · AC-26 refusals and retry · AC-27 cash page and held amounts · AC-28 handover · AC-29 undo of cash and handovers
+- AC-30 to AC-52: added when children 3 and 4 are built

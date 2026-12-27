@@ -9,9 +9,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { trackEvent } from "@/lib/track";
 import { targetsForDatabase, type Allocated } from "./lib/states";
 import {
+  getCashReceivers,
   getPayScreen,
   getProofDetail,
   searchPayMembers as searchPayMembersRead,
+  type CashReceiver,
   type PayScreen,
   type ProofDetail,
 } from "./queries";
@@ -19,6 +21,8 @@ import {
   approveProofSchema,
   payPreviewSchema,
   proofIdSchema,
+  recordCashSchema,
+  recordHandoverSchema,
   rejectProofSchema,
   savePaymentSettingsSchema,
   searchPayMembersSchema,
@@ -28,6 +32,8 @@ import {
   type ApproveProofInput,
   type PayPreviewInput,
   type ProofIdInput,
+  type RecordCashInput,
+  type RecordHandoverInput,
   type RejectProofInput,
   type SavePaymentSettingsInput,
   type SearchPayMembersInput,
@@ -347,6 +353,131 @@ export async function searchPayMembers(
     return ok([]);
   }
   return ok(await searchPayMembersRead(await getCaller(), parsed.data.search));
+}
+
+const cashResultSchema = z.object({
+  allocated: z.array(allocatedSchema),
+  credit_sen: z.coerce.number().int(),
+  payer_name: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? undefined),
+  received_by_name: z
+    .string()
+    .nullish()
+    .transform((value) => value ?? undefined),
+  activity_id: z.uuid(),
+});
+
+/** What a cash entry did with the money, for the result sentence (AC-23). */
+export type CashRecorded = {
+  readonly allocated: readonly Allocated[];
+  readonly creditSen: number;
+  readonly payerName: string | undefined;
+  readonly receivedByName: string | undefined;
+  readonly activityId: string;
+};
+
+/**
+ * "Paid cash" (AC-23 to AC-26): one cash payment from the payer, held by
+ * whoever received it. With a booking it covers that booking first, with a
+ * receipt it covers what the receipt names and closes the receipt, else it
+ * covers the payer's balance oldest first. Postgres checks the cash power
+ * over the payer and refuses own money.
+ */
+export async function recordCash(
+  input: RecordCashInput,
+): Promise<ActionResult<CashRecorded>> {
+  const parsed = recordCashSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+  if (!(await signedIn())) {
+    return fail("not_signed_in");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("record_cash", {
+    request_id: parsed.data.requestId,
+    payer_person_id: parsed.data.payerPersonId,
+    amount_sen: parsed.data.amountSen,
+    booking_id: parsed.data.bookingId,
+    proof_id: parsed.data.proofId,
+    received_by_person_id: parsed.data.receivedByPersonId,
+  });
+  if (error) {
+    return failFromDatabase(error, "recordCash");
+  }
+
+  const result = cashResultSchema.parse(data);
+  trackEvent("cash_recorded", {
+    from:
+      parsed.data.proofId !== undefined
+        ? "queue"
+        : parsed.data.bookingId !== undefined
+          ? "board"
+          : "money",
+  });
+  refreshMoneyPages();
+  return ok({
+    allocated: result.allocated.map((row) => ({
+      chargeId: row.charge_id,
+      personId: row.person_id,
+      bookingId: row.booking_id,
+      amountSen: row.amount_sen,
+      name: row.display_name,
+      startsAt: row.starts_at,
+    })),
+    creditSen: result.credit_sen,
+    payerName: result.payer_name,
+    receivedByName: result.received_by_name,
+    activityId: result.activity_id,
+  });
+}
+
+/**
+ * "Received from {helper}" (AC-28): the owner records cash a helper handed
+ * over, never more than they hold. Owner only.
+ */
+export async function recordHandover(
+  input: RecordHandoverInput,
+): Promise<ActionResult<{ readonly activityId: string }>> {
+  const parsed = recordHandoverSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+  if (!(await signedIn())) {
+    return fail("not_signed_in");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("record_handover", {
+    request_id: parsed.data.requestId,
+    from_person_id: parsed.data.fromPersonId,
+    amount_sen: parsed.data.amountSen,
+    note: parsed.data.note,
+  });
+  if (error) {
+    return failFromDatabase(error, "recordHandover");
+  }
+  trackEvent("cash_handed_over");
+  refreshMoneyPages();
+  return ok({
+    activityId: z.object({ activity_id: z.uuid() }).parse(data).activity_id,
+  });
+}
+
+/** Who the caller may name as having received cash (AC-25). A read. */
+export async function loadCashReceivers(): Promise<
+  ActionResult<readonly CashReceiver[]>
+> {
+  const read = await getCashReceivers(await getCaller());
+  return read.ok
+    ? ok(read.data)
+    : failFromDatabase(
+        { code: "P0001", message: read.error },
+        "loadCashReceivers",
+      );
 }
 
 /** One receipt for the queue's detail view (AC-9). A read. */

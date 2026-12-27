@@ -340,6 +340,26 @@ const paymentSettingsChanged = z.object({
   }),
 });
 
+// Cash and handovers (spec 0008, child 2).
+const cashRecorded = z.object({
+  after: z.object({
+    amount_sen: sen,
+    credit_sen: sen,
+    charge_ids: z.array(z.uuid()),
+    payer_person_id: z.uuid(),
+    received_by_person_id: z.uuid(),
+    withdrawn_proof_id: z.uuid().optional(),
+  }),
+});
+
+const cashHandedOver = z.object({
+  after: z.object({
+    handover_id: z.uuid(),
+    from_person_id: z.uuid(),
+    amount_sen: sen,
+  }),
+});
+
 /** A change the record can put into words. */
 export type ActivityChange =
   | {
@@ -456,6 +476,20 @@ export type ActivityChange =
       readonly qr: "kept" | "set" | "removed";
     }
   | {
+      readonly action: "cash_recorded";
+      readonly amountSen: number;
+      readonly creditSen: number;
+      readonly payerPersonId: string;
+      readonly receivedByPersonId: string;
+      /** Set when the cash closed a waiting receipt ("Paid cash instead"). */
+      readonly withdrewProof: boolean;
+    }
+  | {
+      readonly action: "cash_handed_over";
+      readonly amountSen: number;
+      readonly fromPersonId: string;
+    }
+  | {
       readonly action: "undo";
       /** The change this row undid, or undefined when it can't be shown. */
       readonly original: ActivityChange | undefined;
@@ -488,6 +522,8 @@ export const ACTIVITY_ACTIONS = [
   "proof_approved",
   "proof_rejected",
   "payment_settings_changed",
+  "cash_recorded",
+  "cash_handed_over",
   "undo",
 ] as const;
 
@@ -498,6 +534,8 @@ export const MONEY_ACTIONS: readonly ActivityAction[] = [
   "charge_added",
   "payment_recorded",
   "proof_approved",
+  "cash_recorded",
+  "cash_handed_over",
 ];
 
 /**
@@ -741,6 +779,29 @@ export function toActivityChange(
       const shape = paymentSettingsChanged.safeParse({ after });
       return shape.success
         ? { action: "payment_settings_changed", qr: shape.data.after.qr }
+        : undefined;
+    }
+    case "cash_recorded": {
+      const shape = cashRecorded.safeParse({ after });
+      return shape.success
+        ? {
+            action: "cash_recorded",
+            amountSen: shape.data.after.amount_sen,
+            creditSen: shape.data.after.credit_sen,
+            payerPersonId: shape.data.after.payer_person_id,
+            receivedByPersonId: shape.data.after.received_by_person_id,
+            withdrewProof: shape.data.after.withdrawn_proof_id !== undefined,
+          }
+        : undefined;
+    }
+    case "cash_handed_over": {
+      const shape = cashHandedOver.safeParse({ after });
+      return shape.success
+        ? {
+            action: "cash_handed_over",
+            amountSen: shape.data.after.amount_sen,
+            fromPersonId: shape.data.after.from_person_id,
+          }
         : undefined;
     }
     case "undo":

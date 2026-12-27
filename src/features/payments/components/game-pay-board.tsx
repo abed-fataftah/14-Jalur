@@ -2,9 +2,11 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ReceiptIcon, UploadIcon } from "lucide-react";
 import { getGameBoard } from "@/features/payments/queries";
+import type { PayState } from "@/features/payments/schemas";
 import type { Caller } from "@/lib/auth/caller";
 import { getClubSettings } from "@/lib/club";
 import { formatMoney } from "@/lib/money";
+import { CashButton } from "./cash-button";
 import { PayStateChip } from "./pay-state-chip";
 import { PaymentsLive } from "./use-payments-live";
 
@@ -13,13 +15,21 @@ type GamePayBoardProps = {
   readonly gameId: string;
 };
 
+/** The rows that get "Paid cash" (AC-23). */
+const CASH_STATES: ReadonlySet<PayState> = new Set([
+  "unpaid",
+  "rejected",
+  "proof_sent",
+]);
+
 const ACTION =
   "inline-flex min-h-11 items-center gap-2 underline underline-offset-4 hover:text-highlight";
 
 /**
  * The paid and unpaid board of one game (spec 0008, AC-17): the counts and
  * totals, then one row per booking with its state, what it still owes, who
- * paid, the method of the latest payment, and quick actions. For the owner
+ * paid, the method of the latest payment (or who holds the cash), and quick
+ * actions, "Paid cash" among them (AC-23). For the owner
  * and helpers with payments or cash; anyone else sees nothing. The owner
  * game page reads again on the game signal, which every payment write sends.
  */
@@ -104,9 +114,11 @@ export async function GamePayBoard({ caller, gameId }: GamePayBoardProps) {
                     row.owedSen > 0
                       ? t("owes", { amount: money(row.owedSen) })
                       : undefined,
-                    row.method === undefined
-                      ? undefined
-                      : t(`method.${row.method}`),
+                    row.cashWithName === undefined
+                      ? row.method === undefined
+                        ? undefined
+                        : t(`method.${row.method}`)
+                      : t("cashWith", { name: row.cashWithName }),
                   ]
                     .filter((part) => part !== undefined)
                     .join(" · ")}
@@ -130,6 +142,16 @@ export async function GamePayBoard({ caller, gameId }: GamePayBoardProps) {
                     <UploadIcon aria-hidden="true" className="size-4" />
                     {t("addReceipt", { name: row.name })}
                   </Link>
+                ) : undefined}
+                {row.canRecordCash && CASH_STATES.has(row.state) ? (
+                  <CashButton
+                    look="link"
+                    payerPersonId={row.payerPersonId}
+                    payerName={row.name}
+                    bookingId={row.bookingId}
+                    owedSen={row.owedSen}
+                    currency={currency}
+                  />
                 ) : undefined}
               </div>
             </li>

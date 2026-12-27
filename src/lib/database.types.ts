@@ -32,6 +32,12 @@ export type Database = {
 "cancel_game":
 { Args: { "game_id": string,"request_id": string,"stop_series": boolean }; Returns: Json
                            },
+"cash_held":
+{ Args: { "person_id"?: string }; Returns: Json
+                           },
+"cash_receivers":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "club_qr_path":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -83,6 +89,12 @@ export type Database = {
                            },
 "proof_queue":
 { Args: { "page"?: number }; Returns: Json
+                           },
+"record_cash":
+{ Args: { "amount_sen": number,"booking_id"?: string,"payer_person_id": string,"proof_id"?: string,"received_by_person_id"?: string,"request_id": string }; Returns: Json
+                           },
+"record_handover":
+{ Args: { "amount_sen": number,"from_person_id": string,"note"?: string,"request_id": string }; Returns: Json
                            },
 "reject_proof":
 { Args: { "proof_id": string,"reason": string,"request_id": string,"version": number }; Returns: Json
@@ -375,6 +387,50 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "spots"
       referencedColumns: ["id","game_id"]
+    }
+                  ]
+                },"cash_handovers": {
+                  Row: {
+                    "actor_kind": string,"actor_person_id": string | null,"amount_sen": number,"club_id": string,"created_at": string,"from_person_id": string,"id": string,"note": string | null,"reverses_handover_id": string | null,"to_person_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actor_kind": string,"actor_person_id"?: string | null,"amount_sen": number,"club_id": string,"created_at"?: string,"from_person_id": string,"id"?: string,"note"?: string | null,"reverses_handover_id"?: string | null,"to_person_id": string
+                  }
+                  Update: {
+                    "actor_kind"?: string,"actor_person_id"?: string | null,"amount_sen"?: number,"club_id"?: string,"created_at"?: string,"from_person_id"?: string,"id"?: string,"note"?: string | null,"reverses_handover_id"?: string | null,"to_person_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "cash_handovers_actor_person_id_fkey"
+      columns: ["actor_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cash_handovers_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cash_handovers_from_person_id_fkey"
+      columns: ["from_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cash_handovers_reverses_handover_id_fkey"
+      columns: ["reverses_handover_id"]
+isOneToOne: false
+      referencedRelation: "cash_handovers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "cash_handovers_to_person_id_fkey"
+      columns: ["to_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
     }
                   ]
                 },"charges": {

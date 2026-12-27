@@ -256,6 +256,7 @@ const proofRowSchema = z.object({
   created_at: z.string(),
   path: z.string(),
   can_decide: z.boolean(),
+  can_cash_instead: z.boolean(),
   targets: targetsSchema,
 });
 
@@ -272,6 +273,8 @@ export type ProofRow = {
   readonly createdAt: string;
   /** False on the caller's own receipt: a helper with payments decides it. */
   readonly canDecide: boolean;
+  /** "Paid cash instead" shows: payments and cash over the sender (AC-24). */
+  readonly canCashInstead: boolean;
   readonly targets: readonly TargetView[];
   /** A 5 minute link to the picture, or undefined when it can not be made. */
   readonly imageUrl: string | undefined;
@@ -292,6 +295,7 @@ function toProofRow(
     claimedAmountSen: row.claimed_amount_sen,
     createdAt: row.created_at,
     canDecide: row.can_decide,
+    canCashInstead: row.can_cash_instead,
     targets: row.targets,
     imageUrl: urls.get(row.path),
   };
@@ -445,6 +449,9 @@ const boardRowSchema = z.object({
     .enum(["transfer", "qr", "cash", "grant"])
     .nullish()
     .transform((value) => value ?? undefined),
+  payer_person_id: z.uuid(),
+  cash_with_name: optionalText,
+  can_record_cash: z.boolean(),
   waiting_proof_id: optionalId,
   can_add_receipt: z.boolean(),
 });
@@ -474,6 +481,12 @@ export type BoardRow = {
   /** A waiting receipt the caller may open. */
   readonly waitingProofId: string | undefined;
   readonly canAddReceipt: boolean;
+  /** Whose money the booking is: the payer of its charge. */
+  readonly payerPersonId: string;
+  /** Who holds the cash that paid it, on a row paid in cash (AC-23). */
+  readonly cashWithName: string | undefined;
+  /** "Paid cash" shows: cash over the payer (AC-23). */
+  readonly canRecordCash: boolean;
 };
 
 /** A game's paid and unpaid board with its counts and totals. */
@@ -521,6 +534,9 @@ export async function getGameBoard(
         method: row.method,
         waitingProofId: row.waiting_proof_id,
         canAddReceipt: row.can_add_receipt,
+        payerPersonId: row.payer_person_id,
+        cashWithName: row.cash_with_name,
+        canRecordCash: row.can_record_cash,
       })),
       counts: {
         paid: parsed.paid,
@@ -605,6 +621,7 @@ const moneySchema = z.object({
   person_id: z.uuid(),
   display_name: optionalText,
   is_self: z.boolean(),
+  can_record_cash: z.boolean(),
   owed_sen: sen,
   credit_sen: sen,
   open_charges: z.array(
@@ -691,6 +708,8 @@ export type Money = {
   readonly personId: string;
   readonly name: string;
   readonly isSelf: boolean;
+  /** "Paid cash" toward this person's balance shows (AC-24). */
+  readonly canRecordCash: boolean;
   readonly owedSen: number;
   readonly creditSen: number;
   readonly openCharges: readonly OpenCharge[];
@@ -720,6 +739,7 @@ export async function getMoney(
       personId: parsed.person_id,
       name: parsed.display_name ?? "",
       isSelf: parsed.is_self,
+      canRecordCash: parsed.can_record_cash,
       owedSen: parsed.owed_sen,
       creditSen: parsed.credit_sen,
       openCharges: parsed.open_charges.map((row) => ({
@@ -874,4 +894,148 @@ export async function personOfMember(
     throw new Error(`payments.member_failed: ${error.code}`);
   }
   return data?.person_id ?? undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Cash (child 2, AC-25, AC-27)
+// ---------------------------------------------------------------------------
+
+/** Someone the caller may name as having received cash. */
+export type CashReceiver = {
+  readonly personId: string;
+  readonly name: string;
+  readonly isSelf: boolean;
+};
+
+/**
+ * Who the caller may name as having received cash (AC-25): for the owner,
+ * himself and every active helper with cash; for a helper, only themselves.
+ */
+export async function getCashReceivers(
+  caller: Caller,
+): Promise<Read<readonly CashReceiver[]>> {
+  if (caller.kind !== "person") {
+    return { ok: false, error: "not_signed_in" };
+  }
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("cash_receivers");
+  if (error) {
+    return failure(error, "cash_receivers");
+  }
+  const parsed = z
+    .array(
+      z.object({
+        person_id: z.uuid(),
+        display_name: optionalText,
+        is_self: z.boolean(),
+      }),
+    )
+    .parse(data);
+  return {
+    ok: true,
+    data: parsed.map((row) => ({
+      personId: row.person_id,
+      name: row.display_name ?? "",
+      isSelf: row.is_self,
+    })),
+  };
+}
+
+/** The kinds of line on a person's cash list. */
+export const CASH_ENTRY_KINDS = ["cash_in", "refund", "handover"] as const;
+export type CashEntryKind = (typeof CASH_ENTRY_KINDS)[number];
+
+const cashPageSchema = z.object({
+  is_owner: z.boolean(),
+  people: z.array(
+    z.object({
+      person_id: z.uuid(),
+      display_name: optionalText,
+      held_sen: sen,
+      is_owner: z.boolean(),
+    }),
+  ),
+  entries: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        kind: z.enum(CASH_ENTRY_KINDS),
+        amount_sen: sen,
+        at: z.string(),
+        other_name: optionalText,
+        reversed: z.boolean(),
+      }),
+    )
+    .optional(),
+});
+
+/** One person and the cash they hold now. */
+export type CashHolder = {
+  readonly personId: string;
+  readonly name: string;
+  readonly heldSen: number;
+  /** The owner's own row: what he holds, with no handover button. */
+  readonly isOwner: boolean;
+};
+
+/** One line on a person's cash list, newest first. */
+export type CashEntry = {
+  readonly id: string;
+  readonly kind: CashEntryKind;
+  readonly amountSen: number;
+  readonly at: string;
+  /** The payer for cash taken or refunded, the owner for a handover. */
+  readonly otherName: string;
+  readonly reversed: boolean;
+};
+
+/** The cash page: who holds what, and one person's entries when asked. */
+export type CashPage = {
+  /** The caller is the owner: sees everyone and records handovers. */
+  readonly isOwner: boolean;
+  readonly holders: readonly CashHolder[];
+  /** Set when one person is shown (always for a helper). */
+  readonly entries: readonly CashEntry[] | undefined;
+};
+
+/**
+ * The cash page (AC-27). The owner sees everyone holding cash, or one
+ * person's entries when a person is named. A helper with cash sees only
+ * their own held amount and entries.
+ */
+export async function getCashPage(
+  caller: Caller,
+  personId: string | undefined,
+): Promise<Read<CashPage>> {
+  if (caller.kind !== "person") {
+    return { ok: false, error: "not_signed_in" };
+  }
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("cash_held", {
+    person_id: personId,
+  });
+  if (error) {
+    return failure(error, "cash");
+  }
+  const parsed = cashPageSchema.parse(data);
+  return {
+    ok: true,
+    data: {
+      isOwner: parsed.is_owner,
+      holders: parsed.people.map((row) => ({
+        personId: row.person_id,
+        name: row.display_name ?? "",
+        heldSen: row.held_sen,
+        isOwner: row.is_owner,
+      })),
+      entries: parsed.entries?.map((row) => ({
+        id: row.id,
+        kind: row.kind,
+        amountSen: row.amount_sen,
+        at: row.at,
+        otherName: row.other_name ?? "",
+        reversed: row.reversed,
+      })),
+    },
+  };
 }

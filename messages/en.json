@@ -240,7 +240,10 @@
     "too_many_waiting": "You already have 10 receipts waiting. Wait for the club to check them first.",
     "proof_not_found": "That receipt is not there any more.",
     "proof_changed": "Someone else already decided this receipt. The list is up to date now.",
-    "invalid_reason": "Pick a reason from the list."
+    "invalid_reason": "Pick a reason from the list.",
+    "received_by_not_allowed": "Only the owner or a helper with cash rights can hold the cash, and never the person paying.",
+    "more_than_held": "That is more than they hold right now.",
+    "cash_already_handed_over": "This cash was already handed to the owner. Undo the handover first, then try again."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -772,7 +775,13 @@
         "kept": "Changed the payment settings",
         "set": "Changed the payment settings and the club QR",
         "removed": "Changed the payment settings and removed the club QR"
-      }
+      },
+      "cash_recorded": {
+        "plain": "Recorded {amount} in cash from {name}, held by {holder}",
+        "instead": "Recorded {amount} in cash from {name} instead of their receipt, held by {holder}",
+        "credit": "{sentence}, {credit} became credit"
+      },
+      "cash_handed_over": "Recorded {amount} in cash handed over by {name}"
     },
     "confirm": {
       "title": "Undo this?",
@@ -851,7 +860,8 @@
       "label": "Payments",
       "receipts": "Receipts",
       "owed": "Owed",
-      "settings": "Settings"
+      "settings": "Settings",
+      "cash": "Cash"
     },
     "pay": {
       "title": "Pay",
@@ -1016,7 +1026,8 @@
         "grant": "Credit given"
       },
       "openReceipt": "Open {name}'s receipt",
-      "addReceipt": "Add receipt for {name}"
+      "addReceipt": "Add receipt for {name}",
+      "cashWith": "Cash with {name}"
     },
     "money": {
       "title": "My money",
@@ -1078,6 +1089,52 @@
       "save": "Save",
       "saving": "Saving",
       "saved": "Payment settings saved"
+    },
+    "cash": {
+      "button": "Paid cash",
+      "buttonFor": "Paid cash for {name}",
+      "title": "Cash from {name}",
+      "amount": "Amount received",
+      "amountInvalid": "Enter an amount above 0, up to 9,999.99.",
+      "receivedBy": "Who has the cash",
+      "me": "Me ({name})",
+      "save": "Save cash",
+      "saving": "Saving…",
+      "saved": "{amount} in cash from {name} saved, held by {holder}",
+      "savedCredit": "{amount} in cash from {name} saved, held by {holder}. {credit} became credit",
+      "changed": "This receipt changed meanwhile. Look again before you save.",
+      "instead": "Paid cash instead",
+      "insteadHint": "Records the cash for what this receipt covers, and closes the receipt."
+    },
+    "handover": {
+      "button": "Received from {name}",
+      "title": "Cash from {name}",
+      "holds": "{name} holds {amount}.",
+      "amount": "Amount handed over",
+      "amountInvalid": "Enter an amount above 0, up to {held}.",
+      "note": "Note (optional)",
+      "save": "Record handover",
+      "saving": "Saving…",
+      "saved": "Recorded {amount} handed over by {name}"
+    },
+    "cashPage": {
+      "title": "Cash",
+      "introOwner": "The cash each person holds now. Record it when they hand it to you.",
+      "introHelper": "The cash you hold now, and where it came from.",
+      "owner": "Owner",
+      "holds": "Holds {amount}",
+      "openEntries": "See {name}'s entries",
+      "back": "Everyone's cash",
+      "empty": "Nobody holds cash right now.",
+      "entriesTitle": "{name}'s cash",
+      "entriesEmpty": "No cash entries yet.",
+      "reversed": "Undone",
+      "minus": "−{amount}",
+      "kind": {
+        "cash_in": "Cash from {name}",
+        "refund": "Cash refund to {name}",
+        "handover": "Handed to {name}"
+      }
     }
   }
 }

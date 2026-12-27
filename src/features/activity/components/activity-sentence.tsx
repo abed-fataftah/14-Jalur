@@ -205,6 +205,27 @@ export function useActivitySentence(currency: string): SentenceOf {
         });
       case "payment_settings_changed":
         return t(`sentence.payment_settings_changed.${change.qr}`);
+      case "cash_recorded": {
+        const values = {
+          name: nameOf(change.payerPersonId),
+          holder: nameOf(change.receivedByPersonId),
+          amount: money(change.amountSen),
+        };
+        const base = change.withdrewProof
+          ? t("sentence.cash_recorded.instead", values)
+          : t("sentence.cash_recorded.plain", values);
+        return change.creditSen > 0
+          ? t("sentence.cash_recorded.credit", {
+              sentence: base,
+              credit: money(change.creditSen),
+            })
+          : base;
+      }
+      case "cash_handed_over":
+        return t("sentence.cash_handed_over", {
+          name: nameOf(change.fromPersonId),
+          amount: money(change.amountSen),
+        });
       case "undo":
         return t("undoOf", { sentence: sentence(change.original, people) });
     }

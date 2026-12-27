@@ -1,6 +1,6 @@
 # Verify: payment proof and approval · spec 0008 · updated 2026-12-27
 
-_Steps derived from spec 0008 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Children 1 (receipts and approval) and 2 (cash and handovers) so far; children 3 and 4 add theirs when built._
+_Steps derived from spec 0008 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Children 1 (receipts and approval), 2 (cash and handovers) and 3 (pay timing and limits) so far; child 4 adds its steps when built._
 
 Setup for the UI steps: local database up, `pnpm dev --port 3100`, sign in as the seed owner (`+60123456701`) and the seed player (`+60123456702`), code `123456`. Use a club with a payments helper and a second player for the permission steps. Money rows are add only, so use a fresh club (or `pnpm db:reset`) when a step needs exact counts.
 
@@ -82,6 +82,29 @@ Setup: in a fresh club, the owner, helper H with only `cash`, helper P with only
 - [ ] Undo the "Paid cash instead" entry → the booking is Unpaid again and the receipt stays Withdrawn → AC-29
 - [ ] Activity sentences read "Recorded RM 15.00 in cash from A, held by H", "… instead of their receipt …" and "Recorded RM 35.00 in cash handed over by H"; a helper with only `cash` sees the cash rows → AC-23, AC-28
 
+### Child 3: pay timing and limits
+
+- [ ] As the owner, `/admin/games/new` → Payment shows "Pay later" picked; pick "Pay first" → "Time to pay" appears with 30 minutes, 1 hour (picked), 2 hours, 24 hours; save → the game saves → AC-30
+- [ ] Edit that game, switch to "Pay later" and save while a player holds a running hold → their countdown is gone after the page reads again; the activity sentence names "when players pay" → AC-30
+- [ ] As a player with no credit, drag onto an open spot of a pay first game → no payment step in the way; "Your payment" shows "Pay within 1 hour or this spot frees" with Pay → AC-31, AC-32
+- [ ] Same game, a player with enough credit books → no countdown (paid (credit)); an admin adds a player through Add a player → no countdown for that booking → AC-31
+- [ ] Move your own booking to another spot → the countdown keeps its end time → AC-31
+- [ ] Change the phone's clock by an hour and reload → the time left is the same (it comes from the server) → AC-32
+- [ ] With a screen reader on, wait two minutes → the countdown is read at most once a minute → AC-32
+- [ ] The owner's board for that game shows "Hold ends {time}" in club time on the unpaid row → AC-32
+- [ ] Tap Pay, send a receipt → the countdown is gone on the pitch and the pay screen; the board row shows Proof sent and no hold time → AC-33
+- [ ] Reject that receipt → the player's countdown starts again at the full hour (or ends at kickoff when the game is sooner) → AC-35
+- [ ] Withdraw a receipt once → the countdown restarts; send and withdraw again → the spot frees at the next minute → AC-35
+- [ ] Book a pay first game and send nothing; after the hold ends (set a 30 minute hold, or move `hold_until` back in SQL) the spot is open again within a minute, the booking's charge is reversed, and `/admin/activity` shows "Spot {n} freed: {name} did not pay in time" → AC-34
+- [ ] Open `/pay?booking={that booking}` → "Your spot was freed …" shows → AC-34
+- [ ] As the owner, `/admin/settings/payments` → "Payment due after (days)" 3 and "Booking blocked after (days)" 10; try 0, 31, or a block day not above the due day → the days error shows and nothing saves; save 4 and 12 → saved → AC-36
+- [ ] A player owing for a social game more than 3 days ago (club time) → the owe banner adds "Payment for {weekday} {day} {month} is overdue" → AC-37
+- [ ] Past 10 days, that player opens an open game → "Pay {amount} to book again" with Pay, the amount is all they owe; a drag is refused "You have a payment that is long overdue …"; moving a booking they already hold still works → AC-38
+- [ ] Send a receipt for that old game → the block lifts (they can book) → AC-38
+- [ ] As the owner, Add a player on another game and pick that player → "Owes {amount}, overdue since {date}"; save → the booking goes through → AC-39
+- [ ] `/admin/payments/owed` → the player's row shows Blocked and an Exception switch; turn it on → a note is required; save "Pays end of month" → the row reads "Exception: Pays end of month" and the player can book; turn it off → Blocked again → AC-40
+- [ ] As a helper without `payments`, the switch is not offered and the action is refused; the owner's own row has no switch → AC-40
+
 ## Commands
 
 - [ ] `pnpm db:advisors` → "No issues found" → AC-14
@@ -91,10 +114,19 @@ Setup: in a fresh club, the owner, helper H with only `cash`, helper P with only
 - [ ] Database test (child 2): `record_handover` refuses `not_allowed` (a helper), `more_than_held`, `invalid_input` (from the owner); held never goes below zero; undo of a handover twice → `activity_already_undone` → AC-28, AC-29
 - [ ] Database test (value sourcing): held = live cash in as receiver − live cash refunds − live handovers, through a merge (cash received by a merged person counts for the winner, and again for each after the merge is undone); payer = the booking charge's payer for a guest booked by a host; receiver defaults to the caller → AC-27, AC-25
 - [ ] Database test: undo of an older `payment_recorded` cash payment is also refused `cash_already_handed_over` once handed over → AC-29
+- [ ] Database test (child 3): `api.book_spot` on a pay first game sets `hold_until = least(now() + hold_minutes, starts_at)` and one `expire_hold` job; none on a pay later or free game, when credit covers it, or for `admin_add_booking` → AC-31
+- [ ] Database test (child 3): `expire_hold` after the hold ends sets `expired`, reverses the charge with reason `hold_expired` (paid money becomes credit), records one `booking_expired` row with the system actor; a job whose booking is paid or has a sent proof only clears `hold_until`; a job for a restarted hold that has not ended does nothing → AC-34
+- [ ] Database test (child 3, race): a receipt and the expiry at the same moment; whichever commits first wins: either the proof is sent and the booking stays, or the booking is expired and dropped from the proof's targets → AC-34
+- [ ] Database test (child 3): rejection restarts a hold capped at kickoff; only a self booking (`booked_by_person_id` resolves to the player) restarts; a second withdrawal sets `hold_until = now()`; "Paid cash instead" never restarts; undo of a rejection clears the hold → AC-35
+- [ ] Database test (value sourcing, days): a game on 1 Jan in Asia/Kuala_Lumpur with 3 due days is overdue from 5 Jan and blocks from 12 Jan; a game at 23:30 local is counted on its local date, not its UTC date; team charges and charges with no game never show → AC-37, AC-38
+- [ ] Database test (value sourcing, block): `club_members.block_exempt` lifts the block; the block message amount equals `app.balance(club, payer).owed_sen` for a child booked under a parent → AC-38, AC-40
+- [ ] Database test (child 3): `set_block_exempt` refuses `not_allowed` (helper without `payments`), `own_payment_not_allowed`, `reason_required` (on with no note), `not_a_member`; records one `block_exempt_changed` row → AC-40
+- [ ] `pnpm exec vitest run tests/db/activity-record.test.ts` → `set_block_exempt` writes exactly one activity row → AC-40
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build` → clean
 
 ## Acceptance-criteria coverage
 
 - AC-1 pay screen order and tabs · AC-2 cover choice and amount · AC-3 picture rules · AC-4 two step upload and retry · AC-5 send refusals and dropped bookings · AC-6 admin attach · AC-7 withdraw · AC-8 state labels · AC-9 queue and detail · AC-10 approve · AC-11 short, over, paid by · AC-12 reject and send again · AC-13 decision refusals and race · AC-14 picture permission · AC-15 undo approve · AC-16 undo reject · AC-17 game board · AC-18 owed list · AC-19 money pages · AC-20 owe banner · AC-21 settings · AC-22 club QR
 - AC-23 paid cash on the board · AC-24 cash on the money view and paid cash instead · AC-25 who received it · AC-26 refusals and retry · AC-27 cash page and held amounts · AC-28 handover · AC-29 undo of cash and handovers
-- AC-30 to AC-52: added when children 3 and 4 are built
+- AC-30 payment choice and pay later switch · AC-31 hold at self booking · AC-32 countdown and board time · AC-33 receipt clears the hold · AC-34 expiry, race and "spot was freed" · AC-35 restart on reject and withdraw · AC-36 day limits · AC-37 overdue banner · AC-38 block and pay to book again · AC-39 admin add warning · AC-40 exception switch
+- AC-41 to AC-52: added when child 4 is built

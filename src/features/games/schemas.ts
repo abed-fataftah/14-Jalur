@@ -14,6 +14,14 @@ const MAP_URL = /^https:\/\/\S+$/;
 /** Keeper spots open to everyone this many hours before kickoff (spec 0006, AC-4). */
 export const KEEPER_HOURS = { min: 0, max: 72, fallback: 24 } as const;
 
+/** When a booking is paid: after the game, or up front within a hold (spec 0008, AC-30). */
+export const PAYMENT_TIMINGS = ["later", "first"] as const;
+export type PaymentTiming = (typeof PAYMENT_TIMINGS)[number];
+
+/** How long a pay first booking is held before the spot frees, in minutes (AC-30). */
+export const HOLD_MINUTES = [30, 60, 120, 1440] as const;
+export const DEFAULT_HOLD_MINUTES = 60;
+
 /** The form fields an error can be shown under. */
 export type GameFormField =
   | "name"
@@ -26,7 +34,8 @@ export type GameFormField =
   | "playerLimit"
   | "price"
   | "fieldCost"
-  | "keepersOpenHours";
+  | "keepersOpenHours"
+  | "holdMinutes";
 
 /** A message key under one field, with the values it needs. */
 export type FieldError = {
@@ -78,6 +87,10 @@ export const gameFormSchema = z
     /** Hours before kickoff when keeper spots open to everyone (spec 0006, AC-4). */
     keepersOpenHours: z.number(),
     repeatWeekly: z.boolean(),
+    /** Pay later (the default) or pay first with a hold (spec 0008, AC-30). */
+    paymentTiming: z.enum(PAYMENT_TIMINGS),
+    /** The hold length; kept while pay later is chosen, sent only for pay first. */
+    holdMinutes: z.number(),
   })
   .superRefine((form, ctx) => {
     const issue = (
@@ -150,6 +163,9 @@ export const gameFormSchema = z
         max: KEEPER_HOURS.max,
       });
     }
+    if (!HOLD_MINUTES.some((minutes) => minutes === form.holdMinutes)) {
+      issue("holdMinutes", "errors.invalid_input");
+    }
   });
 
 export type GameFormValues = z.infer<typeof gameFormSchema>;
@@ -169,6 +185,9 @@ export type GameDetails = {
   readonly positionsMatter: boolean;
   readonly keepersOpenHours: number;
   readonly repeatWeekly: boolean;
+  readonly paymentTiming: PaymentTiming;
+  /** Set exactly when paymentTiming is "first". */
+  readonly holdMinutes: number | undefined;
 };
 
 export type GameFormCheck =
@@ -187,6 +206,7 @@ const FIELDS: readonly GameFormField[] = [
   "price",
   "fieldCost",
   "keepersOpenHours",
+  "holdMinutes",
 ];
 
 function asField(value: unknown): GameFormField | undefined {
@@ -252,6 +272,9 @@ export function checkGameForm(input: unknown): GameFormCheck {
       positionsMatter: form.positionsMatter,
       keepersOpenHours: form.keepersOpenHours,
       repeatWeekly: form.repeatWeekly,
+      paymentTiming: form.paymentTiming,
+      holdMinutes:
+        form.paymentTiming === "first" ? form.holdMinutes : undefined,
     },
   };
 }

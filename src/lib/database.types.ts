@@ -45,7 +45,7 @@ export type Database = {
 { Args: { "display_name": string,"favourite_position"?: string,"request_id": string }; Returns: Json
                            },
 "create_game":
-{ Args: { "duration_minutes": number,"field_cost_sen"?: number,"field_id": string,"formation": string,"keepers_open_hours": number,"local_date": string,"local_start": string,"name"?: string,"player_limit": number,"players_per_side": number,"positions_matter": boolean,"price_sen": number,"repeat_weekly": boolean,"request_id": string }; Returns: Json
+{ Args: { "duration_minutes": number,"field_cost_sen"?: number,"field_id": string,"formation": string,"hold_minutes"?: number,"keepers_open_hours": number,"local_date": string,"local_start": string,"name"?: string,"payment_timing"?: string,"player_limit": number,"players_per_side": number,"positions_matter": boolean,"price_sen": number,"repeat_weekly": boolean,"request_id": string }; Returns: Json
                            },
 "game_pay_board":
 { Args: { "game_id": string }; Returns: Json
@@ -71,6 +71,9 @@ export type Database = {
 { Args: { "game_id": string }; Returns: {
               "booking_id": string,"owed_sen": number,"paid_by_name": string,"reject_reason": string,"state": string
             }[]
+                           },
+"my_pay_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "owed_list":
 { Args: { "page"?: number }; Returns: Json
@@ -100,7 +103,7 @@ export type Database = {
 { Args: { "proof_id": string,"reason": string,"request_id": string,"version": number }; Returns: Json
                            },
 "save_payment_settings":
-{ Args: { "bank_account_holder"?: string,"bank_account_no"?: string,"bank_name"?: string,"payee_names": (string)[],"qr_pending_upload_id"?: string,"remove_qr"?: boolean,"request_id": string }; Returns: Json
+{ Args: { "bank_account_holder"?: string,"bank_account_no"?: string,"bank_name"?: string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names": (string)[],"qr_pending_upload_id"?: string,"remove_qr"?: boolean,"request_id": string }; Returns: Json
                            },
 "search_members_for_pay":
 { Args: { "search": string }; Returns: {
@@ -109,6 +112,9 @@ export type Database = {
                            },
 "send_proof":
 { Args: { "claimed_amount_sen": number,"method": string,"pending_upload_id": string,"request_id": string,"sender_person_id"?: string,"targets": Json }; Returns: Json
+                           },
+"set_block_exempt":
+{ Args: { "note"?: string,"on": boolean,"person_id": string,"request_id": string }; Returns: Json
                            },
 "set_helper_powers":
 { Args: { "member_id": string,"powers": (string)[],"request_id": string }; Returns: Json
@@ -128,6 +134,11 @@ export type Database = {
 "system_balance":
 { Args: { "club_id": string,"person_id": string }; Returns: {
               "credit_sen": number,"owed_sen": number
+            }[]
+                           },
+"system_blocked_payers":
+{ Args: { "club_id": string }; Returns: {
+              "overdue_since": string,"owed_sen": number,"person_id": string
             }[]
                            },
 "system_claim_jobs":
@@ -181,7 +192,7 @@ export type Database = {
 { Args: { "merge_id": string,"request_id": string }; Returns: Json
                            },
 "update_game":
-{ Args: { "apply_to": string,"duration_minutes": number,"expected_version": number,"field_cost_sen"?: number,"field_id": string,"formation": string,"game_id": string,"keepers_open_hours": number,"local_date": string,"local_start": string,"name"?: string,"player_limit": number,"players_per_side": number,"positions_matter": boolean,"price_sen": number,"repeat_weekly": boolean,"request_id": string }; Returns: Json
+{ Args: { "apply_to": string,"duration_minutes": number,"expected_version": number,"field_cost_sen"?: number,"field_id": string,"formation": string,"game_id": string,"hold_minutes"?: number,"keepers_open_hours": number,"local_date": string,"local_start": string,"name"?: string,"payment_timing"?: string,"player_limit": number,"players_per_side": number,"positions_matter": boolean,"price_sen": number,"repeat_weekly": boolean,"request_id": string }; Returns: Json
                            },
 "withdraw_proof":
 { Args: { "proof_id": string,"request_id": string,"version": number }; Returns: Json
@@ -353,14 +364,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "booked_by_person_id": string | null,"club_id": string,"created_at": string,"ended_at": string | null,"game_id": string,"id": string,"person_id": string,"spot_id": string,"status": string
+                    "booked_by_person_id": string | null,"club_id": string,"created_at": string,"ended_at": string | null,"game_id": string,"hold_restarted_by_withdraw": boolean,"hold_until": string | null,"id": string,"person_id": string,"spot_id": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "booked_by_person_id"?: string | null,"club_id": string,"created_at"?: string,"ended_at"?: string | null,"game_id": string,"id"?: string,"person_id": string,"spot_id": string,"status"?: string
+                    "booked_by_person_id"?: string | null,"club_id": string,"created_at"?: string,"ended_at"?: string | null,"game_id": string,"hold_restarted_by_withdraw"?: boolean,"hold_until"?: string | null,"id"?: string,"person_id": string,"spot_id": string,"status"?: string
                   }
                   Update: {
-                    "booked_by_person_id"?: string | null,"club_id"?: string,"created_at"?: string,"ended_at"?: string | null,"game_id"?: string,"id"?: string,"person_id"?: string,"spot_id"?: string,"status"?: string
+                    "booked_by_person_id"?: string | null,"club_id"?: string,"created_at"?: string,"ended_at"?: string | null,"game_id"?: string,"hold_restarted_by_withdraw"?: boolean,"hold_until"?: string | null,"id"?: string,"person_id"?: string,"spot_id"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -491,14 +502,14 @@ isOneToOne: false
                   ]
                 },"club_members": {
                   Row: {
-                    "club_id": string,"created_at": string,"display_name": string,"favourite_position": string | null,"id": string,"member_kind": string,"person_id": string,"role": string,"status": string
+                    "block_exempt": boolean,"block_exempt_note": string | null,"club_id": string,"created_at": string,"display_name": string,"favourite_position": string | null,"id": string,"member_kind": string,"person_id": string,"role": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "club_id": string,"created_at"?: string,"display_name": string,"favourite_position"?: string | null,"id"?: string,"member_kind": string,"person_id": string,"role"?: string,"status"?: string
+                    "block_exempt"?: boolean,"block_exempt_note"?: string | null,"club_id": string,"created_at"?: string,"display_name": string,"favourite_position"?: string | null,"id"?: string,"member_kind": string,"person_id": string,"role"?: string,"status"?: string
                   }
                   Update: {
-                    "club_id"?: string,"created_at"?: string,"display_name"?: string,"favourite_position"?: string | null,"id"?: string,"member_kind"?: string,"person_id"?: string,"role"?: string,"status"?: string
+                    "block_exempt"?: boolean,"block_exempt_note"?: string | null,"club_id"?: string,"created_at"?: string,"display_name"?: string,"favourite_position"?: string | null,"id"?: string,"member_kind"?: string,"person_id"?: string,"role"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -517,14 +528,14 @@ isOneToOne: false
                   ]
                 },"clubs": {
                   Row: {
-                    "allowed_phone_countries": (string)[],"bank_account_holder": string | null,"bank_account_no": string | null,"bank_name": string | null,"created_at": string,"currency": string,"id": string,"name": string,"payee_names": (string)[],"payment_qr_path": string | null,"slug": string,"time_zone": string
+                    "allowed_phone_countries": (string)[],"bank_account_holder": string | null,"bank_account_no": string | null,"bank_name": string | null,"created_at": string,"currency": string,"id": string,"name": string,"pay_block_days": number,"pay_due_days": number,"payee_names": (string)[],"payment_qr_path": string | null,"slug": string,"time_zone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"name": string,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"slug": string,"time_zone"?: string
+                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"name": string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"slug": string,"time_zone"?: string
                   }
                   Update: {
-                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"name"?: string,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"slug"?: string,"time_zone"?: string
+                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"name"?: string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"slug"?: string,"time_zone"?: string
                   }
                   Relationships: [
                     
@@ -577,14 +588,14 @@ isOneToOne: false
                   ]
                 },"games": {
                   Row: {
-                    "club_id": string,"created_at": string,"duration_minutes": number,"field_cost_sen": number | null,"field_id": string,"formation": string,"id": string,"keepers_open_hours": number,"name": string | null,"player_limit": number,"players_per_side": number,"positions_matter": boolean,"price_sen": number,"series_id": string | null,"starts_at": string,"status": string,"version": number
+                    "club_id": string,"created_at": string,"duration_minutes": number,"field_cost_sen": number | null,"field_id": string,"formation": string,"hold_minutes": number | null,"id": string,"keepers_open_hours": number,"name": string | null,"payment_timing": string,"player_limit": number,"players_per_side": number,"positions_matter": boolean,"price_sen": number,"series_id": string | null,"starts_at": string,"status": string,"version": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "club_id": string,"created_at"?: string,"duration_minutes"?: number,"field_cost_sen"?: number | null,"field_id": string,"formation": string,"id"?: string,"keepers_open_hours"?: number,"name"?: string | null,"player_limit": number,"players_per_side": number,"positions_matter"?: boolean,"price_sen": number,"series_id"?: string | null,"starts_at": string,"status"?: string,"version"?: number
+                    "club_id": string,"created_at"?: string,"duration_minutes"?: number,"field_cost_sen"?: number | null,"field_id": string,"formation": string,"hold_minutes"?: number | null,"id"?: string,"keepers_open_hours"?: number,"name"?: string | null,"payment_timing"?: string,"player_limit": number,"players_per_side": number,"positions_matter"?: boolean,"price_sen": number,"series_id"?: string | null,"starts_at": string,"status"?: string,"version"?: number
                   }
                   Update: {
-                    "club_id"?: string,"created_at"?: string,"duration_minutes"?: number,"field_cost_sen"?: number | null,"field_id"?: string,"formation"?: string,"id"?: string,"keepers_open_hours"?: number,"name"?: string | null,"player_limit"?: number,"players_per_side"?: number,"positions_matter"?: boolean,"price_sen"?: number,"series_id"?: string | null,"starts_at"?: string,"status"?: string,"version"?: number
+                    "club_id"?: string,"created_at"?: string,"duration_minutes"?: number,"field_cost_sen"?: number | null,"field_id"?: string,"formation"?: string,"hold_minutes"?: number | null,"id"?: string,"keepers_open_hours"?: number,"name"?: string | null,"payment_timing"?: string,"player_limit"?: number,"players_per_side"?: number,"positions_matter"?: boolean,"price_sen"?: number,"series_id"?: string | null,"starts_at"?: string,"status"?: string,"version"?: number
                   }
                   Relationships: [
                     {

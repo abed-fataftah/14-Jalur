@@ -243,7 +243,8 @@
     "invalid_reason": "Pick a reason from the list.",
     "received_by_not_allowed": "Only the owner or a helper with cash rights can hold the cash, and never the person paying.",
     "more_than_held": "That is more than they hold right now.",
-    "cash_already_handed_over": "This cash was already handed to the owner. Undo the handover first, then try again."
+    "cash_already_handed_over": "This cash was already handed to the owner. Undo the handover first, then try again.",
+    "payment_overdue": "You have a payment that is long overdue. Pay it to book again."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -522,6 +523,18 @@
     "positionsHelp": "On: players pick keeper, defender, midfielder or forward. Off: every spot is \"any\".",
     "keeperHours": "Keeper spots open to everyone",
     "keeperHoursHelp": "Hours before kickoff. 0 means anyone can take them at once.",
+    "payment": "Payment",
+    "paymentTiming": {
+      "later": "Pay later",
+      "first": "Pay first"
+    },
+    "paymentTimingHelp": {
+      "later": "Players book with no payment step and pay before or after the game.",
+      "first": "A player who books must pay or send a receipt in time, or the spot frees for someone else. A change applies to new bookings."
+    },
+    "hold": "Time to pay",
+    "holdOption": "{minutes, select, 30 {30 minutes} 60 {1 hour} 120 {2 hours} 1440 {24 hours} other {{minutes} minutes}}",
+    "holdHelp": "Never runs past kickoff.",
     "repeat": "Repeat every week",
     "repeatHelp": "The next game opens by itself as soon as this one ends.",
     "preview": "Preview · {n} a side · {formation} · {spots} spots",
@@ -631,6 +644,7 @@
       "player": "Player",
       "search": "Name or last 4 digits",
       "searchHelp": "Pick from the club's players. Past walk-ups are in the list too.",
+      "owes": "Owes {amount}, overdue since {weekday} {day} {month}",
       "noMatch": "No player with that name or number.",
       "name": "Name",
       "phone": "Phone (optional)",
@@ -719,7 +733,9 @@
           "field_cost_sen": "the field cost",
           "positions_matter": "whether positions matter",
           "name": "the name",
-          "keepers_open_hours": "when keeper spots open"
+          "keepers_open_hours": "when keeper spots open",
+          "payment_timing": "when players pay",
+          "hold_minutes": "the time to pay"
         }
       },
       "game_cancelled": {
@@ -766,6 +782,11 @@
         "transfer": "{name} sent a transfer receipt for {amount}"
       },
       "proof_withdrawn": "{name} withdrew a receipt",
+      "booking_expired": "Spot {slot} freed: {name} did not pay in time",
+      "block_exempt_changed": {
+        "on": "Let {name} keep booking while they owe",
+        "off": "Ended the booking exception for {name}"
+      },
       "proof_approved": {
         "plain": "Approved {amount} from {name}'s receipt",
         "credit": "Approved {amount} from {name}'s receipt, {credit} became credit"
@@ -847,7 +868,32 @@
     },
     "banner": {
       "owe": "You owe {amount}",
+      "overdue": "Payment for {weekday} {day} {month} is overdue",
       "help": "Pay by QR or transfer and send the receipt here.",
+      "pay": "Pay"
+    },
+    "exempt": {
+      "switch": "Exception",
+      "switchHelp": "Let {name} keep booking while they owe",
+      "title": "Let {name} keep booking",
+      "help": "{name} can book again while they still owe. Add a short note so the other admins know why.",
+      "note": "Note",
+      "save": "Turn on",
+      "saving": "Saving…",
+      "onSaved": "{name} can keep booking",
+      "offSaved": "The exception for {name} is off"
+    },
+    "hold": {
+      "left": "Pay within {time} or this spot frees",
+      "minutes": "{minutes, plural, one {# minute} other {# minutes}}",
+      "hoursMinutes": "{hours, plural, one {# hour} other {# hours}} {minutes, plural, =0 {} one {# minute} other {# minutes}}",
+      "ending": "Your time to pay is up. Checking your spot…",
+      "freed": "Your spot was freed because the time to pay ran out. You can book again if a spot is open, and this receipt still counts toward what you owe.",
+      "boardEnds": "Hold ends {time}"
+    },
+    "blocked": {
+      "title": "Pay {amount} to book again",
+      "help": "A payment is long overdue. Once you pay or send the receipt, you can book.",
       "pay": "Pay"
     },
     "spot": {
@@ -1001,6 +1047,8 @@
       "since": "Owes since {date}",
       "credit": "{amount} credit",
       "waiting": "{n, plural, one {# receipt waiting} other {# receipts waiting}}",
+      "blocked": "Blocked",
+      "exception": "Exception: {note}",
       "pages": "Pages",
       "previous": "Previous",
       "next": "Next",
@@ -1080,6 +1128,11 @@
       "payeeRemove": "Remove payee name {n}",
       "payeeAdd": "Add a name",
       "payeeTooLong": "A name is at most 80 letters.",
+      "limitsTitle": "Paying after social games",
+      "limitsHelp": "Team fees have no limit. The limits count days after the game day.",
+      "dueDays": "Payment due after (days)",
+      "blockDays": "Booking blocked after (days)",
+      "daysInvalid": "Payment due takes 1 to {dueMax} days. Booking blocked takes more days than that, up to {blockMax}.",
       "bankTitle": "Bank transfer",
       "bankName": "Bank",
       "accountNo": "Account number",

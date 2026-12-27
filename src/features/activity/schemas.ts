@@ -140,6 +140,8 @@ export const GAME_COLUMNS = [
   "positions_matter",
   "name",
   "keepers_open_hours",
+  "payment_timing",
+  "hold_minutes",
 ] as const;
 
 export type GameColumn = (typeof GAME_COLUMNS)[number];
@@ -332,6 +334,20 @@ const proofRejected = z.object({
   }),
 });
 
+// Pay timing and limits (spec 0008, child 3).
+const bookingExpired = z.object({
+  before: z.object({ slot_no: slot }),
+  after: z.object({
+    status: z.literal("expired"),
+    reversed_charge_id: z.uuid().optional(),
+    amount_sen: sen.optional(),
+  }),
+});
+
+const blockExemptChanged = z.object({
+  after: z.object({ person_id: z.uuid(), on: z.boolean() }),
+});
+
 const paymentSettingsChanged = z.object({
   after: z.object({
     qr: z.enum(["kept", "set", "removed"]),
@@ -484,6 +500,12 @@ export type ActivityChange =
       /** Set when the cash closed a waiting receipt ("Paid cash instead"). */
       readonly withdrewProof: boolean;
     }
+  | { readonly action: "booking_expired"; readonly slotNo: number }
+  | {
+      readonly action: "block_exempt_changed";
+      readonly personId: string;
+      readonly on: boolean;
+    }
   | {
       readonly action: "cash_handed_over";
       readonly amountSen: number;
@@ -524,6 +546,8 @@ export const ACTIVITY_ACTIONS = [
   "payment_settings_changed",
   "cash_recorded",
   "cash_handed_over",
+  "booking_expired",
+  "block_exempt_changed",
   "undo",
 ] as const;
 
@@ -801,6 +825,22 @@ export function toActivityChange(
             action: "cash_handed_over",
             amountSen: shape.data.after.amount_sen,
             fromPersonId: shape.data.after.from_person_id,
+          }
+        : undefined;
+    }
+    case "booking_expired": {
+      const shape = bookingExpired.safeParse({ before, after });
+      return shape.success
+        ? { action: "booking_expired", slotNo: shape.data.before.slot_no }
+        : undefined;
+    }
+    case "block_exempt_changed": {
+      const shape = blockExemptChanged.safeParse({ after });
+      return shape.success
+        ? {
+            action: "block_exempt_changed",
+            personId: shape.data.after.person_id,
+            on: shape.data.after.on,
           }
         : undefined;
     }

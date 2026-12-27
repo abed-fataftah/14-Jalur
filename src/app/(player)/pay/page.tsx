@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { SupportScreen } from "@/components/shell/support-screen";
+import { HoldCountdown } from "@/features/payments/components/hold-countdown";
 import { PayScreen } from "@/features/payments/components/pay-screen";
 import { targetsFromCover } from "@/features/payments/lib/states";
 import { getClubQr, getPayScreen } from "@/features/payments/queries";
@@ -66,8 +67,9 @@ export default async function PayPage({ searchParams }: PageProps<"/pay">) {
     );
   }
 
-  const [t, qr, { currency, timeZone }] = await Promise.all([
+  const [t, tHold, qr, { currency, timeZone }] = await Promise.all([
     getTranslations("payments.pay"),
+    getTranslations("payments.hold"),
     read.data.hasQr ? getClubQr(caller) : Promise.resolve(undefined),
     getClubSettings(),
   ]);
@@ -85,6 +87,20 @@ export default async function PayPage({ searchParams }: PageProps<"/pay">) {
             ? t("intro")
             : t("introFor", { name: read.data.senderName })}
         </p>
+        {read.data.bookingFreed ? (
+          <p
+            role="status"
+            className="max-w-prose rounded-md border border-warning bg-surface-1 p-4"
+          >
+            {tHold("freed")}
+          </p>
+        ) : undefined}
+        {read.data.hold === undefined ? undefined : (
+          <HoldCountdown
+            key={`${read.data.hold.holdUntil}:${read.data.hold.secondsLeft}`}
+            secondsLeft={read.data.hold.secondsLeft}
+          />
+        )}
       </div>
       <PayScreen
         screen={read.data}

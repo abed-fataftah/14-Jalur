@@ -226,6 +226,15 @@ export function useActivitySentence(currency: string): SentenceOf {
           name: nameOf(change.fromPersonId),
           amount: money(change.amountSen),
         });
+      case "booking_expired":
+        return t("sentence.booking_expired", { name, slot: change.slotNo });
+      case "block_exempt_changed":
+        return t(
+          change.on
+            ? "sentence.block_exempt_changed.on"
+            : "sentence.block_exempt_changed.off",
+          { name: nameOf(change.personId) },
+        );
       case "undo":
         return t("undoOf", { sentence: sentence(change.original, people) });
     }

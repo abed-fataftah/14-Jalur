@@ -3,7 +3,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { SupportScreen } from "@/components/shell/support-screen";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { BlockExemptSwitch } from "@/features/payments/components/block-exempt-switch";
 import { PaymentsTabs } from "@/features/payments/components/payments-tabs";
 import { PaymentsLive } from "@/features/payments/components/use-payments-live";
 import { getOwedList, OWED_PAGE_SIZE } from "@/features/payments/queries";
@@ -20,7 +22,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // The owed list (spec 0008, AC-18): everyone who owes, oldest open charge
-// first, 30 a page. A row opens that person's money view.
+// first, 30 a page. A row opens that person's money view. A player past the
+// block limit shows Blocked, or their exception, with its switch (AC-40).
 export default async function OwedPage({
   searchParams,
 }: PageProps<"/admin/payments/owed">) {
@@ -78,10 +81,19 @@ export default async function OwedPage({
             const body = (
               <>
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="font-semibold">
-                    {row.last4 === undefined
-                      ? row.name
-                      : t("who", { name: row.name, last4: row.last4 })}
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold">
+                      {row.last4 === undefined
+                        ? row.name
+                        : t("who", { name: row.name, last4: row.last4 })}
+                    </span>
+                    {row.exemptNote !== undefined ? (
+                      <span className="min-w-0 break-words text-text-muted type-small">
+                        {t("exception", { note: row.exemptNote })}
+                      </span>
+                    ) : row.blocked ? (
+                      <Badge variant="danger">{t("blocked")}</Badge>
+                    ) : undefined}
                   </span>
                   <span className="text-text-muted type-small">
                     {[
@@ -110,7 +122,10 @@ export default async function OwedPage({
               </>
             );
             return (
-              <li key={row.personId} className="border-b border-hairline">
+              <li
+                key={row.personId}
+                className="flex flex-col border-b border-hairline"
+              >
                 {row.memberId === undefined ? (
                   <span className="flex min-h-16 items-center gap-4 py-3">
                     {body}
@@ -123,6 +138,16 @@ export default async function OwedPage({
                     {body}
                   </Link>
                 )}
+                {row.canExempt &&
+                (row.blocked || row.exemptNote !== undefined) ? (
+                  <span className="flex justify-end pb-3">
+                    <BlockExemptSwitch
+                      personId={row.personId}
+                      name={row.name}
+                      note={row.exemptNote}
+                    />
+                  </span>
+                ) : undefined}
               </li>
             );
           })}

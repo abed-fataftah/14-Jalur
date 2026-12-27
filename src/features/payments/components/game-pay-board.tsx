@@ -5,6 +5,7 @@ import { getGameBoard } from "@/features/payments/queries";
 import type { PayState } from "@/features/payments/schemas";
 import type { Caller } from "@/lib/auth/caller";
 import { getClubSettings } from "@/lib/club";
+import { dateWords } from "@/lib/game-time";
 import { formatMoney } from "@/lib/money";
 import { CashButton } from "./cash-button";
 import { PayStateChip } from "./pay-state-chip";
@@ -38,8 +39,9 @@ export async function GamePayBoard({ caller, gameId }: GamePayBoardProps) {
   if (!board.ok || caller.kind !== "person") {
     return undefined;
   }
-  const [t, locale, { currency }] = await Promise.all([
+  const [t, tHold, locale, { currency, timeZone }] = await Promise.all([
     getTranslations("payments.board"),
+    getTranslations("payments.hold"),
     getLocale(),
     getClubSettings(),
   ]);
@@ -123,6 +125,13 @@ export async function GamePayBoard({ caller, gameId }: GamePayBoardProps) {
                     .filter((part) => part !== undefined)
                     .join(" · ")}
                 </span>
+                {row.holdUntil === undefined ? undefined : (
+                  <span className="text-warning tabular-nums type-small">
+                    {tHold("boardEnds", {
+                      time: dateWords(row.holdUntil, timeZone, locale).time,
+                    })}
+                  </span>
+                )}
               </div>
               <div className="flex flex-wrap gap-x-4">
                 {row.waitingProofId === undefined ? undefined : (

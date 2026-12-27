@@ -26,6 +26,7 @@ import {
   rejectProofSchema,
   savePaymentSettingsSchema,
   searchPayMembersSchema,
+  setBlockExemptSchema,
   sendProofSchema,
   startUploadSchema,
   withdrawProofSchema,
@@ -36,6 +37,7 @@ import {
   type RecordHandoverInput,
   type RejectProofInput,
   type SavePaymentSettingsInput,
+  type SetBlockExemptInput,
   type SearchPayMembersInput,
   type SendProofInput,
   type StartUploadInput,
@@ -304,6 +306,8 @@ export async function savePaymentSettings(
     bank_account_holder: parsed.data.bankAccountHolder,
     qr_pending_upload_id: parsed.data.qrPendingUploadId,
     remove_qr: parsed.data.removeQr,
+    pay_due_days: parsed.data.payDueDays,
+    pay_block_days: parsed.data.payBlockDays,
   });
   if (error) {
     return failFromDatabase(error, "savePaymentSettings");
@@ -461,6 +465,43 @@ export async function recordHandover(
     return failFromDatabase(error, "recordHandover");
   }
   trackEvent("cash_handed_over");
+  refreshMoneyPages();
+  return ok({
+    activityId: z.object({ activity_id: z.uuid() }).parse(data).activity_id,
+  });
+}
+
+/**
+ * Turns a player's booking exception on (with a note) or off, so they may
+ * keep booking while they owe (AC-40). The owner, or a helper with payments
+ * over that player; never on oneself.
+ */
+export async function setBlockExempt(
+  input: SetBlockExemptInput,
+): Promise<ActionResult<{ readonly activityId: string }>> {
+  const parsed = setBlockExemptSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail(
+      input.on === true && (input.note ?? "").trim() === ""
+        ? "reason_required"
+        : "invalid_input",
+    );
+  }
+  if (!(await signedIn())) {
+    return fail("not_signed_in");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("set_block_exempt", {
+    request_id: parsed.data.requestId,
+    person_id: parsed.data.personId,
+    on: parsed.data.on,
+    note: parsed.data.on ? parsed.data.note : undefined,
+  });
+  if (error) {
+    return failFromDatabase(error, "setBlockExempt");
+  }
+  trackEvent("block_exempt_changed");
   refreshMoneyPages();
   return ok({
     activityId: z.object({ activity_id: z.uuid() }).parse(data).activity_id,

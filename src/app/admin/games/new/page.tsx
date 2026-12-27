@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { SupportScreen } from "@/components/shell/support-screen";
 import { GameForm } from "@/features/games/components/game-form";
 import { listFields } from "@/features/games/queries";
-import { KEEPER_HOURS } from "@/features/games/schemas";
+import { DEFAULT_HOLD_MINUTES, KEEPER_HOURS } from "@/features/games/schemas";
 import { adminGate } from "@/lib/auth/admin-gate";
 import { getCaller } from "@/lib/auth/caller";
 import { toViewer } from "@/lib/auth/viewer";
@@ -61,6 +61,8 @@ export default async function NewGamePage() {
         positionsMatter: true,
         keepersOpenHours: KEEPER_HOURS.fallback,
         repeatWeekly: false,
+        paymentTiming: "later",
+        holdMinutes: DEFAULT_HOLD_MINUTES,
       }}
     />
   );

@@ -102,6 +102,22 @@ export type Read<T> =
 // The pay screen (AC-1, AC-2, AC-6, AC-22)
 // ---------------------------------------------------------------------------
 
+/** A pay first hold as the server counts it (spec 0008, AC-32). */
+const holdSchema = z.object({
+  hold_until: z.string(),
+  seconds_left: z.number().int().min(0),
+});
+
+/** A running hold: when it ends, and the seconds left by the database clock. */
+export type Hold = {
+  readonly holdUntil: string;
+  readonly secondsLeft: number;
+};
+
+function toHold(data: z.infer<typeof holdSchema>): Hold {
+  return { holdUntil: data.hold_until, secondsLeft: data.seconds_left };
+}
+
 const payScreenSchema = z.object({
   sender_person_id: z.uuid(),
   sender_name: optionalText,
@@ -115,6 +131,8 @@ const payScreenSchema = z.object({
   bank_account_no: optionalText,
   bank_account_holder: optionalText,
   has_qr: z.boolean(),
+  booking_freed: z.boolean(),
+  hold: holdSchema.nullish(),
 });
 
 /** Everything the pay screen shows before the player picks a picture. */
@@ -136,6 +154,10 @@ export type PayScreen = {
     readonly holder: string | undefined;
   };
   readonly hasQr: boolean;
+  /** The booking the screen opened from was freed by its hold (AC-34). */
+  readonly bookingFreed: boolean;
+  /** The opened booking's running hold, while it is unpaid or rejected (AC-32). */
+  readonly hold: Hold | undefined;
 };
 
 function toPayScreen(data: z.infer<typeof payScreenSchema>): PayScreen {
@@ -154,6 +176,11 @@ function toPayScreen(data: z.infer<typeof payScreenSchema>): PayScreen {
       holder: data.bank_account_holder,
     },
     hasQr: data.has_qr,
+    bookingFreed: data.booking_freed,
+    hold:
+      data.hold === null || data.hold === undefined
+        ? undefined
+        : toHold(data.hold),
   };
 }
 
@@ -454,6 +481,7 @@ const boardRowSchema = z.object({
   can_record_cash: z.boolean(),
   waiting_proof_id: optionalId,
   can_add_receipt: z.boolean(),
+  hold_until: optionalText,
 });
 
 const boardSchema = z.object({
@@ -475,6 +503,8 @@ export type BoardRow = {
   readonly slotNo: number;
   readonly state: PayState;
   readonly rejectReason: RejectReason | undefined;
+  /** When a running pay first hold ends; only while unpaid or rejected (AC-32). */
+  readonly holdUntil: string | undefined;
   readonly owedSen: number;
   readonly paidByName: string | undefined;
   readonly method: "transfer" | "qr" | "cash" | "grant" | undefined;
@@ -527,6 +557,7 @@ export async function getGameBoard(
         memberId: row.member_id,
         name: row.display_name ?? "",
         slotNo: row.slot_no,
+        holdUntil: row.hold_until,
         state: row.state,
         rejectReason: row.reject_reason,
         owedSen: row.owed_sen,
@@ -563,6 +594,10 @@ const owedRowSchema = z.object({
   credit_sen: sen,
   oldest_at: z.string(),
   waiting: sen,
+  blocked: z.boolean(),
+  exempt: z.boolean(),
+  exempt_note: optionalText,
+  can_exempt: z.boolean(),
 });
 
 /** One payer who owes. */
@@ -575,6 +610,12 @@ export type OwedRow = {
   readonly creditSen: number;
   readonly oldestAt: string;
   readonly waiting: number;
+  /** Past the block limit with no receipt waiting (AC-38), exception or not. */
+  readonly blocked: boolean;
+  /** The admin exception: undefined when off, else its note (AC-40). */
+  readonly exemptNote: string | undefined;
+  /** False on the caller's own row: nobody decides their own money. */
+  readonly canExempt: boolean;
 };
 
 /** Everyone who owes, oldest open charge first, 30 a page (AC-18). */
@@ -608,6 +649,9 @@ export async function getOwedList(
         creditSen: row.credit_sen,
         oldestAt: row.oldest_at,
         waiting: row.waiting,
+        blocked: row.blocked,
+        exemptNote: row.exempt ? (row.exempt_note ?? "") : undefined,
+        canExempt: row.can_exempt,
       })),
     },
   };
@@ -789,6 +833,89 @@ export async function getMyOwedSen(caller: Caller): Promise<number> {
   return Number(data[0]?.owed_sen ?? 0);
 }
 
+/** One overdue charge of the caller's payer (AC-37). */
+export type OverdueCharge = {
+  readonly chargeId: string;
+  readonly gameId: string;
+  /** The game's date in the club time zone, YYYY-MM-DD. */
+  readonly gameDate: string;
+  readonly daysOverdue: number;
+  readonly openSen: number;
+};
+
+/** The caller's holds, overdue charges and block, for the pitch and banners. */
+export type MyPayStatus = {
+  readonly holds: readonly (Hold & {
+    readonly bookingId: string;
+    readonly gameId: string;
+  })[];
+  readonly overdue: readonly OverdueCharge[];
+  /** True when a new self booking is refused with payment_overdue (AC-38). */
+  readonly blocked: boolean;
+  /** Everything the payer owes, the amount "Pay {amount} to book again" names. */
+  readonly owedSen: number;
+};
+
+const myPayStatusSchema = z.object({
+  holds: z.array(
+    holdSchema.extend({ booking_id: z.uuid(), game_id: z.uuid() }),
+  ),
+  overdue: z.array(
+    z.object({
+      charge_id: z.uuid(),
+      game_id: z.uuid(),
+      game_date: z.string(),
+      days_overdue: z.number().int(),
+      open_sen: sen,
+    }),
+  ),
+  blocked: z.boolean(),
+  owed_sen: sen,
+});
+
+const NO_PAY_STATUS: MyPayStatus = {
+  holds: [],
+  overdue: [],
+  blocked: false,
+  owedSen: 0,
+};
+
+/**
+ * The caller's running holds (seconds left by the database clock), overdue
+ * charges and whether they may book themselves (AC-32, AC-37, AC-38).
+ * Empty for anyone who is not an active member.
+ */
+export async function getMyPayStatus(caller: Caller): Promise<MyPayStatus> {
+  if (caller.kind !== "person" || caller.status !== "active") {
+    return NO_PAY_STATUS;
+  }
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("my_pay_status");
+  if (error) {
+    throw new Error(`payments.pay_status_failed: ${error.code}`);
+  }
+  if (data === null) {
+    return NO_PAY_STATUS;
+  }
+  const parsed = myPayStatusSchema.parse(data);
+  return {
+    holds: parsed.holds.map((hold) => ({
+      ...toHold(hold),
+      bookingId: hold.booking_id,
+      gameId: hold.game_id,
+    })),
+    overdue: parsed.overdue.map((row) => ({
+      chargeId: row.charge_id,
+      gameId: row.game_id,
+      gameDate: row.game_date,
+      daysOverdue: row.days_overdue,
+      openSen: row.open_sen,
+    })),
+    blocked: parsed.blocked,
+    owedSen: parsed.owed_sen,
+  };
+}
+
 /** The caller's own booking in a game and its money state (AC-8). */
 export type MyBookingPay = {
   readonly bookingId: string;
@@ -841,6 +968,8 @@ export async function getPaymentSettings(caller: Caller): Promise<
       readonly bankAccountNo: string;
       readonly bankAccountHolder: string;
       readonly qrUrl: string | undefined;
+      readonly payDueDays: number;
+      readonly payBlockDays: number;
     }
   | undefined
 > {
@@ -854,7 +983,7 @@ export async function getPaymentSettings(caller: Caller): Promise<
   const { data, error } = await createSupabaseAdminClient()
     .from("clubs")
     .select(
-      "payee_names, payment_qr_path, bank_name, bank_account_no, bank_account_holder",
+      "payee_names, payment_qr_path, bank_name, bank_account_no, bank_account_holder, pay_due_days, pay_block_days",
     )
     .eq("id", caller.clubId)
     .single();
@@ -870,6 +999,8 @@ export async function getPaymentSettings(caller: Caller): Promise<
       data.payment_qr_path === null
         ? undefined
         : await signedReadUrl("club-assets", data.payment_qr_path),
+    payDueDays: data.pay_due_days,
+    payBlockDays: data.pay_block_days,
   };
 }
 

@@ -41,6 +41,8 @@ const FORM = {
   positionsMatter: true,
   keepersOpenHours: 24,
   repeatWeekly: true,
+  paymentTiming: "first",
+  holdMinutes: 120,
 };
 
 beforeEach(() => {
@@ -74,6 +76,8 @@ describe("createGame", () => {
       repeat_weekly: true,
       field_cost_sen: undefined,
       name: "Friday futsal",
+      payment_timing: "first",
+      hold_minutes: 120,
     });
     expect(trackEvent).toHaveBeenCalledWith("game_created");
     expect(revalidatePath).toHaveBeenCalledWith("/");

@@ -194,6 +194,7 @@ export default async function OwnerGamePage({
         game={game}
         players={players}
         allowedCountries={settings.allowedCountries}
+        currency={currency}
         dangerActions={
           game.canEdit ? (
             <OwnerGameDangerActions

@@ -39,6 +39,8 @@ type OwnerGameBookingProps = {
   readonly game: OwnerGameView;
   readonly players: readonly BookablePlayer[];
   readonly allowedCountries: readonly string[];
+  /** The club currency, for the owed warning in Add a player. */
+  readonly currency: string;
   /** Cancel this game and Stop the weekly game, for games power holders. */
   readonly dangerActions: ReactNode;
 };
@@ -55,6 +57,7 @@ export function OwnerGameBooking({
   game,
   players,
   allowedCountries,
+  currency,
   dangerActions,
 }: OwnerGameBookingProps) {
   const t = useTranslations();
@@ -456,6 +459,7 @@ export function OwnerGameBooking({
           initialSlot={addSlot ?? openSpots[0]?.slotNo}
           players={players}
           allowedCountries={allowedCountries}
+          currency={currency}
           onAdded={(name) => {
             setAddOpen(false);
             say(t("ownerGame.add.added", { name }));

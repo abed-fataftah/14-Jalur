@@ -28,6 +28,8 @@ const VALID: GameFormValues = {
   positionsMatter: true,
   keepersOpenHours: 24,
   repeatWeekly: false,
+  paymentTiming: "later",
+  holdMinutes: 60,
 };
 
 function errorsOf(changes: Partial<GameFormValues>) {
@@ -55,6 +57,8 @@ describe("checkGameForm: a valid form", () => {
         positionsMatter: true,
         keepersOpenHours: 24,
         repeatWeekly: false,
+        paymentTiming: "later",
+        holdMinutes: undefined,
       },
     });
   });
@@ -206,6 +210,7 @@ describe("FORM_ORDER (AC-16)", () => {
       "price",
       "fieldCost",
       "keepersOpenHours",
+      "holdMinutes",
     ]);
   });
 });

@@ -7,7 +7,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useQuickUndo } from "@/features/activity/components/use-quick-undo";
 import { ResponsiveSheet } from "@/components/responsive-sheet";
 import { Button } from "@/components/ui/button";
@@ -34,6 +34,8 @@ import {
   PhoneFields,
 } from "@/features/sign-in/components/phone-fields";
 import type { ErrorMessageKey } from "@/lib/errors";
+import { calendarWords } from "@/lib/game-time";
+import { formatMoney } from "@/lib/money";
 import { parseMobile } from "@/lib/phone";
 import { addPlayer, lookUpPhone } from "../actions";
 import type { BookablePlayer } from "../queries";
@@ -63,6 +65,8 @@ type AddPlayerDialogProps = {
   readonly initialSlot: number | undefined;
   readonly players: readonly BookablePlayer[];
   readonly allowedCountries: readonly string[];
+  /** The club currency, for the owed warning (spec 0008, AC-39). */
+  readonly currency: string;
   /** After a save, with the name shown in the toast. */
   readonly onAdded: (name: string) => void;
 };
@@ -82,10 +86,12 @@ export function AddPlayerDialog({
   initialSlot,
   players,
   allowedCountries,
+  currency,
   onAdded,
 }: AddPlayerDialogProps) {
   const t = useTranslations("ownerGame.add");
   const tAll = useTranslations();
+  const locale = useLocale();
   const quickUndo = useQuickUndo();
   const ids = { spot: useId(), player: useId(), name: useId() };
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
@@ -129,6 +135,23 @@ export function AddPlayerDialog({
     return () => clearTimeout(timer);
   }, [valid, country, typed]);
   const shownMatch = valid ? match : undefined;
+  // A blocked player still books here; the admin sees what they owe (AC-39).
+  const pickedOwes =
+    picked === null
+      ? undefined
+      : players.find((player) => player.personId === picked.personId)?.owes;
+  const owesLine =
+    pickedOwes === undefined
+      ? undefined
+      : (() => {
+          const since = calendarWords(pickedOwes.overdueSince, locale);
+          return t("owes", {
+            amount: formatMoney(pickedOwes.owedSen, currency, locale),
+            weekday: since.weekdayShort,
+            day: since.day,
+            month: since.monthShort,
+          });
+        })();
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -293,6 +316,12 @@ export function AddPlayerDialog({
             </Combobox>
             <p id={`${ids.player}-help`} className="text-text-muted type-small">
               {t("searchHelp")}
+            </p>
+            <p
+              aria-live="polite"
+              className="font-semibold text-warning type-small empty:hidden"
+            >
+              {owesLine ?? ""}
             </p>
           </div>
         ) : (

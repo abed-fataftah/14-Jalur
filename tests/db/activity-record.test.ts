@@ -66,6 +66,7 @@ const RECORDED_WRAPPERS = [
   "reject_proof",
   "save_payment_settings",
   "send_proof",
+  "set_block_exempt",
   "set_helper_powers",
   "set_role",
   "stop_series",
@@ -524,6 +525,18 @@ const SCENARIOS: Record<RecordedWrapper, () => Promise<Call>> = {
         bank_account_no: "5140 1234 5678",
         bank_account_holder: "14 Jalur FC",
         qr_pending_upload_id: qr.pendingUploadId,
+      }),
+    );
+  },
+  set_block_exempt: async () => {
+    const { clubId, owner } = await clubWithOwner();
+    const player = await newPerson(clubId);
+    return run((request_id) =>
+      owner.client.schema("api").rpc("set_block_exempt", {
+        request_id,
+        person_id: player.personId,
+        on: true,
+        note: "Pays at the end of the month",
       }),
     );
   },

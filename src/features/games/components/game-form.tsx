@@ -35,7 +35,9 @@ import { createGame, updateGame } from "../actions";
 import type { FieldOption } from "../queries";
 import {
   FORM_ORDER,
+  HOLD_MINUTES,
   KEEPER_HOURS,
+  PAYMENT_TIMINGS,
   LENGTHS,
   PLAYERS_PER_SIDE,
   checkGameForm,
@@ -761,6 +763,95 @@ export function GameForm({
                 {errorLine("fieldCost")}
               </div>
             </div>
+
+            {/* Payment: pay later, or pay first with a hold (spec 0008, AC-30) */}
+            <div className="flex flex-col gap-2">
+              <span
+                id={`${idOf("paymentTiming")}-label`}
+                className="type-label"
+              >
+                {t("payment")}
+              </span>
+              <ToggleGroup
+                id={idOf("paymentTiming")}
+                aria-labelledby={`${idOf("paymentTiming")}-label`}
+                aria-describedby={`${idOf("paymentTiming")}-help`}
+                value={[values.paymentTiming]}
+                onValueChange={(picked) => {
+                  const next = PAYMENT_TIMINGS.find(
+                    (timing) => timing === picked[0],
+                  );
+                  if (next !== undefined) {
+                    change({ paymentTiming: next });
+                  }
+                }}
+              >
+                {PAYMENT_TIMINGS.map((timing) => (
+                  <ToggleGroupItem key={timing} value={timing}>
+                    {t(`paymentTiming.${timing}`)}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <p
+                id={`${idOf("paymentTiming")}-help`}
+                className="text-text-muted type-small"
+              >
+                {t(`paymentTimingHelp.${values.paymentTiming}`)}
+              </p>
+            </div>
+            {values.paymentTiming === "first" ? (
+              <div className="flex flex-col gap-2">
+                <span
+                  id={`${idOf("holdMinutes")}-label`}
+                  className="type-label"
+                >
+                  {t("hold")}
+                </span>
+                <Select
+                  items={HOLD_MINUTES.map((minutes) => ({
+                    value: String(minutes),
+                    label: t("holdOption", { minutes }),
+                  }))}
+                  value={String(values.holdMinutes)}
+                  onValueChange={(value) => {
+                    if (typeof value === "string") {
+                      change({ holdMinutes: Number(value) });
+                    }
+                  }}
+                >
+                  <SelectTrigger
+                    id={idOf("holdMinutes")}
+                    aria-labelledby={`${idOf("holdMinutes")}-label`}
+                    aria-invalid={invalid("holdMinutes")}
+                    aria-describedby={described(
+                      "holdMinutes",
+                      `${idOf("holdMinutes")}-help`,
+                    )}
+                    className="w-full max-w-60"
+                  >
+                    <SelectValue>
+                      {() => t("holdOption", { minutes: values.holdMinutes })}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {HOLD_MINUTES.map((minutes) => (
+                        <SelectItem key={minutes} value={String(minutes)}>
+                          {t("holdOption", { minutes })}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+                <p
+                  id={`${idOf("holdMinutes")}-help`}
+                  className="text-text-muted type-small"
+                >
+                  {t("holdHelp")}
+                </p>
+                {errorLine("holdMinutes")}
+              </div>
+            ) : undefined}
 
             {/* Switches, with the keeper hours under positions matter */}
             {(

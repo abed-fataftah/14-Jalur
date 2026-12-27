@@ -9,7 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { savePaymentSettings } from "../actions";
-import { isAccountNumber, MAX_PAYEE_NAMES } from "../schemas";
+import {
+  isAccountNumber,
+  MAX_PAYEE_NAMES,
+  PAY_BLOCK_DAYS,
+  PAY_DUE_DAYS,
+} from "../schemas";
 import {
   preparePicture,
   uploadPicture,
@@ -24,14 +29,24 @@ export type PaymentSettings = {
   readonly bankAccountHolder: string;
   /** A 5 minute link to the current QR, when one is set. */
   readonly qrUrl: string | undefined;
+  /** "Payment due after" in days (AC-36). */
+  readonly payDueDays: number;
+  /** "Booking blocked after" in days (AC-36). */
+  readonly payBlockDays: number;
 };
 
 type Errors = {
   readonly payees?: string;
   readonly account?: string;
   readonly qr?: string;
+  readonly days?: string;
   readonly form?: string;
 };
+
+/** A whole number typed in a days box, or NaN. Pure. */
+function daysOf(text: string): number {
+  return /^\d{1,2}$/.test(text.trim()) ? Number(text.trim()) : Number.NaN;
+}
 
 /**
  * Payment settings (spec 0008, AC-21), owner only: the club QR (upload a
@@ -54,6 +69,10 @@ export function PaymentSettingsForm({
     payees: useId(),
     qr: useId(),
     remove: useId(),
+    limits: useId(),
+    due: useId(),
+    block: useId(),
+    daysError: useId(),
   };
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [payees, setPayees] = useState<readonly string[]>(
@@ -66,6 +85,8 @@ export function PaymentSettingsForm({
     undefined,
   );
   const [removeQr, setRemoveQr] = useState(false);
+  const [dueText, setDueText] = useState(String(initial.payDueDays));
+  const [blockText, setBlockText] = useState(String(initial.payBlockDays));
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -74,7 +95,20 @@ export function PaymentSettingsForm({
     const names = payees
       .map((name) => name.trim())
       .filter((name) => name !== "");
+    const due = daysOf(dueText);
+    const block = daysOf(blockText);
+    const daysOk =
+      due >= PAY_DUE_DAYS.min &&
+      due <= PAY_DUE_DAYS.max &&
+      block > due &&
+      block <= PAY_BLOCK_DAYS.max;
     const next: Errors = {
+      days: daysOk
+        ? undefined
+        : t("daysInvalid", {
+            dueMax: PAY_DUE_DAYS.max,
+            blockMax: PAY_BLOCK_DAYS.max,
+          }),
       payees: names.some((name) => name.length > 80)
         ? t("payeeTooLong")
         : undefined,
@@ -84,7 +118,11 @@ export function PaymentSettingsForm({
           : undefined,
     };
     setErrors(next);
-    if (next.payees !== undefined || next.account !== undefined) {
+    if (
+      next.payees !== undefined ||
+      next.account !== undefined ||
+      next.days !== undefined
+    ) {
       return;
     }
 
@@ -107,6 +145,8 @@ export function PaymentSettingsForm({
       qrPendingUploadId:
         upload?.ok === true ? upload.pendingUploadId : undefined,
       removeQr,
+      payDueDays: due,
+      payBlockDays: block,
     });
     setBusy(false);
     if (!result.ok) {
@@ -312,6 +352,60 @@ export function PaymentSettingsForm({
             onChange={(event) => setHolder(event.target.value)}
           />
         </div>
+      </section>
+
+      <section aria-labelledby={ids.limits} className="flex flex-col gap-4">
+        <h2 id={ids.limits} className="type-h2">
+          {t("limitsTitle")}
+        </h2>
+        <p className="text-text-muted type-small">{t("limitsHelp")}</p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <label htmlFor={ids.due} className="type-label">
+              {t("dueDays")}
+            </label>
+            <Input
+              id={ids.due}
+              type="number"
+              inputMode="numeric"
+              min={PAY_DUE_DAYS.min}
+              max={PAY_DUE_DAYS.max}
+              step={1}
+              value={dueText}
+              aria-invalid={errors.days !== undefined}
+              aria-describedby={
+                errors.days === undefined ? undefined : ids.daysError
+              }
+              onChange={(event) => setDueText(event.target.value)}
+              className="max-w-40 tabular-nums"
+            />
+          </div>
+          <div className="flex flex-col gap-2">
+            <label htmlFor={ids.block} className="type-label">
+              {t("blockDays")}
+            </label>
+            <Input
+              id={ids.block}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={PAY_BLOCK_DAYS.max}
+              step={1}
+              value={blockText}
+              aria-invalid={errors.days !== undefined}
+              aria-describedby={
+                errors.days === undefined ? undefined : ids.daysError
+              }
+              onChange={(event) => setBlockText(event.target.value)}
+              className="max-w-40 tabular-nums"
+            />
+          </div>
+        </div>
+        {errors.days === undefined ? undefined : (
+          <p id={ids.daysError} className="text-danger type-small">
+            {errors.days}
+          </p>
+        )}
       </section>
 
       {errors.form === undefined ? undefined : (

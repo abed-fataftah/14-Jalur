@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { ChevronRightIcon, WalletIcon } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { getMyOwedSen } from "@/features/payments/queries";
+import { getMyOwedSen, getMyPayStatus } from "@/features/payments/queries";
 import type { Caller } from "@/lib/auth/caller";
 import { getClubSettings } from "@/lib/club";
+import { calendarWords } from "@/lib/game-time";
 import { formatMoney } from "@/lib/money";
 
 type OweBannerProps = {
@@ -13,9 +14,13 @@ type OweBannerProps = {
 /**
  * "You owe {amount}" (spec 0008, AC-20) on the games list and the pitch,
  * for a player who owes anything. It opens the pay screen on "My balance".
+ * When a game's payment is overdue (AC-37) it says so, oldest game first.
  */
 export async function OweBanner({ caller }: OweBannerProps) {
-  const owedSen = await getMyOwedSen(caller);
+  const [owedSen, status] = await Promise.all([
+    getMyOwedSen(caller),
+    getMyPayStatus(caller),
+  ]);
   if (owedSen <= 0) {
     return undefined;
   }
@@ -24,6 +29,9 @@ export async function OweBanner({ caller }: OweBannerProps) {
     getLocale(),
     getClubSettings(),
   ]);
+  const oldest = status.overdue[0];
+  const due =
+    oldest === undefined ? undefined : calendarWords(oldest.gameDate, locale);
 
   return (
     <Link
@@ -38,7 +46,17 @@ export async function OweBanner({ caller }: OweBannerProps) {
         <span className="font-semibold tabular-nums">
           {t("owe", { amount: formatMoney(owedSen, currency, locale) })}
         </span>
-        <span className="text-text-muted type-small">{t("help")}</span>
+        {due === undefined ? (
+          <span className="text-text-muted type-small">{t("help")}</span>
+        ) : (
+          <span className="font-semibold text-warning type-small">
+            {t("overdue", {
+              weekday: due.weekdayShort,
+              day: due.day,
+              month: due.monthShort,
+            })}
+          </span>
+        )}
       </span>
       <span className="flex flex-none items-center gap-1 type-label">
         {t("pay")}

@@ -41,6 +41,12 @@ export const MAX_TARGETS = 10;
 /** The most payee names the club keeps (AC-21). */
 export const MAX_PAYEE_NAMES = 5;
 
+/** "Payment due after" in days (AC-36). */
+export const PAY_DUE_DAYS = { min: 1, max: 30, fallback: 3 } as const;
+
+/** "Booking blocked after" in days, always above the due days (AC-36). */
+export const PAY_BLOCK_DAYS = { max: 60, fallback: 10 } as const;
+
 const amountSen = z.number().int().min(1).max(MAX_PRICE_SEN);
 
 /** One thing a receipt covers. */
@@ -138,10 +144,11 @@ export const savePaymentSettingsSchema = z
     bankAccountHolder: optionalText(80),
     qrPendingUploadId: z.uuid().optional(),
     removeQr: z.boolean(),
+    payDueDays: z.number().int().min(PAY_DUE_DAYS.min).max(PAY_DUE_DAYS.max),
+    payBlockDays: z.number().int().max(PAY_BLOCK_DAYS.max),
   })
-  .refine(
-    (value) => !(value.removeQr && value.qrPendingUploadId !== undefined),
-  );
+  .refine((value) => !(value.removeQr && value.qrPendingUploadId !== undefined))
+  .refine((value) => value.payBlockDays > value.payDueDays);
 
 export type SavePaymentSettingsInput = z.input<
   typeof savePaymentSettingsSchema
@@ -182,6 +189,21 @@ export const recordCashSchema = z
   );
 
 export type RecordCashInput = z.input<typeof recordCashSchema>;
+
+/** The longest note a booking exception carries (AC-40). */
+export const MAX_EXEMPT_NOTE = 200;
+
+/** The booking exception for one player who owes (AC-40): a note to turn it on. */
+export const setBlockExemptSchema = z
+  .object({
+    requestId: z.uuid(),
+    personId: z.uuid(),
+    on: z.boolean(),
+    note: optionalText(MAX_EXEMPT_NOTE),
+  })
+  .refine((value) => !value.on || value.note !== undefined);
+
+export type SetBlockExemptInput = z.input<typeof setBlockExemptSchema>;
 
 /** The longest note a handover carries (AC-28). */
 export const MAX_HANDOVER_NOTE = 200;

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type { Database } from "@/lib/database.types";
 import { serverEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { runReadReceipt } from "@/lib/receipts/job";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 /**
@@ -17,7 +18,10 @@ type Job = Database["public"]["Tables"]["jobs"]["Row"];
 type JobHandler = (job: Job) => Promise<void>;
 
 /** One handler per job kind. Features add theirs here (notices in feature 9). */
-const handlers: Record<string, JobHandler> = {};
+const handlers: Record<string, JobHandler> = {
+  // Reads a receipt picture with the Claude API (spec 0008, child 4).
+  read_receipt: runReadReceipt,
+};
 
 /** Compares in constant time, so the reply time tells an attacker nothing. */
 function secretMatches(given: string, expected: string): boolean {

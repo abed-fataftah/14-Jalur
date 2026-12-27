@@ -376,6 +376,16 @@ const cashHandedOver = z.object({
   }),
 });
 
+// Bank statements (spec 0008, child 4).
+const statementImported = z.object({
+  after: z.object({
+    statement_id: z.uuid(),
+    new_count: z.number().int().min(0),
+    skipped_count: z.number().int().min(0),
+    matched_count: z.number().int().min(0),
+  }),
+});
+
 /** A change the record can put into words. */
 export type ActivityChange =
   | {
@@ -512,6 +522,11 @@ export type ActivityChange =
       readonly fromPersonId: string;
     }
   | {
+      readonly action: "statement_imported";
+      readonly newCount: number;
+      readonly matchedCount: number;
+    }
+  | {
       readonly action: "undo";
       /** The change this row undid, or undefined when it can't be shown. */
       readonly original: ActivityChange | undefined;
@@ -548,6 +563,7 @@ export const ACTIVITY_ACTIONS = [
   "cash_handed_over",
   "booking_expired",
   "block_exempt_changed",
+  "statement_imported",
   "undo",
 ] as const;
 
@@ -825,6 +841,16 @@ export function toActivityChange(
             action: "cash_handed_over",
             amountSen: shape.data.after.amount_sen,
             fromPersonId: shape.data.after.from_person_id,
+          }
+        : undefined;
+    }
+    case "statement_imported": {
+      const shape = statementImported.safeParse({ after });
+      return shape.success
+        ? {
+            action: "statement_imported",
+            newCount: shape.data.after.new_count,
+            matchedCount: shape.data.after.matched_count,
           }
         : undefined;
     }

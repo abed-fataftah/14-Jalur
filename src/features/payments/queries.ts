@@ -6,14 +6,18 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { qrFileName, targetsForDatabase } from "./lib/states";
 import {
+  CHECK_CODES,
   PAY_METHODS,
   PAY_STATES,
   PROOF_STATUSES,
+  READING_STATUSES,
   REJECT_REASONS,
+  type CheckCode,
   type PayMethod,
   type PayState,
   type ProofStatus,
   type ProofTarget,
+  type ReadingStatus,
   type RejectReason,
 } from "./schemas";
 
@@ -271,6 +275,57 @@ export async function searchPayMembers(
 // The receipts queue and one receipt (AC-9, AC-14)
 // ---------------------------------------------------------------------------
 
+const readingSchema = z.object({
+  status: z.enum(READING_STATUSES),
+  reference_id: optionalText,
+  paid_at: optionalText,
+  amount_sen: sen.nullish().transform((value) => value ?? undefined),
+  payee_name: optionalText,
+});
+
+/** What the reader found on a receipt (spec 0008, AC-43). */
+export type Reading = {
+  readonly status: ReadingStatus;
+  readonly referenceId: string | undefined;
+  readonly paidAt: string | undefined;
+  readonly amountSen: number | undefined;
+  readonly payeeName: string | undefined;
+};
+
+const checkSchema = z.object({
+  code: z.enum(CHECK_CODES),
+  owed_sen: sen.optional(),
+  read_sen: sen.optional(),
+  proof_id: z.uuid().optional(),
+  at: z.string().optional(),
+  name: optionalText,
+});
+
+/**
+ * One warning on a receipt (AC-45, AC-46), with the detail it shows: what
+ * the targets owe now, or the earlier receipt a picture or reference was
+ * already used on.
+ */
+export type ProofCheck = {
+  readonly code: CheckCode;
+  readonly owedSen: number | undefined;
+  readonly readSen: number | undefined;
+  readonly otherProofId: string | undefined;
+  readonly otherAt: string | undefined;
+  readonly otherName: string | undefined;
+};
+
+function toCheck(row: z.infer<typeof checkSchema>): ProofCheck {
+  return {
+    code: row.code,
+    owedSen: row.owed_sen,
+    readSen: row.read_sen,
+    otherProofId: row.proof_id,
+    otherAt: row.at,
+    otherName: row.name,
+  };
+}
+
 const proofRowSchema = z.object({
   proof_id: z.uuid(),
   version: z.number().int(),
@@ -285,6 +340,10 @@ const proofRowSchema = z.object({
   can_decide: z.boolean(),
   can_cash_instead: z.boolean(),
   targets: targetsSchema,
+  reading: readingSchema.nullish().transform((value) => value ?? undefined),
+  checks: z.array(checkSchema),
+  bank_confirmed: z.boolean(),
+  pile: z.enum(["matches", "needs_look"]),
 });
 
 /** One waiting receipt as the queue shows it. */
@@ -305,6 +364,14 @@ export type ProofRow = {
   readonly targets: readonly TargetView[];
   /** A 5 minute link to the picture, or undefined when it can not be made. */
   readonly imageUrl: string | undefined;
+  /** What the reader found; undefined for a receipt with no reading. */
+  readonly reading: Reading | undefined;
+  /** Stored checks first, then live ones (AC-46). Empty means it reads clean. */
+  readonly checks: readonly ProofCheck[];
+  /** A statement line is matched to it (AC-47). */
+  readonly bankConfirmed: boolean;
+  /** Which part of the Receipts tab it shows in (AC-47). */
+  readonly pile: "matches" | "needs_look";
 };
 
 function toProofRow(
@@ -325,21 +392,50 @@ function toProofRow(
     canCashInstead: row.can_cash_instead,
     targets: row.targets,
     imageUrl: urls.get(row.path),
+    reading:
+      row.reading === undefined
+        ? undefined
+        : {
+            status: row.reading.status,
+            referenceId: row.reading.reference_id,
+            paidAt: row.reading.paid_at,
+            amountSen: row.reading.amount_sen,
+            payeeName: row.reading.payee_name,
+          },
+    checks: row.checks.map(toCheck),
+    bankConfirmed: row.bank_confirmed,
+    pile: row.pile,
   };
 }
 
 const queueSchema = z.object({
+  waiting: sen,
   total: sen,
   rows: z.array(proofRowSchema),
+  matches: z.array(proofRowSchema),
+  matches_sen: sen,
+  matches_confirmed: sen,
 });
 
-/** One page of the queue and how many receipts wait in all. */
+/**
+ * The Receipts tab (AC-9, AC-47): every Matches receipt with their read
+ * total and how many the bank confirmed, and one page of "Needs a look".
+ */
 export type ProofQueue = {
+  /** Every waiting receipt the caller sees, in both piles. */
+  readonly waiting: number;
+  /** "Needs a look" receipts in all; rows is one page of them. */
   readonly total: number;
   readonly rows: readonly ProofRow[];
+  readonly matches: readonly ProofRow[];
+  readonly matchesSen: number;
+  readonly matchesConfirmed: number;
 };
 
-/** Every waiting receipt of the club, oldest first, 20 a page (AC-9). */
+/**
+ * Every waiting receipt of the club, oldest first (AC-9), split into
+ * Matches and one page of 20 of "Needs a look" (AC-47).
+ */
 export async function getProofQueue(
   caller: Caller,
   page: number,
@@ -355,13 +451,17 @@ export async function getProofQueue(
   const parsed = queueSchema.parse(data);
   const urls = await signedReadUrls(
     "receipts",
-    parsed.rows.map((row) => row.path),
+    [...parsed.rows, ...parsed.matches].map((row) => row.path),
   );
   return {
     ok: true,
     data: {
+      waiting: parsed.waiting,
       total: parsed.total,
       rows: parsed.rows.map((row) => toProofRow(row, urls)),
+      matches: parsed.matches.map((row) => toProofRow(row, urls)),
+      matchesSen: parsed.matches_sen,
+      matchesConfirmed: parsed.matches_confirmed,
     },
   };
 }
@@ -1166,6 +1266,178 @@ export async function getCashPage(
         at: row.at,
         otherName: row.other_name ?? "",
         reversed: row.reversed,
+      })),
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The Statement tab (spec 0008, AC-49 to AC-51), owner only
+// ---------------------------------------------------------------------------
+
+/** Rows per page of each Statement tab list (AC-51). */
+export const STATEMENT_PAGE_SIZE = 30;
+
+const statementViewSchema = z.object({
+  imports: z.array(
+    z.object({
+      statement_id: z.uuid(),
+      period_from: z.string(),
+      period_to: z.string(),
+      line_count: z.number().int(),
+      created_at: z.string(),
+      uploaded_by_name: optionalText,
+    }),
+  ),
+  found_total: sen,
+  found: z.array(
+    z.object({
+      proof_id: z.uuid(),
+      status: z.enum(PROOF_STATUSES),
+      sender_name: optionalText,
+      posted_at: z.string(),
+      amount_sen: sen,
+      reference: optionalText,
+      description: z.string(),
+    }),
+  ),
+  missing_total: sen,
+  missing: z.array(
+    z.object({
+      proof_id: z.uuid(),
+      status: z.enum(PROOF_STATUSES),
+      sender_name: optionalText,
+      sender_member_id: optionalId,
+      claimed_amount_sen: sen,
+      amount_sen: sen.nullish().transform((value) => value ?? undefined),
+      paid_at: optionalText,
+    }),
+  ),
+  loose_total: sen,
+  loose: z.array(
+    z.object({
+      line_id: z.uuid(),
+      posted_at: z.string(),
+      amount_sen: sen,
+      reference: optionalText,
+      description: z.string(),
+      ambiguous: z.boolean(),
+    }),
+  ),
+});
+
+/** One imported statement and the days it covers. */
+export type StatementImport = {
+  readonly statementId: string;
+  readonly periodFrom: string;
+  readonly periodTo: string;
+  readonly lineCount: number;
+  readonly createdAt: string;
+  readonly uploadedByName: string | undefined;
+};
+
+/** A receipt the bank statement confirms, with its line. */
+export type MoneyFound = {
+  readonly proofId: string;
+  readonly status: ProofStatus;
+  readonly senderName: string;
+  readonly postedAt: string;
+  readonly amountSen: number;
+  readonly reference: string | undefined;
+  readonly description: string;
+};
+
+/** A receipt paid inside an imported period with no line behind it. */
+export type NoMoneyFound = {
+  readonly proofId: string;
+  readonly status: ProofStatus;
+  readonly senderName: string;
+  /** For the link to the sender's page, where an approval can be undone. */
+  readonly senderMemberId: string | undefined;
+  readonly claimedAmountSen: number;
+  readonly amountSen: number | undefined;
+  readonly paidAt: string | undefined;
+};
+
+/** A money in line no receipt matches. */
+export type LooseLine = {
+  readonly lineId: string;
+  readonly postedAt: string;
+  readonly amountSen: number;
+  readonly reference: string | undefined;
+  readonly description: string;
+  /** Several receipts fit it and nothing tells them apart (AC-50). */
+  readonly ambiguous: boolean;
+};
+
+/** Everything the Statement tab shows (AC-51). */
+export type StatementView = {
+  readonly imports: readonly StatementImport[];
+  readonly foundTotal: number;
+  readonly found: readonly MoneyFound[];
+  readonly missingTotal: number;
+  readonly missing: readonly NoMoneyFound[];
+  readonly looseTotal: number;
+  readonly loose: readonly LooseLine[];
+};
+
+/**
+ * The Statement tab, owner only (AC-51): the imports, then receipts with
+ * money found, receipts with no money found, and money with no receipt,
+ * 30 a page each. Anyone else gets not_allowed.
+ */
+export async function getStatementView(
+  caller: Caller,
+  page: number,
+): Promise<Read<StatementView>> {
+  if (caller.kind !== "person") {
+    return { ok: false, error: "not_signed_in" };
+  }
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("statement_view", { page });
+  if (error) {
+    return failure(error, "statement");
+  }
+  const parsed = statementViewSchema.parse(data);
+  return {
+    ok: true,
+    data: {
+      imports: parsed.imports.map((row) => ({
+        statementId: row.statement_id,
+        periodFrom: row.period_from,
+        periodTo: row.period_to,
+        lineCount: row.line_count,
+        createdAt: row.created_at,
+        uploadedByName: row.uploaded_by_name,
+      })),
+      foundTotal: parsed.found_total,
+      found: parsed.found.map((row) => ({
+        proofId: row.proof_id,
+        status: row.status,
+        senderName: row.sender_name ?? "",
+        postedAt: row.posted_at,
+        amountSen: row.amount_sen,
+        reference: row.reference,
+        description: row.description,
+      })),
+      missingTotal: parsed.missing_total,
+      missing: parsed.missing.map((row) => ({
+        proofId: row.proof_id,
+        status: row.status,
+        senderName: row.sender_name ?? "",
+        senderMemberId: row.sender_member_id,
+        claimedAmountSen: row.claimed_amount_sen,
+        amountSen: row.amount_sen,
+        paidAt: row.paid_at,
+      })),
+      looseTotal: parsed.loose_total,
+      loose: parsed.loose.map((row) => ({
+        lineId: row.line_id,
+        postedAt: row.posted_at,
+        amountSen: row.amount_sen,
+        reference: row.reference,
+        description: row.description,
+        ambiguous: row.ambiguous,
       })),
     },
   };

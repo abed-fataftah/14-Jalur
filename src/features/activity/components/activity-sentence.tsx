@@ -235,6 +235,11 @@ export function useActivitySentence(currency: string): SentenceOf {
             : "sentence.block_exempt_changed.off",
           { name: nameOf(change.personId) },
         );
+      case "statement_imported":
+        return t("sentence.statement_imported", {
+          new: change.newCount,
+          matched: change.matchedCount,
+        });
       case "undo":
         return t("undoOf", { sentence: sentence(change.original, people) });
     }

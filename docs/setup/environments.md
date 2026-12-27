@@ -98,6 +98,8 @@ The first migration adds the Realtime rule (a policy on `realtime.messages`) tha
 - [ ] `UI_GALLERY`: leave it unset on the production deployment, so `/dev/ui` answers 404. Set it to `on` only on a preview you want the component gallery on. Locally `.env.local` has it `on`.
 - [ ] Functions region: Singapore (`sin1`).
 - [ ] Later: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` (feature 9).
+- [ ] `ANTHROPIC_API_KEY`: a key from this environment's own Anthropic workspace (Claude Console, API keys). Server only, it reads receipt pictures (spec 0008, child 4). Without it the app still runs and every reading ends as unreadable.
+- [ ] Claude Console, Limits: set a monthly spend limit on the workspace that key belongs to. Reading one receipt with Claude Haiku 5.5 costs well under one sen, so a small limit is plenty.
 
 ## Notes
 

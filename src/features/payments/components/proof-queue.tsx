@@ -19,14 +19,22 @@ import { dateWords } from "@/lib/game-time";
 import { formatMoney, ringgitToSen, senToRinggitText } from "@/lib/money";
 import { approveProof, loadProofDetail, rejectProof } from "../actions";
 import { approvalParts, targetKey } from "../lib/states";
-import type { ProofDetail, ProofRow, TargetView } from "../queries";
+import type {
+  ProofDetail,
+  ProofQueue as QueueData,
+  ProofRow,
+  TargetView,
+} from "../queries";
 import { REJECT_REASONS, type RejectReason } from "../schemas";
+import { ApproveAll } from "./approve-all";
 import { CashForm } from "./cash-form";
+import { ProofChecks } from "./proof-checks";
 import { usePaymentsLive } from "./use-payments-live";
 
 type ProofQueueProps = {
   readonly clubId: string;
-  readonly rows: readonly ProofRow[];
+  /** Matches and one page of "Needs a look" (AC-47). */
+  readonly queue: QueueData;
   readonly currency: string;
   readonly timeZone: string;
   /** A receipt to open at once (from the game board's "Open receipt"). */
@@ -79,92 +87,79 @@ function useCoverLine(
 }
 
 /**
- * The receipts queue (spec 0008, AC-9): every waiting receipt of the club,
- * oldest first. Opening a row shows the picture large, the sender's last 5
+ * The receipts queue (spec 0008, AC-9, AC-47): every waiting receipt of the
+ * club, oldest first, in two piles. Matches read clean and are approved
+ * together with "Approve all"; "Needs a look" holds the rest. Opening a
+ * row shows the picture large, what the app read, the sender's last 5
  * receipts, and Approve and Reject. The page reads again on the payments
- * signal, so a receipt another admin decided leaves the list.
+ * signal, so a receipt another admin decided leaves the list and one that
+ * reads clean moves to Matches by itself.
  */
 export function ProofQueue({
   clubId,
-  rows,
+  queue,
   currency,
   timeZone,
   openProofId,
 }: ProofQueueProps) {
   usePaymentsLive(clubId);
   const t = useTranslations("payments.queue");
-  const format = useFormatter();
-  const locale = useLocale();
-  const coverLine = useCoverLine(currency, timeZone);
+  const ids = { matches: useId(), look: useId() };
   const [open, setOpen] = useState<string | undefined>(openProofId);
+  const list = (rows: readonly ProofRow[]) => (
+    <ul className="flex flex-col gap-3">
+      {rows.map((row) => (
+        <li key={row.proofId}>
+          <ProofListRow
+            row={row}
+            currency={currency}
+            timeZone={timeZone}
+            onOpen={() => setOpen(row.proofId)}
+          />
+        </li>
+      ))}
+    </ul>
+  );
 
   return (
     <>
-      <ul className="flex flex-col gap-3">
-        {rows.map((row) => (
-          <li key={row.proofId}>
-            <button
-              type="button"
-              onClick={() => setOpen(row.proofId)}
-              className="flex w-full items-start gap-4 rounded-lg border border-hairline bg-surface-1 p-4 text-left transition-colors duration-(--dur-fast-2) ease-(--ease-standard) hover:bg-surface-2"
-              aria-label={t("open", {
-                name: row.senderName,
-                amount: formatMoney(row.claimedAmountSen, currency, locale),
-              })}
-            >
-              {row.imageUrl === undefined ? (
-                <span className="flex size-16 flex-none items-center justify-center rounded-sm bg-surface-2">
-                  <ImageOffIcon
-                    aria-hidden="true"
-                    className="size-6 text-text-muted"
-                  />
-                </span>
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={row.imageUrl}
-                  alt=""
-                  className="size-16 flex-none rounded-sm bg-surface-2 object-cover"
-                />
-              )}
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="flex flex-wrap items-baseline justify-between gap-x-3">
-                  <span className="font-semibold">
-                    {row.last4 === undefined
-                      ? row.senderName
-                      : t("sender", { name: row.senderName, last4: row.last4 })}
-                  </span>
-                  <span className="font-semibold tabular-nums">
-                    {formatMoney(row.claimedAmountSen, currency, locale)}
-                  </span>
-                </span>
-                <span className="text-text-muted type-small">
-                  {t("meta", {
-                    method: t(`method.${row.method}`),
-                    when: format.dateTime(new Date(row.createdAt), {
-                      timeZone,
-                      day: "numeric",
-                      month: "short",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    }),
-                  })}
-                </span>
-                <span className="flex flex-col type-small">
-                  {row.targets.map((view) => (
-                    <span key={targetKey(view.target)}>
-                      {coverLine(view, row.senderName)}
-                    </span>
-                  ))}
-                </span>
-                {row.canDecide ? undefined : (
-                  <span className="text-warning type-small">{t("own")}</span>
-                )}
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <section aria-labelledby={ids.matches} className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 id={ids.matches} className="type-h2">
+            {t("matchesTitle")}
+          </h2>
+          <p className="max-w-prose text-text-muted type-small">
+            {t("matchesHint")}
+          </p>
+        </div>
+        <ApproveAll
+          matches={queue.matches}
+          totalSen={queue.matchesSen}
+          confirmed={queue.matchesConfirmed}
+          currency={currency}
+        />
+        {queue.matches.length === 0 ? (
+          <p className="text-text-muted">{t("matchesEmpty")}</p>
+        ) : (
+          list(queue.matches)
+        )}
+      </section>
+
+      <section aria-labelledby={ids.look} className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 id={ids.look} className="type-h2">
+            {t("lookTitle")}
+          </h2>
+          <p className="max-w-prose text-text-muted type-small">
+            {t("lookHint")}
+          </p>
+        </div>
+        {queue.total === 0 ? (
+          <p className="text-text-muted">{t("lookEmpty")}</p>
+        ) : (
+          list(queue.rows)
+        )}
+      </section>
 
       {open === undefined ? undefined : (
         <ProofSheet
@@ -173,8 +168,102 @@ export function ProofQueue({
           currency={currency}
           timeZone={timeZone}
           onClose={() => setOpen(undefined)}
+          onOpenProof={setOpen}
         />
       )}
+    </>
+  );
+}
+
+type ProofListRowProps = {
+  readonly row: ProofRow;
+  readonly currency: string;
+  readonly timeZone: string;
+  readonly onOpen: () => void;
+};
+
+/** One receipt in either pile: who, how much, what it covers, what was read. */
+function ProofListRow({ row, currency, timeZone, onOpen }: ProofListRowProps) {
+  const t = useTranslations("payments.queue");
+  const format = useFormatter();
+  const locale = useLocale();
+  const coverLine = useCoverLine(currency, timeZone);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex w-full items-start gap-4 rounded-lg border border-hairline bg-surface-1 p-4 text-left transition-colors duration-(--dur-fast-2) ease-(--ease-standard) hover:bg-surface-2"
+        aria-label={t("open", {
+          name: row.senderName,
+          amount: formatMoney(row.claimedAmountSen, currency, locale),
+        })}
+      >
+        {row.imageUrl === undefined ? (
+          <span className="flex size-16 flex-none items-center justify-center rounded-sm bg-surface-2">
+            <ImageOffIcon
+              aria-hidden="true"
+              className="size-6 text-text-muted"
+            />
+          </span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={row.imageUrl}
+            alt=""
+            className="size-16 flex-none rounded-sm bg-surface-2 object-cover"
+          />
+        )}
+        <span className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span className="font-semibold">
+              {row.last4 === undefined
+                ? row.senderName
+                : t("sender", { name: row.senderName, last4: row.last4 })}
+            </span>
+            <span className="font-semibold tabular-nums">
+              {formatMoney(row.claimedAmountSen, currency, locale)}
+            </span>
+          </span>
+          <span className="text-text-muted type-small">
+            {t("meta", {
+              method: t(`method.${row.method}`),
+              when: format.dateTime(new Date(row.createdAt), {
+                timeZone,
+                day: "numeric",
+                month: "short",
+                hour: "numeric",
+                minute: "2-digit",
+              }),
+            })}
+          </span>
+          <span className="flex flex-col type-small">
+            {row.targets.map((view) => (
+              <span key={targetKey(view.target)}>
+                {coverLine(view, row.senderName)}
+              </span>
+            ))}
+          </span>
+          {row.reading?.amountSen === undefined ||
+          row.reading.amountSen === row.claimedAmountSen ? undefined : (
+            <span className="tabular-nums type-small">
+              {t("readAmount", {
+                amount: formatMoney(row.reading.amountSen, currency, locale),
+              })}
+            </span>
+          )}
+          {row.canDecide ? undefined : (
+            <span className="text-warning type-small">{t("own")}</span>
+          )}
+          <ProofChecks
+            row={row}
+            currency={currency}
+            timeZone={timeZone}
+            onOpenProof={undefined}
+          />
+        </span>
+      </button>
     </>
   );
 }
@@ -184,6 +273,8 @@ type ProofSheetProps = {
   readonly currency: string;
   readonly timeZone: string;
   readonly onClose: () => void;
+  /** Opens another receipt in its place (a reuse warning's link). */
+  readonly onOpenProof: (proofId: string) => void;
 };
 
 type Load =
@@ -195,7 +286,13 @@ type Load =
  * One receipt, opened from the queue (AC-9 to AC-13). Mounted per receipt,
  * so each opening gets fresh request ids that Retry reuses.
  */
-function ProofSheet({ proofId, currency, timeZone, onClose }: ProofSheetProps) {
+function ProofSheet({
+  proofId,
+  currency,
+  timeZone,
+  onClose,
+  onOpenProof,
+}: ProofSheetProps) {
   const t = useTranslations("payments.queue");
   const tAll = useTranslations();
   const tReason = useTranslations("payments.reason");
@@ -443,6 +540,12 @@ function ProofSheet({ proofId, currency, timeZone, onClose }: ProofSheetProps) {
               </dd>
             </div>
           </dl>
+          <ReadingBlock
+            detail={load.detail}
+            currency={currency}
+            timeZone={timeZone}
+            onOpenProof={onOpenProof}
+          />
           <div className="flex flex-col gap-1">
             <h3 className="type-label">{t("coversTitle")}</h3>
             <ul className="flex flex-col type-small">
@@ -609,5 +712,86 @@ function ProofSheet({ proofId, currency, timeZone, onClose }: ProofSheetProps) {
         </div>
       )}
     </ResponsiveSheet>
+  );
+}
+
+type ReadingBlockProps = {
+  readonly detail: ProofDetail;
+  readonly currency: string;
+  readonly timeZone: string;
+  readonly onOpenProof: (proofId: string) => void;
+};
+
+/**
+ * What the app read from the picture (AC-43), its warnings (AC-45, AC-46)
+ * and the bank mark (AC-47). The reader only adds warnings: the decision
+ * stays with the person looking.
+ */
+function ReadingBlock({
+  detail,
+  currency,
+  timeZone,
+  onOpenProof,
+}: ReadingBlockProps) {
+  const t = useTranslations("payments.queue");
+  const format = useFormatter();
+  const locale = useLocale();
+  const titleId = useId();
+  const reading = detail.reading;
+  const shown = (value: string | undefined) => value ?? t("readNone");
+
+  return (
+    <section aria-labelledby={titleId} className="flex flex-col gap-2">
+      <h3 id={titleId} className="type-label">
+        {t("readTitle")}
+      </h3>
+      {reading === undefined || reading.status === "pending" ? (
+        <p className="text-text-muted type-small">{t("readPending")}</p>
+      ) : reading.status === "failed" ? (
+        <p className="text-text-muted type-small">{t("readFailed")}</p>
+      ) : (
+        <dl className="flex flex-col gap-1 type-small">
+          <div className="flex justify-between gap-4">
+            <dt className="text-text-muted">{t("readAmountLabel")}</dt>
+            <dd className="text-right tabular-nums">
+              {reading.amountSen === undefined
+                ? t("readNone")
+                : formatMoney(reading.amountSen, currency, locale)}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-text-muted">{t("readPaidAt")}</dt>
+            <dd className="text-right">
+              {reading.paidAt === undefined
+                ? t("readNone")
+                : format.dateTime(new Date(reading.paidAt), {
+                    timeZone,
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-text-muted">{t("readReference")}</dt>
+            <dd className="text-right break-all">
+              {shown(reading.referenceId)}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-text-muted">{t("readPayee")}</dt>
+            <dd className="text-right">{shown(reading.payeeName)}</dd>
+          </div>
+        </dl>
+      )}
+      <ProofChecks
+        row={detail}
+        currency={currency}
+        timeZone={timeZone}
+        onOpenProof={onOpenProof}
+      />
+    </section>
   );
 }

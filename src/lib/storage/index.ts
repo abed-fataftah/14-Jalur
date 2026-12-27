@@ -8,7 +8,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
  */
 
 /** The private buckets the app writes. */
-export type Bucket = "receipts" | "club-assets";
+export type Bucket = "receipts" | "club-assets" | "statements";
 
 /** How long a link to see a file lasts: 5 minutes. */
 export const SIGNED_READ_SECONDS = 300;

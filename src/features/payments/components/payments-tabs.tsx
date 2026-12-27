@@ -4,7 +4,7 @@ import { cn } from "cn";
 import { holdsPower, isOwner } from "@/lib/auth/admin-gate";
 import type { PersonCaller } from "@/lib/auth/caller";
 
-type TabKey = "receipts" | "owed" | "cash" | "settings";
+type TabKey = "receipts" | "owed" | "cash" | "statement" | "settings";
 
 type PaymentsTabsProps = {
   readonly current: TabKey;
@@ -16,6 +16,7 @@ const TABS = [
   { key: "receipts", href: "/admin/payments" },
   { key: "owed", href: "/admin/payments/owed" },
   { key: "cash", href: "/admin/payments/cash" },
+  { key: "statement", href: "/admin/payments/statement" },
   { key: "settings", href: "/admin/settings/payments" },
 ] as const;
 
@@ -27,6 +28,7 @@ function mayOpen(caller: PersonCaller, key: TabKey): boolean {
       return holdsPower(caller, "payments");
     case "cash":
       return holdsPower(caller, "cash");
+    case "statement":
     case "settings":
       return isOwner(caller);
   }
@@ -34,7 +36,8 @@ function mayOpen(caller: PersonCaller, key: TabKey): boolean {
 
 /**
  * The links between the admin payment pages: receipts and owed (payments),
- * cash (cash, spec 0008 AC-27) and settings (owner, AC-21).
+ * cash (cash, spec 0008 AC-27), statement (owner, AC-51) and settings
+ * (owner, AC-21).
  */
 export async function PaymentsTabs({ current, caller }: PaymentsTabsProps) {
   const t = await getTranslations("payments.tabs");

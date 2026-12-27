@@ -802,7 +802,8 @@
         "instead": "Recorded {amount} in cash from {name} instead of their receipt, held by {holder}",
         "credit": "{sentence}, {credit} became credit"
       },
-      "cash_handed_over": "Recorded {amount} in cash handed over by {name}"
+      "cash_handed_over": "Recorded {amount} in cash handed over by {name}",
+      "statement_imported": "Imported a bank statement: {new, plural, =0 {no new lines} one {# new line} other {# new lines}}, {matched, plural, =0 {no receipts matched} one {# receipt matched} other {# receipts matched}}"
     },
     "confirm": {
       "title": "Undo this?",
@@ -907,7 +908,8 @@
       "receipts": "Receipts",
       "owed": "Owed",
       "settings": "Settings",
-      "cash": "Cash"
+      "cash": "Cash",
+      "statement": "Statement"
     },
     "pay": {
       "title": "Pay",
@@ -1037,7 +1039,36 @@
       "pages": "Pages",
       "previous": "Previous",
       "next": "Next",
-      "pageOf": "Page {page} of {pages}"
+      "pageOf": "Page {page} of {pages}",
+      "matchesTitle": "Matches",
+      "matchesHint": "These read clean: the amount, the account, the date and the picture all check out. Approve them in one go.",
+      "matchesEmpty": "No clean matches right now. Receipts that read clean land here by themselves.",
+      "lookTitle": "Needs a look",
+      "lookHint": "Something did not check out, or the app could not read it. Open each one.",
+      "lookEmpty": "Nothing needs a look.",
+      "reading": "Reading…",
+      "readAmount": "Read {amount}",
+      "bankConfirmed": "Bank confirmed",
+      "bankUnchecked": "Not checked against the bank",
+      "readTitle": "What the app read",
+      "readReference": "Reference",
+      "readPaidAt": "Paid",
+      "readAmountLabel": "Amount",
+      "readPayee": "Paid to",
+      "readNone": "Not found",
+      "readFailed": "The app could not read this receipt. Check it by eye.",
+      "readPending": "The app is still reading this receipt.",
+      "checksLabel": "Warnings",
+      "openOther": "Open that receipt",
+      "approveAll": "Approve all {count} · {amount}",
+      "approveAllTitle": "Approve {count, plural, one {# receipt} other {# receipts}}?",
+      "approveAllBody": "{count, plural, one {# receipt} other {# receipts}} for {amount} in all, each at the amount read. {confirmed} of {count} confirmed by your bank statement.",
+      "approveAllSafe": "Not now",
+      "approveAllGo": "Approve all",
+      "approveAllDone": "Approved {count, plural, one {# receipt} other {# receipts}} for {amount}.",
+      "approveAllNone": "Nothing was approved.",
+      "approveAllSkippedTitle": "Left out",
+      "approveAllSkipped": "{name}: {reason}"
     },
     "owed": {
       "title": "Owed",
@@ -1188,6 +1219,60 @@
         "refund": "Cash refund to {name}",
         "handover": "Handed to {name}"
       }
+    },
+    "checks": {
+      "amount_differs": "The receipt shows {read}, they typed {claimed}",
+      "wrong_account": "Paid to {payee}, which is not one of the club's account names",
+      "wrong_account_unknown": "Paid to an account that is not the club's",
+      "payee_unchecked": "Add the club's account name in Settings so the app can check who was paid",
+      "old_date": "The receipt date {date} is too early for what it pays",
+      "old_date_unknown": "The receipt date is too early for what it pays",
+      "unreadable": "The app could not read everything on this receipt",
+      "amount_short": "{read} is less than the {owed} owed now",
+      "amount_over": "{read} is more than the {owed} owed now, so {over} would become credit",
+      "picture_reused": "Picture already used on {date} by {name}",
+      "reference_reused": "Reference already used on {date} by {name}",
+      "no_money_found": "No money found for it in your bank statement"
+    },
+    "statement": {
+      "title": "Bank statement",
+      "intro": "Import your Maybank statement as a CSV file. The app marks which receipts really have money behind them. Only you see this page.",
+      "importTitle": "Import a statement",
+      "fileLabel": "Maybank statement (CSV file)",
+      "fileHint": "In Maybank2u, open the account, pick the dates and download the statement as CSV. Up to 2 MB.",
+      "import": "Import",
+      "importing": "Importing",
+      "pickFile": "Pick a CSV file first.",
+      "notMaybank": "This doesn't look like a Maybank statement export.",
+      "noMoneyIn": "This file has no money in lines.",
+      "tooManyLines": "This file has more than 5000 lines. Import a shorter period.",
+      "tooBig": "This file is over 2 MB. Import a shorter period.",
+      "uploadFailed": "The file did not upload. Check the connection and try again.",
+      "imported": "{new, plural, =0 {No new lines} one {# new line} other {# new lines}}, {skipped} already imported, {matched, plural, =0 {no receipts matched} one {# receipt matched} other {# receipts matched}}.",
+      "importsTitle": "Imports",
+      "importsEmpty": "No statements imported yet.",
+      "importRow": "{from} to {to} · {count, plural, one {# line} other {# lines}} · imported {when}",
+      "foundTitle": "Receipts with money found",
+      "foundEmpty": "No receipt is matched to a statement line yet.",
+      "foundRow": "{name} · {amount} · {when}",
+      "missingTitle": "No money found",
+      "missingHint": "These receipts were paid inside an imported period, but no money in line matches them.",
+      "missingEmpty": "Every receipt in the imported periods has money behind it.",
+      "missingRow": "{name} · {amount} · paid {when}",
+      "missingApproved": "Already approved. If no money came, undo the approval on {name}'s page.",
+      "missingApprovedLink": "Open {name}'s page",
+      "missingWaiting": "Still waiting in Receipts.",
+      "looseTitle": "Money with no receipt",
+      "looseHint": "Money that came in with no receipt to match it. For your information.",
+      "looseEmpty": "Every money in line has a receipt.",
+      "looseRow": "{amount} · {when}",
+      "ambiguous": "Several receipts fit this payment",
+      "noReference": "No reference",
+      "pages": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "lineDetail": "{reference} · {description}"
     }
   }
 }

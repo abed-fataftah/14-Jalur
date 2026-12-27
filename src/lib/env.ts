@@ -28,6 +28,9 @@ const serverSchema = z.object({
   TWILIO_WHATSAPP_FROM: z.string().min(1).optional(),
   // "on" serves the component gallery at /dev/ui. Never set in production.
   UI_GALLERY: z.string().min(1).optional(),
+  // Reads receipt pictures (spec 0008, child 4). Optional: without it the
+  // app runs and readings fail as unreadable. Never logged.
+  ANTHROPIC_API_KEY: z.string().min(1).optional(),
 });
 
 function parse<T extends z.ZodType>(
@@ -78,6 +81,7 @@ export function serverEnv(): z.infer<typeof serverSchema> {
     TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN,
     TWILIO_WHATSAPP_FROM: process.env.TWILIO_WHATSAPP_FROM,
     UI_GALLERY: process.env.UI_GALLERY,
+    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
   });
   return cachedServerEnv;
 }

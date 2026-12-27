@@ -38,6 +38,26 @@ export async function uploadPicture(
   return { pendingUploadId: started.pending_upload_id, path: started.path };
 }
 
+/** Starts a statement upload as the client and stores a small CSV there (spec 0008, AC-49). */
+export async function uploadStatement(
+  client: Client,
+): Promise<{ readonly pendingUploadId: string; readonly path: string }> {
+  const bytes = new TextEncoder().encode(`Date,Description,Credit\n${rid()}\n`);
+  const fingerprint = createHash("sha256").update(bytes).digest("hex");
+  const started = must(
+    await client
+      .schema("api")
+      .rpc("start_upload", { purpose: "statement", fingerprint, ext: "csv" }),
+  ) as { pending_upload_id: string; path: string; bucket: string };
+  const { error } = await system.storage
+    .from(started.bucket)
+    .upload(started.path, bytes, { contentType: "text/csv" });
+  if (error) {
+    throw new Error(`upload failed: ${error.message}`);
+  }
+  return { pendingUploadId: started.pending_upload_id, path: started.path };
+}
+
 /** One target of a proof, as api.send_proof takes it. */
 export type ProofTarget =
   | { readonly kind: "booking"; readonly booking_id: string }

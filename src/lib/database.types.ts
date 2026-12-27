@@ -50,6 +50,9 @@ export type Database = {
 "game_pay_board":
 { Args: { "game_id": string }; Returns: Json
                            },
+"import_statement":
+{ Args: { "bank": string,"lines": Json,"pending_upload_id": string,"request_id": string }; Returns: Json
+                           },
 "leave_game":
 { Args: { "game_id": string,"request_id": string }; Returns: Json
                            },
@@ -125,6 +128,9 @@ export type Database = {
 "start_upload":
 { Args: { "ext": string,"fingerprint": string,"purpose": string }; Returns: Json
                            },
+"statement_view":
+{ Args: { "page"?: number }; Returns: Json
+                           },
 "stop_series":
 { Args: { "game_id": string,"request_id": string }; Returns: Json
                            },
@@ -170,6 +176,9 @@ export type Database = {
 "system_phone_free":
 { Args: { "phone": string }; Returns: boolean
                            },
+"system_reading_source":
+{ Args: { "proof_id": string }; Returns: Json
+                           },
 "system_record_payment":
 { Args: { "amount_sen": number,"charge_ids"?: (string)[],"club_id": string,"direction": string,"method": string,"note"?: string,"payer_person_id": string,"received_at"?: string,"received_by_person_id"?: string,"request_id": string }; Returns: Json
                            },
@@ -178,6 +187,9 @@ export type Database = {
                            },
 "system_reverse_payment":
 { Args: { "payment_id": string,"reason": string,"request_id": string }; Returns: Json
+                           },
+"system_save_reading":
+{ Args: { "fields": Json,"model"?: string,"proof_id": string }; Returns: Json
                            },
 "system_session_alive":
 { Args: { "session_id": string }; Returns: boolean
@@ -359,6 +371,64 @@ isOneToOne: false
       columns: ["reverses_allocation_id"]
 isOneToOne: false
       referencedRelation: "allocations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bank_statement_lines": {
+                  Row: {
+                    "amount_sen": number,"club_id": string,"created_at": string,"description": string,"id": string,"line_key": string,"line_no": number,"match_state": string,"matched_proof_id": string | null,"posted_at": string,"reference": string | null,"statement_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_sen": number,"club_id": string,"created_at"?: string,"description": string,"id"?: string,"line_key": string,"line_no": number,"match_state"?: string,"matched_proof_id"?: string | null,"posted_at": string,"reference"?: string | null,"statement_id": string
+                  }
+                  Update: {
+                    "amount_sen"?: number,"club_id"?: string,"created_at"?: string,"description"?: string,"id"?: string,"line_key"?: string,"line_no"?: number,"match_state"?: string,"matched_proof_id"?: string | null,"posted_at"?: string,"reference"?: string | null,"statement_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bank_statement_lines_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bank_statement_lines_matched_proof_id_fkey"
+      columns: ["matched_proof_id"]
+isOneToOne: false
+      referencedRelation: "payment_proofs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bank_statement_lines_statement_id_fkey"
+      columns: ["statement_id"]
+isOneToOne: false
+      referencedRelation: "bank_statements"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bank_statements": {
+                  Row: {
+                    "bank": string,"club_id": string,"created_at": string,"id": string,"line_count": number,"path": string,"period_from": string,"period_to": string,"uploaded_by_person_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bank": string,"club_id": string,"created_at"?: string,"id"?: string,"line_count": number,"path": string,"period_from": string,"period_to": string,"uploaded_by_person_id": string
+                  }
+                  Update: {
+                    "bank"?: string,"club_id"?: string,"created_at"?: string,"id"?: string,"line_count"?: number,"path"?: string,"period_from"?: string,"period_to"?: string,"uploaded_by_person_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bank_statements_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bank_statements_uploaded_by_person_id_fkey"
+      columns: ["uploaded_by_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
       referencedColumns: ["id"]
     }
                   ]
@@ -933,6 +1003,32 @@ isOneToOne: false
       columns: ["winner_person_id"]
 isOneToOne: false
       referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"receipt_readings": {
+                  Row: {
+                    "amount_sen": number | null,"checks": (string)[],"club_id": string,"created_at": string,"model": string | null,"paid_at": string | null,"payee_name": string | null,"proof_id": string,"read_at": string | null,"reference_id": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_sen"?: number | null,"checks"?: (string)[],"club_id": string,"created_at"?: string,"model"?: string | null,"paid_at"?: string | null,"payee_name"?: string | null,"proof_id": string,"read_at"?: string | null,"reference_id"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "amount_sen"?: number | null,"checks"?: (string)[],"club_id"?: string,"created_at"?: string,"model"?: string | null,"paid_at"?: string | null,"payee_name"?: string | null,"proof_id"?: string,"read_at"?: string | null,"reference_id"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "receipt_readings_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "receipt_readings_proof_id_fkey"
+      columns: ["proof_id"]
+isOneToOne: true
+      referencedRelation: "payment_proofs"
       referencedColumns: ["id"]
     }
                   ]

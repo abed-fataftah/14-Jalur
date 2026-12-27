@@ -1,6 +1,6 @@
 # Verify: payment proof and approval · spec 0008 · updated 2026-12-27
 
-_Steps derived from spec 0008 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Children 1 (receipts and approval), 2 (cash and handovers) and 3 (pay timing and limits) so far; child 4 adds its steps when built._
+_Steps derived from spec 0008 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. All four children: 1 (receipts and approval), 2 (cash and handovers), 3 (pay timing and limits) and 4 (receipt reading and statement)._
 
 Setup for the UI steps: local database up, `pnpm dev --port 3100`, sign in as the seed owner (`+60123456701`) and the seed player (`+60123456702`), code `123456`. Use a club with a payments helper and a second player for the permission steps. Money rows are add only, so use a fresh club (or `pnpm db:reset`) when a step needs exact counts.
 
@@ -105,6 +105,30 @@ Setup: in a fresh club, the owner, helper H with only `cash`, helper P with only
 - [ ] `/admin/payments/owed` → the player's row shows Blocked and an Exception switch; turn it on → a note is required; save "Pays end of month" → the row reads "Exception: Pays end of month" and the player can book; turn it off → Blocked again → AC-40
 - [ ] As a helper without `payments`, the switch is not offered and the action is refused; the owner's own row has no switch → AC-40
 
+### Child 4: receipt reading and statement
+
+Readings need no real API call: save one with `select app.save_reading(app.system_actor(), <proof>, <fields>, 'claude-haiku-5-5')` in `psql`, or set `ANTHROPIC_API_KEY` in `.env.local` to try the real reader once.
+
+- [ ] As the player, send a receipt → as the owner, Receipts shows it under "Needs a look" with "Reading…"; save a clean reading (amount equal to what it covers, payee equal to a club payee name, paid today, a reference) → without reloading, it moves to "Matches" (payments live signal) → AC-41, AC-47
+- [ ] "Approve all 1 · RM 15.00" above Matches → the confirm says "1 receipt for RM 15.00 in all, each at the amount read. 0 of 1 confirmed by your bank statement."; confirm → toast "Approved 1 receipt for RM 15.00.", the booking shows paid, the activity feed has one "proof_approved" row with its own Undo → AC-48
+- [ ] Open a Matches receipt → "What the app read" shows amount, paid time (club time), reference and paid to; a "Not checked against the bank" badge shows → AC-43, AC-47
+- [ ] Save a reading whose amount differs from the typed amount → "Needs a look" with "The receipt shows RM 10.00, they typed RM 15.00" and, against RM 15.00 owed, "RM 10.00 is less than the RM 15.00 owed now" → AC-45, AC-46
+- [ ] Read amount above what the targets owe → "… so RM 5.00 would become credit" → AC-46
+- [ ] Payee "SOMEONE ELSE" → "Paid to SOMEONE ELSE, which is not one of the club's account names"; payee cut short to 8 or more letters of the club name ("14 JALUR F" for "14 JALUR FC") → no warning; clear the club payee names in Settings → "Add the club's account name in Settings…" → AC-45
+- [ ] Paid date the day before the earliest charge it pays was made (club local date) → "The receipt date … is too early"; paid a minute after booking on the same day → no warning; paid 15 days before it was sent → flagged → AC-45
+- [ ] A failed reading or one missing amount, date or reference → "The app could not read everything on this receipt", stays in "Needs a look", Approve and Reject still work exactly as before → AC-44, AC-47
+- [ ] Player B sends the same picture as an approved receipt of player A → "Picture already used on {date} by A" with "Open that receipt", which opens A's receipt in the sheet → AC-46
+- [ ] Player sends, gets rejected, then "Send again" with the same picture → no picture warning; the same picture by another person → flagged; two readings with the same reference → "Reference already used …" → AC-46
+- [ ] The owner's own clean receipt is never in Matches (it shows in "Needs a look" with the helper line) → AC-47
+- [ ] During "Approve all", have a helper decide one of the receipts first (or change its version) → it is listed under "Left out" by name with "Someone else already decided …"; the rest are approved; press Approve all again with the same screen (lost reply) → nothing approved twice → AC-48
+- [ ] As a helper, the tab bar has no Statement tab and `/admin/payments/statement` shows "Owners only" → AC-52
+- [ ] As the owner, Statement tab: pick a file that is not a Maybank export → "This doesn't look like a Maybank statement export." and nothing is uploaded; a file over 2 MB → "This file is over 2 MB…" → AC-49
+- [ ] Import a Maybank CSV with a money in line equal to a read receipt (same amount, paid same day or one day either side) → toast with new, already imported and matched counts; the receipt shows "Bank confirmed" in Receipts and under "Receipts with money found" → AC-49, AC-50, AC-47, AC-51
+- [ ] Import the same file again → "No new lines, N already imported" and nothing new is stored → AC-49
+- [ ] A read receipt paid inside the imported period with no line → "No money found" on the Statement tab and the "No money found for it in your bank statement" warning in Receipts; when approved, the row links to the sender's page where the approval can be undone → AC-51, AC-46
+- [ ] Two read receipts with the same amount and day and no reference to tell them apart → the line stays under "Money with no receipt" with "Several receipts fit this payment" → AC-50, AC-51
+- [ ] Reject (or withdraw) a bank confirmed receipt → its line goes back to "Money with no receipt" at once → AC-50
+
 ## Commands
 
 - [ ] `pnpm db:advisors` → "No issues found" → AC-14
@@ -122,6 +146,15 @@ Setup: in a fresh club, the owner, helper H with only `cash`, helper P with only
 - [ ] Database test (value sourcing, block): `club_members.block_exempt` lifts the block; the block message amount equals `app.balance(club, payer).owed_sen` for a child booked under a parent → AC-38, AC-40
 - [ ] Database test (child 3): `set_block_exempt` refuses `not_allowed` (helper without `payments`), `own_payment_not_allowed`, `reason_required` (on with no note), `not_a_member`; records one `block_exempt_changed` row → AC-40
 - [ ] `pnpm exec vitest run tests/db/activity-record.test.ts` → `set_block_exempt` writes exactly one activity row → AC-40
+- [ ] `pnpm exec vitest run tests/db/activity-record.test.ts` → `import_statement` writes exactly one `statement_imported` activity row → AC-49
+- [ ] Database test (child 4): `api.send_proof` creates one `receipt_readings` row `pending` and one `read_receipt` job (runner `app`, record id the proof); a job out of tries leaves the reading `failed` with `unreadable` → AC-41, AC-44
+- [ ] Database test (child 4): `api.system_save_reading` is refused for `authenticated`; it saves `stored_hash` once, never changes the proof status or any money row, saves on a proof already decided, and a second save returns `saved: false` → AC-43, AC-52
+- [ ] Database test (value sourcing, approval time): a reading paid 2 days before sending gives the payment `received_at` = paid time; paid 15 days before, or after sending, gives the proof's `created_at` → umbrella
+- [ ] Database test (value sourcing, club day): with `clubs.time_zone` Asia/Kuala_Lumpur, a reading paid 23:30 local on the 1st matches a line posted 00:30 local on the 2nd (one day apart) but not one on the 3rd (two days), even though in UTC both times fall on other dates; `old_date` also compares local dates, not UTC → AC-45, AC-50
+- [ ] Database test (child 4): `import_statement` refuses `not_allowed` (helper, player), `upload_not_found` (wrong purpose or missing object), `invalid_input` (0 or 5001 lines, a bad line); two identical lines without a balance stay two lines; a line already stored is skipped → AC-49
+- [ ] Database test (child 4): `statement_view` refuses `not_allowed` for a helper; a helper with `payments` still sees `no_money_found` in `proof_queue` → AC-51, AC-52
+- [ ] Unit: `parseAmountSen`, `parsePaidAt`, `app.payee_matches` cases, `parseMaybankCsv` (signed amount column and split debit and credit columns, header search, refusals), `batchRequestId` (UUID v5 test vector) → AC-43, AC-45, AC-48, AC-49
+- [ ] Unit (reader double): `runReadReceipt` with `askReader` replaced: a refusal or `is_receipt` false saves `failed` with no retry; an `APIError` throws its class name only; no key throws `anthropic_key_missing` and logs `receipts.read.no_api_key`; a PNG or a 3 MB file saves `failed` without calling the reader; logs never hold a path, link, key or reply → AC-42, AC-44, AC-52
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm build` → clean
 
 ## Acceptance-criteria coverage
@@ -129,4 +162,4 @@ Setup: in a fresh club, the owner, helper H with only `cash`, helper P with only
 - AC-1 pay screen order and tabs · AC-2 cover choice and amount · AC-3 picture rules · AC-4 two step upload and retry · AC-5 send refusals and dropped bookings · AC-6 admin attach · AC-7 withdraw · AC-8 state labels · AC-9 queue and detail · AC-10 approve · AC-11 short, over, paid by · AC-12 reject and send again · AC-13 decision refusals and race · AC-14 picture permission · AC-15 undo approve · AC-16 undo reject · AC-17 game board · AC-18 owed list · AC-19 money pages · AC-20 owe banner · AC-21 settings · AC-22 club QR
 - AC-23 paid cash on the board · AC-24 cash on the money view and paid cash instead · AC-25 who received it · AC-26 refusals and retry · AC-27 cash page and held amounts · AC-28 handover · AC-29 undo of cash and handovers
 - AC-30 payment choice and pay later switch · AC-31 hold at self booking · AC-32 countdown and board time · AC-33 receipt clears the hold · AC-34 expiry, race and "spot was freed" · AC-35 restart on reject and withdraw · AC-36 day limits · AC-37 overdue banner · AC-38 block and pay to book again · AC-39 admin add warning · AC-40 exception switch
-- AC-41 to AC-52: added when child 4 is built
+- AC-41 proof gets a pending reading and a job · AC-42 the reader call, hash and size checks · AC-43 parsing and saving, match after reading · AC-44 refusal, retry, missing key · AC-45 stored checks · AC-46 live checks and reuse exclusions · AC-47 the two piles and bank marks · AC-48 Approve all, skips and retry · AC-49 CSV import and line keys · AC-50 one to one matching and unmatching · AC-51 Statement tab lists · AC-52 logs and owner only statements

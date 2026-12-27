@@ -28,6 +28,9 @@ export type TrackEventName =
   | "proof_withdrawn"
   | "proof_approved"
   | "proof_rejected"
+  // Receipt reading and statement matching (spec 0008, child 4).
+  | "proofs_approved_all"
+  | "statement_imported"
   | "payment_settings_saved"
   | "cash_recorded"
   | "cash_handed_over"

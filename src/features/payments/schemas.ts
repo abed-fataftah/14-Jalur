@@ -60,12 +60,22 @@ export type ProofTarget = z.infer<typeof proofTargetSchema>;
 
 const targetsSchema = z.array(proofTargetSchema).min(1).max(MAX_TARGETS);
 
-/** The first step of the two step upload (spec 0001): a path and a link. */
-export const startUploadSchema = z.object({
-  purpose: z.enum(["receipt", "club_qr"]),
-  fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
-  ext: z.enum(["jpg", "webp"]),
-});
+/**
+ * The first step of the two step upload (spec 0001): a path and a link.
+ * Pictures are jpg or webp; a bank statement is a csv file (AC-49).
+ */
+export const startUploadSchema = z.union([
+  z.object({
+    purpose: z.enum(["receipt", "club_qr"]),
+    fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
+    ext: z.enum(["jpg", "webp"]),
+  }),
+  z.object({
+    purpose: z.literal("statement"),
+    fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
+    ext: z.literal("csv"),
+  }),
+]);
 
 export type StartUploadInput = z.input<typeof startUploadSchema>;
 
@@ -217,6 +227,72 @@ export const recordHandoverSchema = z.object({
 });
 
 export type RecordHandoverInput = z.input<typeof recordHandoverSchema>;
+
+/**
+ * The warnings a receipt can carry (spec 0008, child 4): saved with the
+ * reading (AC-45) or worked out on each queue read (AC-46).
+ */
+export const CHECK_CODES = [
+  "amount_differs",
+  "wrong_account",
+  "payee_unchecked",
+  "old_date",
+  "unreadable",
+  "amount_short",
+  "amount_over",
+  "picture_reused",
+  "reference_reused",
+  "no_money_found",
+] as const;
+export type CheckCode = (typeof CHECK_CODES)[number];
+
+/** A reading's own status: waiting for the reader, read, or failed. */
+export const READING_STATUSES = ["pending", "read", "failed"] as const;
+export type ReadingStatus = (typeof READING_STATUSES)[number];
+
+/** The most receipts one "Approve all" takes (AC-48). */
+export const MAX_APPROVE_ALL = 200;
+
+/**
+ * "Approve all" (AC-48): the Matches receipts as the screen showed them.
+ * The amount is not sent: the action takes each one from its reading.
+ */
+export const approveMatchesSchema = z.object({
+  batchId: z.uuid(),
+  proofs: z
+    .array(z.object({ proofId: z.uuid(), version: z.number().int().min(1) }))
+    .min(1)
+    .max(MAX_APPROVE_ALL),
+});
+
+export type ApproveMatchesInput = z.input<typeof approveMatchesSchema>;
+
+/** The most lines one statement import takes (AC-49). */
+export const MAX_STATEMENT_LINES = 5000;
+
+/** The largest statement file: 2 MB (AC-49). */
+export const MAX_STATEMENT_BYTES = 2 * 1024 * 1024;
+
+/** One money in line of a statement, as the parser gives it (AC-49). */
+export const statementLineSchema = z.object({
+  lineNo: z.number().int().min(1).max(1_000_000),
+  postedAt: z.iso.datetime({ offset: true }),
+  amountSen: z.number().int().min(1).max(99_999_999),
+  reference: z.string().min(1).max(100).optional(),
+  description: z.string().max(500),
+  balanceSen: z.number().int().optional(),
+});
+
+export type StatementLine = z.infer<typeof statementLineSchema>;
+
+/** Import a parsed statement whose file was uploaded first (AC-49). */
+export const importStatementSchema = z.object({
+  requestId: z.uuid(),
+  pendingUploadId: z.uuid(),
+  lines: z.array(statementLineSchema).min(1).max(MAX_STATEMENT_LINES),
+});
+
+export type ImportStatementInput = z.input<typeof importStatementSchema>;
 
 /** One proof, for the detail view and its picture. */
 export const proofIdSchema = z.object({ proofId: z.uuid() });

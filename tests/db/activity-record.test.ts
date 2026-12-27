@@ -20,7 +20,12 @@ import {
   recordPayment,
   rid,
 } from "./fixtures";
-import { sendProof, sentProof, uploadPicture } from "./payments";
+import {
+  sendProof,
+  sentProof,
+  uploadPicture,
+  uploadStatement,
+} from "./payments";
 
 // Spec 0007, build step 5: the guard against a write that forgets to record.
 // Every api write wrapper (every api function that takes a request_id) is
@@ -57,6 +62,7 @@ const RECORDED_WRAPPERS = [
   "cancel_game",
   "complete_sign_up",
   "create_game",
+  "import_statement",
   "leave_game",
   "merge_people",
   "move_my_booking",
@@ -525,6 +531,27 @@ const SCENARIOS: Record<RecordedWrapper, () => Promise<Call>> = {
         bank_account_no: "5140 1234 5678",
         bank_account_holder: "14 Jalur FC",
         qr_pending_upload_id: qr.pendingUploadId,
+      }),
+    );
+  },
+  import_statement: async () => {
+    const { owner } = await clubWithOwner();
+    const file = await uploadStatement(owner.client);
+    return run((request_id) =>
+      owner.client.schema("api").rpc("import_statement", {
+        request_id,
+        pending_upload_id: file.pendingUploadId,
+        bank: "maybank",
+        lines: [
+          {
+            line_no: 2,
+            posted_at: "2026-12-01T10:00:00+08:00",
+            amount_sen: 1500,
+            reference: "IBG123",
+            description: "Transfer from Ali",
+            balance_sen: null,
+          },
+        ],
       }),
     );
   },

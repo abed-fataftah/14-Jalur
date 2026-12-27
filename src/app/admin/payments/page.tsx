@@ -20,8 +20,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// The receipts queue (spec 0008, AC-9): every waiting receipt from every
-// game, oldest first, 20 a page, for the owner and payments helpers.
+// The receipts queue (spec 0008, AC-9, AC-47): every waiting receipt from
+// every game, oldest first, split into Matches and "Needs a look" (20 a
+// page), for the owner and payments helpers.
 export default async function PaymentsPage({
   searchParams,
 }: PageProps<"/admin/payments">) {
@@ -71,16 +72,13 @@ export default async function PaymentsPage({
       <div className="flex flex-col gap-2">
         <h1 className="type-title md:type-display">{t("title")}</h1>
         <p className="max-w-prose text-text-muted">
-          {t("intro", { n: read.data.total })}
+          {t("intro", { n: read.data.waiting })}
         </p>
       </div>
       <PaymentsTabs current="receipts" caller={gate.caller} />
-      {read.data.rows.length === 0 ? (
-        <p className="text-text-muted">{t("empty")}</p>
-      ) : undefined}
       <ProofQueue
         clubId={gate.caller.clubId}
-        rows={read.data.rows}
+        queue={read.data}
         currency={currency}
         timeZone={timeZone}
         openProofId={openProofId}

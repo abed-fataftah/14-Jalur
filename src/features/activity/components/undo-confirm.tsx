@@ -94,6 +94,7 @@ export function undoContextOf(entry: ActivityEntry): UndoContext | undefined {
     case "cash_handed_over":
     case "booking_expired":
     case "block_exempt_changed":
+    case "statement_imported":
     case "undo":
       return undefined;
   }

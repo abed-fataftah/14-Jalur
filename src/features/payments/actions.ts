@@ -3,22 +3,33 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCaller } from "@/lib/auth/caller";
-import { fail, failFromDatabase, ok, type ActionResult } from "@/lib/errors";
+import {
+  fail,
+  failFromDatabase,
+  ok,
+  type ActionResult,
+  type ErrorMessageKey,
+  type ErrorName,
+} from "@/lib/errors";
 import { removeObject, signedUpload, type SignedUpload } from "@/lib/storage";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { trackEvent } from "@/lib/track";
+import { batchRequestId } from "./lib/batch";
 import { targetsForDatabase, type Allocated } from "./lib/states";
 import {
   getCashReceivers,
   getPayScreen,
   getProofDetail,
+  getProofQueue,
   searchPayMembers as searchPayMembersRead,
   type CashReceiver,
   type PayScreen,
   type ProofDetail,
 } from "./queries";
 import {
+  approveMatchesSchema,
   approveProofSchema,
+  importStatementSchema,
   payPreviewSchema,
   proofIdSchema,
   recordCashSchema,
@@ -30,7 +41,9 @@ import {
   sendProofSchema,
   startUploadSchema,
   withdrawProofSchema,
+  type ApproveMatchesInput,
   type ApproveProofInput,
+  type ImportStatementInput,
   type PayPreviewInput,
   type ProofIdInput,
   type RecordCashInput,
@@ -61,7 +74,7 @@ function refreshMoneyPages(): void {
 const uploadResultSchema = z.object({
   pending_upload_id: z.uuid(),
   path: z.string(),
-  bucket: z.enum(["receipts", "club-assets"]),
+  bucket: z.enum(["receipts", "club-assets", "statements"]),
 });
 
 /** Where the browser sends the picture, and the pending upload to send with it. */
@@ -249,6 +262,193 @@ export async function approveProof(
     creditSen: result.credit_sen,
     senderName: result.sender_name,
     activityId: result.activity_id,
+  });
+}
+
+/** One receipt "Approve all" left out, and why (AC-48). */
+export type SkippedProof = {
+  readonly proofId: string;
+  readonly senderName: string;
+  readonly error: ErrorName | "unknown";
+  readonly messageKey: ErrorMessageKey;
+};
+
+/** What "Approve all" did: how many and how much it approved, and what it left. */
+export type MatchesApproved = {
+  readonly approvedCount: number;
+  readonly approvedSen: number;
+  readonly skipped: readonly SkippedProof[];
+};
+
+type MatchOutcome =
+  | { readonly kind: "approved"; readonly amountSen: number }
+  | { readonly kind: "skipped"; readonly skipped: SkippedProof };
+
+/**
+ * "Approve all" (spec 0008, AC-48): approves every Matches receipt the
+ * screen showed, one api.approve_proof call each, in queue order, each with
+ * the amount read, the version shown and a request id made from the batch
+ * id and the proof id, so a retried batch approves nothing twice. The
+ * Matches pile is read again first: a receipt that left it, changed
+ * version or has no read amount is skipped as changed. A refusal on the
+ * way (proof_changed, own_payment_not_allowed, not_allowed) skips that one
+ * and goes on; each approval keeps its own activity row and its own undo.
+ */
+export async function approveMatches(
+  input: ApproveMatchesInput,
+): Promise<ActionResult<MatchesApproved>> {
+  const parsed = approveMatchesSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+  const caller = await getCaller();
+  if (caller.kind !== "person") {
+    return fail("not_signed_in");
+  }
+
+  const queue = await getProofQueue(caller, 0);
+  if (!queue.ok) {
+    return failFromDatabase(
+      { code: "P0001", message: queue.error },
+      "approveMatches",
+    );
+  }
+  const order = queue.data.matches.map((row) => row.proofId);
+  const current = new Map(queue.data.matches.map((row) => [row.proofId, row]));
+  const rank = (proofId: string) => {
+    const at = order.indexOf(proofId);
+    return at < 0 ? order.length : at;
+  };
+  const wanted = parsed.data.proofs.toSorted(
+    (a, b) => rank(a.proofId) - rank(b.proofId),
+  );
+  const { batchId } = parsed.data;
+  const supabase = await createSupabaseServerClient();
+
+  /** A skipped receipt with the reason a failed result names. */
+  const skip = (
+    proofId: string,
+    senderName: string,
+    result: ActionResult<never>,
+  ): MatchOutcome => ({
+    kind: "skipped",
+    skipped: result.ok
+      ? { proofId, senderName, error: "unknown", messageKey: "errors.general" }
+      : {
+          proofId,
+          senderName,
+          error: result.error,
+          messageKey: result.messageKey,
+        },
+  });
+
+  const approveOne = async (item: {
+    readonly proofId: string;
+    readonly version: number;
+  }): Promise<MatchOutcome> => {
+    const row = current.get(item.proofId);
+    const amountSen = row?.reading?.amountSen;
+    if (
+      row === undefined ||
+      row.version !== item.version ||
+      amountSen === undefined
+    ) {
+      return skip(item.proofId, row?.senderName ?? "", fail("proof_changed"));
+    }
+    const { error } = await supabase.rpc("approve_proof", {
+      request_id: batchRequestId(batchId, item.proofId),
+      proof_id: item.proofId,
+      version: item.version,
+      amount_sen: amountSen,
+    });
+    return error
+      ? skip(
+          item.proofId,
+          row.senderName,
+          failFromDatabase(error, "approveMatches"),
+        )
+      : { kind: "approved", amountSen };
+  };
+
+  // One at a time, in queue order.
+  const outcomes = await wanted.reduce<Promise<readonly MatchOutcome[]>>(
+    async (previous, item) => [...(await previous), await approveOne(item)],
+    Promise.resolve([]),
+  );
+
+  const approved = outcomes.flatMap((outcome) =>
+    outcome.kind === "approved" ? [outcome.amountSen] : [],
+  );
+  trackEvent("proofs_approved_all", {
+    approved: String(approved.length),
+    skipped: String(outcomes.length - approved.length),
+  });
+  refreshMoneyPages();
+  return ok({
+    approvedCount: approved.length,
+    approvedSen: approved.reduce((sum, sen) => sum + sen, 0),
+    skipped: outcomes.flatMap((outcome) =>
+      outcome.kind === "skipped" ? [outcome.skipped] : [],
+    ),
+  });
+}
+
+const importResultSchema = z.object({
+  new_count: z.number().int(),
+  skipped_count: z.number().int(),
+  matched_count: z.number().int(),
+});
+
+/** What a statement import added: new lines, lines already stored, receipts matched. */
+export type StatementImported = {
+  readonly newCount: number;
+  readonly skippedCount: number;
+  readonly matchedCount: number;
+};
+
+/**
+ * Imports a parsed Maybank statement whose file was uploaded first (spec
+ * 0008, AC-49, AC-50), owner only. Lines already stored are skipped, and
+ * the receipts the new lines prove are matched at once.
+ */
+export async function importStatement(
+  input: ImportStatementInput,
+): Promise<ActionResult<StatementImported>> {
+  const parsed = importStatementSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+  if (!(await signedIn())) {
+    return fail("not_signed_in");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("import_statement", {
+    request_id: parsed.data.requestId,
+    pending_upload_id: parsed.data.pendingUploadId,
+    bank: "maybank",
+    lines: parsed.data.lines.map((line) => ({
+      line_no: line.lineNo,
+      posted_at: line.postedAt,
+      amount_sen: line.amountSen,
+      reference: line.reference ?? null,
+      description: line.description,
+      balance_sen: line.balanceSen ?? null,
+    })),
+  });
+  if (error) {
+    return failFromDatabase(error, "importStatement");
+  }
+  const result = importResultSchema.parse(data);
+  trackEvent("statement_imported", {
+    new: String(result.new_count),
+    matched: String(result.matched_count),
+  });
+  refreshMoneyPages();
+  return ok({
+    newCount: result.new_count,
+    skippedCount: result.skipped_count,
+    matchedCount: result.matched_count,
   });
 }
 

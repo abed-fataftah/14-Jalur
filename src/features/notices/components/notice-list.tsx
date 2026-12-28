@@ -11,6 +11,7 @@ import { noticeAboutName } from "@/lib/notify/kinds";
 import { markNoticesRead, showMoreNotices } from "../actions";
 import type { NoticeItem, NoticePage } from "../queries";
 import { useNoticeSentence } from "./notice-sentence";
+import { useFocusRow } from "./use-focus-row";
 
 type NoticeListProps = {
   readonly first: NoticePage;
@@ -38,6 +39,7 @@ export function NoticeList({ first, timeZone, currency }: NoticeListProps) {
   const [loadFailed, setLoadFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const marked = useRef(false);
+  const { rowRef, focusRow } = useFocusRow();
 
   useEffect(() => {
     if (marked.current) {
@@ -64,6 +66,8 @@ export function NoticeList({ first, timeZone, currency }: NoticeListProps) {
       setLoadFailed(false);
       setItems((shown) => [...shown, ...result.data.items]);
       setCursor(result.data.nextCursor);
+      // On the last page the button goes away; its place is the first new row.
+      focusRow(result.data.items[0]?.id);
       const ids = unreadIds(result.data.items);
       if (ids.length > 0) {
         // If this is lost they stay unread, and the next visit marks them.
@@ -96,6 +100,7 @@ export function NoticeList({ first, timeZone, currency }: NoticeListProps) {
               className="border-b border-hairline last:border-b-0"
             >
               <Link
+                ref={rowRef(item.id)}
                 href={item.href}
                 className="flex min-h-16 items-start gap-3 px-4 py-3 transition-colors duration-(--dur-fast-2) ease-(--ease-standard) hover:bg-surface-2 md:px-5"
               >

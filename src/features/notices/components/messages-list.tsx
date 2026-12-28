@@ -11,6 +11,7 @@ import { dateWords } from "@/lib/game-time";
 import { retryNotice, showMoreMessages } from "../actions";
 import type { MessageItem, MessagePage } from "../queries";
 import type { MessagesFilter } from "../schemas";
+import { useFocusRow } from "./use-focus-row";
 
 type MessagesListProps = {
   readonly first: MessagePage;
@@ -41,24 +42,15 @@ export function statusVariant(item: MessageItem): BadgeVariant {
 
 /**
  * The owner's Messages screen (spec 0009, AC-21): failed notices by
- * default, or all of them, newest first with "Show more". The filter lives
- * in the address, and the page keys this list by it, so a new filter starts
- * a fresh list. Retry sends a failed notice again; the row then shows as
- * waiting, and the nav count is read again.
+ * default, or all of them. The filter lives in the address. The rows are
+ * keyed by it, so a new filter starts a fresh list, while the chips stay in
+ * place and keep the keyboard focus (AC-27).
  */
 export function MessagesList({ first, filter, timeZone }: MessagesListProps) {
   const t = useTranslations("messagesAdmin");
-  const tAll = useTranslations();
-  const tNotify = useTranslations("notify");
-  const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
   const filterId = useId();
-  const [items, setItems] = useState<readonly MessageItem[]>(first.items);
-  const [cursor, setCursor] = useState(first.nextCursor);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [retrying, setRetrying] = useState<string | undefined>(undefined);
-  const [pending, startTransition] = useTransition();
   const [navigating, startNavigation] = useTransition();
 
   const pick = (value: string | undefined) => {
@@ -72,6 +64,50 @@ export function MessagesList({ first, filter, timeZone }: MessagesListProps) {
       });
     });
   };
+
+  return (
+    <div className="flex flex-col gap-5" aria-busy={navigating}>
+      <div className="flex flex-col gap-2">
+        <span id={filterId} className="type-label">
+          {t("show")}
+        </span>
+        <ToggleGroup
+          aria-labelledby={filterId}
+          value={[filter]}
+          onValueChange={(value) => pick(value[0])}
+        >
+          <ToggleGroupItem value="failed">{t("failed")}</ToggleGroupItem>
+          <ToggleGroupItem value="all">{t("all")}</ToggleGroupItem>
+        </ToggleGroup>
+      </div>
+
+      <MessageRows
+        key={filter}
+        first={first}
+        filter={filter}
+        timeZone={timeZone}
+      />
+    </div>
+  );
+}
+
+/**
+ * The rows, newest first with "Show more". Retry sends a failed notice
+ * again; the row then shows as waiting and takes the focus its button had,
+ * and the nav count is read again.
+ */
+function MessageRows({ first, filter, timeZone }: MessagesListProps) {
+  const t = useTranslations("messagesAdmin");
+  const tAll = useTranslations();
+  const tNotify = useTranslations("notify");
+  const locale = useLocale();
+  const router = useRouter();
+  const [items, setItems] = useState<readonly MessageItem[]>(first.items);
+  const [cursor, setCursor] = useState(first.nextCursor);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [retrying, setRetrying] = useState<string | undefined>(undefined);
+  const [pending, startTransition] = useTransition();
+  const { rowRef, focusRow } = useFocusRow();
 
   const showMore = () => {
     if (cursor === undefined) {
@@ -88,6 +124,8 @@ export function MessagesList({ first, filter, timeZone }: MessagesListProps) {
       setLoadFailed(false);
       setItems((shown) => [...shown, ...result.data.items]);
       setCursor(result.data.nextCursor);
+      // On the last page the button goes away; its place is the first new row.
+      focusRow(result.data.items[0]?.id);
     });
   };
 
@@ -99,6 +137,7 @@ export function MessagesList({ first, filter, timeZone }: MessagesListProps) {
         setRetrying(undefined);
         if (result?.ok === true) {
           toast.success(t("retried"));
+          focusRow(item.id);
           setItems((shown) =>
             shown.map((one) =>
               one.id === item.id
@@ -142,21 +181,7 @@ export function MessagesList({ first, filter, timeZone }: MessagesListProps) {
   };
 
   return (
-    <div className="flex flex-col gap-5" aria-busy={navigating}>
-      <div className="flex flex-col gap-2">
-        <span id={filterId} className="type-label">
-          {t("show")}
-        </span>
-        <ToggleGroup
-          aria-labelledby={filterId}
-          value={[filter]}
-          onValueChange={(value) => pick(value[0])}
-        >
-          <ToggleGroupItem value="failed">{t("failed")}</ToggleGroupItem>
-          <ToggleGroupItem value="all">{t("all")}</ToggleGroupItem>
-        </ToggleGroup>
-      </div>
-
+    <>
       {items.length === 0 ? (
         <p className="rounded-lg border border-hairline bg-surface-1 px-4 py-6 text-text-muted md:px-5">
           {filter === "failed" ? t("emptyFailed") : t("emptyAll")}
@@ -168,6 +193,8 @@ export function MessagesList({ first, filter, timeZone }: MessagesListProps) {
             return (
               <li
                 key={item.id}
+                ref={rowRef(item.id)}
+                tabIndex={-1}
                 className="flex flex-col gap-3 border-b border-hairline px-4 py-4 last:border-b-0 md:flex-row md:items-start md:gap-5 md:px-5"
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -241,6 +268,6 @@ export function MessagesList({ first, filter, timeZone }: MessagesListProps) {
           {pending ? t("loadingMore") : t("showMore")}
         </Button>
       )}
-    </div>
+    </>
   );
 }

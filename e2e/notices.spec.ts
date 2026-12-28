@@ -94,6 +94,9 @@ const PEOPLE = [
   "offline",
   "owing",
   "paging",
+  "keysPlayer",
+  "keysOwner",
+  "keysRemind",
   "waking",
 ];
 
@@ -465,6 +468,36 @@ test.describe("the player's notices (AC-16, AC-17)", () => {
     await expect(games).not.toBeChecked();
   });
 
+  test("the keyboard keeps its place on the switches and Show more (AC-27)", async ({
+    browser,
+    baseURL,
+  }) => {
+    const player = await member(browser, baseURL, "keysPlayer");
+    for (const minutesAgo of Array.from({ length: 32 }, (_, i) => i)) {
+      await storeNotice(player, { minutesAgo });
+    }
+    const page = await player.context.newPage();
+    await page.goto("/notices");
+    await page.waitForLoadState("networkidle");
+    const nextGame = page.getByRole("switch", {
+      name: notices.switches.nextGame,
+    });
+    const rows = page.getByRole("link", { name: /is cancelled/ });
+
+    await nextGame.focus();
+    await page.keyboard.press("Space");
+    await expect(page.getByText(notices.switches.saved)).toBeAttached(
+      AFTER_SAVE,
+    );
+    await expect(nextGame).toBeFocused();
+
+    await page.getByRole("button", { name: notices.showMore }).focus();
+    await page.keyboard.press("Enter");
+    await expect(rows).toHaveCount(32);
+    // The button is gone, so the first new row takes its place.
+    await expect(rows.nth(30)).toBeFocused();
+  });
+
   test("a visitor is sent to sign in and back", async ({ page }) => {
     await page.goto("/notices");
     await page.waitForURL("**/sign-in?next=%2Fnotices");
@@ -559,6 +592,70 @@ test.describe("the owner's side", () => {
     await expect(page.getByText(/^Reminded 1 player.*tomorrow\.$/)).toBeVisible(
       AFTER_SAVE,
     );
+  });
+
+  test("the keyboard keeps its place on Messages (AC-27)", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const player = await member(browser, baseURL, "keysOwner");
+    await storeNotice(player, { failure: "not_on_whatsapp" });
+    await page.goto("/admin/messages");
+    await page.waitForLoadState("networkidle");
+    const chip = (name: string) =>
+      page.getByRole("button", { name, exact: true });
+    const row = page
+      .getByRole("main")
+      .getByRole("listitem")
+      .filter({ hasText: player.name });
+
+    await chip(messagesAdmin.failed).focus();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**/admin/messages?show=all");
+    await expect(chip(messagesAdmin.all)).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(chip(messagesAdmin.all)).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Enter");
+    await page.waitForURL("**/admin/messages");
+    await expect(chip(messagesAdmin.failed)).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(chip(messagesAdmin.failed)).toBeFocused();
+
+    await row
+      .getByRole("button", { name: `Retry the message to ${player.name}` })
+      .focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(messagesAdmin.retried)).toBeVisible(AFTER_SAVE);
+    await expect(row).toBeFocused();
+  });
+
+  test("Remind unpaid keeps the keyboard's place (AC-27)", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const player = await member(browser, baseURL, "keysRemind");
+    const gameId = await makeGame();
+    games.push(gameId);
+    await book(player, gameId);
+    await page.goto(`/admin/games/${gameId}`);
+    await page.waitForLoadState("networkidle");
+    const remind = page.getByRole("button", { name: notices.remind.button });
+
+    await remind.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByText(/^Reminded 1 player.*tomorrow\.$/)).toBeVisible(
+      AFTER_SAVE,
+    );
+    await expect(remind).toBeDisabled();
+    await expect(remind).toBeFocused();
   });
 
   test("the notice settings can be saved again after a lost connection", async ({

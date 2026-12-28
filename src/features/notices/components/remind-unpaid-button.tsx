@@ -78,6 +78,10 @@ export function RemindUnpaidButton({
         type="button"
         variant="secondary"
         disabled={!state.canRemind || pending}
+        // Stays reachable when off, so the keyboard keeps its place and the
+        // reason below is still read out.
+        focusableWhenDisabled
+        className="data-disabled:pointer-events-none data-disabled:opacity-50"
         aria-busy={pending}
         data-loading={pending ? "" : undefined}
         aria-describedby={statusId}

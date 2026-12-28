@@ -51,12 +51,7 @@ export default async function MessagesPage({
         <h1 className="type-title md:type-display">{t("title")}</h1>
         <p className="max-w-prose text-text-muted">{t("intro")}</p>
       </div>
-      <MessagesList
-        key={filter}
-        first={page}
-        filter={filter}
-        timeZone={timeZone}
-      />
+      <MessagesList first={page} filter={filter} timeZone={timeZone} />
     </div>
   );
 }

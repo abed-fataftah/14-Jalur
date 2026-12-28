@@ -1,3 +1,14 @@
+/** The region whose own symbol a currency is shown with: ringgit as RM, not MYR. */
+const CURRENCY_REGION: Readonly<Record<string, string>> = { MYR: "MY" };
+
+/** Adds the currency's region to a bare language tag ("en" with MYR is "en-MY"). */
+function moneyLocale(locale: string, currency: string): string {
+  const region = CURRENCY_REGION[currency];
+  return region === undefined || locale.includes("-")
+    ? locale
+    : `${locale}-${region}`;
+}
+
 /**
  * The one way to show money. Money is stored as a whole number of the
  * smallest unit (sen for MYR) in columns ending in _sen. No other code may
@@ -11,7 +22,10 @@ export function formatMoney(
   if (!Number.isSafeInteger(sen)) {
     throw new Error(`formatMoney needs a whole number of sen, got ${sen}`);
   }
-  const format = new Intl.NumberFormat(locale, { style: "currency", currency });
+  const format = new Intl.NumberFormat(moneyLocale(locale, currency), {
+    style: "currency",
+    currency,
+  });
   const digits = format.resolvedOptions().maximumFractionDigits ?? 2;
   return format.format(sen / 10 ** digits);
 }

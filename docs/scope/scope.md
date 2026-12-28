@@ -190,7 +190,7 @@ spec [0010](../specs/0010-waitlist-auto-fill/index.md)
 - [x] Design it (spec): `/architect waitlist & auto fill`
 - [ ] Build it: `/develop waitlist & auto fill`
   - [ ] Join, get an offer and take it in the app, end to end (AC-1, AC-2, AC-5, AC-6, AC-8, AC-16)
-  - [ ] Every way a spot opens, passing on, the rush window and the news messages (AC-4, AC-7, AC-9 to AC-11, AC-22, AC-23)
+  - [ ] Every way a spot opens, passing on, the rush window and the news messages (AC-4, AC-7, AC-9 to AC-11, AC-22, AC-23, AC-29)
   - [ ] Yes and No buttons in WhatsApp (AC-12 to AC-15)
   - [ ] Owner queue tools and settings (AC-17 to AC-21, AC-24, AC-25)
   - [ ] Close the surface: drag and keyboard, sign in return, merge, accessibility (AC-3, AC-26 to AC-28)

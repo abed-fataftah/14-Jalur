@@ -71,6 +71,12 @@ Calls made here beyond the interview, each with its runner up:
 - **An offer moves to another free spot when its own is taken**, so nobody hears "no longer free" and "a spot is free" in the same moment. Runner up: withdraw and offer again, two messages for no change.
 - **WhatsApp refusals are stored results, not errors**, because errors are never saved and a repeated tap could then get a different answer.
 - **System offers stay out of the activity record.** They would drown the owner's feed, and the offers table keeps the history.
+- **The sweep skips a busy game** instead of waiting, because the tick is one transaction that may hold the money lock. Runner up: a separate cron job that commits after each game, which is one more moving part for the same result.
+- **An unsent message is never "no answer".** Sends are tried again for about 81 minutes, longer than a 60 minute offer, so without this rule people lose their place over a message they never got.
+- **A live offer is checked again on every run**, since game settings, positions and debts can change while it is out. Runner up: checking only when the person answers, which holds a spot for someone who can only be refused.
+- **An offer moves only when its spot was taken from under it.** Every other withdrawal ends it, so a removed person never keeps a live offer.
+
+The last four came from an independent cross check of the spec on 2026-12-28, checked against the migrations. The deadlock was found by reading the code, not reproduced.
 
 Decided in the interview: offer and tap to accept, 1 hour, 6 hour rush window open to anyone, ignored goes to the back, "no" leaves the queue, a spot nobody takes opens to all, the clock stops in quiet hours, rush messages go out at night, blocked players cannot join, one person per place, first keeper for a held keeper spot, normal pay first hold, undo beats an offer, admins may override after a question, no phone means booked by hand, settings per club, history kept.
 

@@ -50,10 +50,13 @@ export function RemindUnpaidButton({
 
   const remind = () => {
     startTransition(async () => {
-      const result = await remindUnpaid({ requestId, gameId });
-      if (!result.ok) {
-        toast.error(tAll(result.messageKey));
-        if (result.error === "already_reminded_today") {
+      // A lost connection rejects the call instead of answering.
+      const result = await remindUnpaid({ requestId, gameId }).catch(
+        () => undefined,
+      );
+      if (result?.ok !== true) {
+        toast.error(tAll(result?.messageKey ?? "errors.general"));
+        if (result?.error === "already_reminded_today") {
           router.refresh();
         }
         return;

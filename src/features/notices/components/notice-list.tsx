@@ -46,7 +46,8 @@ export function NoticeList({ first, timeZone, currency }: NoticeListProps) {
     marked.current = true;
     const ids = unreadIds(first.items);
     if (ids.length > 0) {
-      void markNoticesRead({ noticeIds: [...ids] });
+      // If this is lost they stay unread, and the next visit marks them.
+      void markNoticesRead({ noticeIds: [...ids] }).catch(() => undefined);
     }
   }, [first.items]);
 
@@ -55,8 +56,8 @@ export function NoticeList({ first, timeZone, currency }: NoticeListProps) {
       return;
     }
     startTransition(async () => {
-      const result = await showMoreNotices({ cursor });
-      if (!result.ok) {
+      const result = await showMoreNotices({ cursor }).catch(() => undefined);
+      if (result?.ok !== true) {
         setLoadFailed(true);
         return;
       }
@@ -65,7 +66,8 @@ export function NoticeList({ first, timeZone, currency }: NoticeListProps) {
       setCursor(result.data.nextCursor);
       const ids = unreadIds(result.data.items);
       if (ids.length > 0) {
-        void markNoticesRead({ noticeIds: [...ids] });
+        // If this is lost they stay unread, and the next visit marks them.
+        void markNoticesRead({ noticeIds: [...ids] }).catch(() => undefined);
       }
     });
   };

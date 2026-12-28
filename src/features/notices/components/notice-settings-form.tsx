@@ -63,13 +63,15 @@ export function NoticeSettingsForm({
     }
     setError(undefined);
     setBusy(true);
+    // A lost connection rejects the call instead of answering. The request
+    // id is kept, so trying again saves once.
     const result = await saveNoticeSettings({
       requestId,
       settings: parsed.data,
-    });
+    }).catch(() => undefined);
     setBusy(false);
-    if (!result.ok) {
-      setError(tAll(result.messageKey));
+    if (result?.ok !== true) {
+      setError(tAll(result?.messageKey ?? "errors.general"));
       return;
     }
     toast.success(t("saved"));

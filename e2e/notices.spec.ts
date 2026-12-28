@@ -29,7 +29,7 @@ const SEED_CLUB_ID = "00000000-0000-4000-8000-000000000014";
 const SEED_FIELD_ID = "00000000-0000-4000-8000-0000000000f1";
 const PASSWORD = "test-password-0009";
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
-const { notices, messagesAdmin, support } = messages;
+const { errors, notices, messagesAdmin, support } = messages;
 
 /** Saves on a server shared by three browsers can take a while. */
 const AFTER_SAVE = { timeout: 30_000 };
@@ -91,6 +91,9 @@ const PEOPLE = [
   "player",
   "helper",
   "early",
+  "offline",
+  "owing",
+  "paging",
 ];
 
 /**
@@ -227,6 +230,17 @@ async function expectNoSideScroll(page: Page): Promise<void> {
         document.documentElement.clientWidth,
     ),
   ).toBeLessThanOrEqual(0);
+}
+
+/** Drops every save from the page, as a lost connection does. */
+async function dropSaves(page: Page): Promise<() => Promise<void>> {
+  await page.route("**/*", (route) =>
+    route.request().method() === "POST" &&
+    route.request().headers()["next-action"] !== undefined
+      ? route.abort("connectionfailed")
+      : route.fallback(),
+  );
+  return () => page.unroute("**/*");
 }
 
 const opened: BrowserContext[] = [];
@@ -368,6 +382,43 @@ test.describe("the player's notices (AC-16, AC-17)", () => {
     ).toBeChecked();
   });
 
+  test("a lost connection puts a switch back and keeps the list (AC-17)", async ({
+    browser,
+    baseURL,
+  }) => {
+    const player = await member(browser, baseURL, "offline");
+    for (const minutesAgo of Array.from({ length: 32 }, (_, i) => i)) {
+      await storeNotice(player, { minutesAgo });
+    }
+    const page = await player.context.newPage();
+    await page.goto("/notices");
+    await page.waitForLoadState("networkidle");
+    const games = page.getByRole("switch", {
+      name: notices.switches.remindGames,
+    });
+    const rows = page.getByRole("link", { name: /is cancelled/ });
+    const more = page.getByRole("button", { name: notices.showMore });
+    const restore = await dropSaves(page);
+
+    await games.click();
+    await expect(page.getByText(errors.general)).toBeVisible();
+    await expect(games).toBeChecked();
+    await expect(games).toBeEnabled();
+    await more.click();
+    await expect(page.getByText(notices.loadFailed)).toBeVisible();
+    await expect(rows).toHaveCount(30);
+
+    await restore();
+    await more.click();
+    await expect(rows).toHaveCount(32);
+    await expect(page.getByText(notices.loadFailed)).toBeHidden();
+    await games.click();
+    await expect(page.getByText(notices.switches.saved)).toBeAttached(
+      AFTER_SAVE,
+    );
+    await expect(games).not.toBeChecked();
+  });
+
   test("a visitor is sent to sign in and back", async ({ page }) => {
     await page.goto("/notices");
     await page.waitForURL("**/sign-in?next=%2Fnotices");
@@ -438,6 +489,67 @@ test.describe("the owner's side", () => {
       [player.personId],
     );
     expect(sent).toHaveLength(1);
+  });
+
+  test("Remind unpaid can be tried again after a lost connection", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const player = await member(browser, baseURL, "owing");
+    const gameId = await makeGame();
+    games.push(gameId);
+    await book(player, gameId);
+    await page.goto(`/admin/games/${gameId}`);
+    await page.waitForLoadState("networkidle");
+    const remind = page.getByRole("button", { name: notices.remind.button });
+    const restore = await dropSaves(page);
+
+    await remind.click();
+    await expect(page.getByText(errors.general)).toBeVisible();
+    await expect(remind).toBeEnabled();
+    await restore();
+    await remind.click();
+    await expect(page.getByText(/^Reminded 1 player.*tomorrow\.$/)).toBeVisible(
+      AFTER_SAVE,
+    );
+  });
+
+  test("the notice settings can be saved again after a lost connection", async ({
+    page,
+  }) => {
+    await page.goto("/admin/settings/payments");
+    await page.waitForLoadState("networkidle");
+    const form = page.getByRole("form", { name: notices.settings.title });
+    const save = form.getByRole("button", { name: notices.settings.save });
+    const restore = await dropSaves(page);
+    await save.click();
+    await expect(form.getByRole("alert")).toHaveText(errors.general);
+    await restore();
+    await save.click();
+    await expect(page.getByText(notices.settings.saved)).toBeVisible(
+      AFTER_SAVE,
+    );
+    await expect(form.getByRole("alert")).toHaveCount(0);
+  });
+
+  test("Messages stays open when Show more loses the connection", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const player = await member(browser, baseURL, "paging");
+    for (const minutesAgo of Array.from({ length: 32 }, (_, i) => i)) {
+      await storeNotice(player, { minutesAgo });
+    }
+    await page.goto("/admin/messages?show=all");
+    await page.waitForLoadState("networkidle");
+    await dropSaves(page);
+    await page.getByRole("button", { name: messagesAdmin.showMore }).click();
+    await expect(page.getByText(messagesAdmin.loadFailed)).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: support.error.title }),
+    ).toHaveCount(0);
   });
 
   test("the notice settings refuse bad values and save good ones (AC-23)", async ({

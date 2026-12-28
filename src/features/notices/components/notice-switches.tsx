@@ -36,11 +36,12 @@ export function NoticeSwitches({ initial }: NoticeSwitchesProps) {
     setShown(next);
     setBusy(true);
     setAnnounce("");
-    const result = await saveNoticeSwitches(next);
+    // A lost connection rejects the call instead of answering.
+    const result = await saveNoticeSwitches(next).catch(() => undefined);
     setBusy(false);
-    if (!result.ok) {
+    if (result?.ok !== true) {
       setShown(saved);
-      toast.error(tAll(result.messageKey));
+      toast.error(tAll(result?.messageKey ?? "errors.general"));
       return;
     }
     setSaved(result.data);

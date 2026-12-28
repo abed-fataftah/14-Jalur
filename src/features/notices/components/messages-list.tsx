@@ -78,8 +78,10 @@ export function MessagesList({ first, filter, timeZone }: MessagesListProps) {
       return;
     }
     startTransition(async () => {
-      const result = await showMoreMessages({ filter, cursor });
-      if (!result.ok) {
+      const result = await showMoreMessages({ filter, cursor }).catch(
+        () => undefined,
+      );
+      if (result?.ok !== true) {
         setLoadFailed(true);
         return;
       }

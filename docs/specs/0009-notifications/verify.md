@@ -197,3 +197,35 @@ Build step 4 (payment notices).
 - AC-13: payment kinds checked again at send
 - AC-23: the four settings, owner only, recorded
 - Still to build: AC-25, AC-26, AC-27 sweep (build step 5)
+
+---
+
+Build step 5 (close the surface).
+
+## UI / manual
+- [ ] Signed in as player A, `/notices` shows only notices whose receiver is A (a routed "for {name}" notice included), never player B's → AC-26
+- [ ] Player A subscribes to the private channel `person:<B's id>` in the browser console → no message arrives when B gets a notice, while A's own bell still updates → AC-26
+- [ ] `/admin/messages` rows show the display name and only the last 4 digits of the phone, in the page and in the network response → AC-26
+- [ ] Merge a walk up who had a notice into a player on `/admin/players` → that notice now shows in the kept player's `/notices` and the bell count updates without a refresh; undo the merge → it goes back → AC-25
+- [ ] At 390, 768 and 1440 wide: the bell, `/notices` with its two switches and Show more, Remind unpaid, `/admin/messages` with Failed or All and Retry, and the Notices settings form all work by Tab, Enter and Space, show a visible focus ring, have no sideways scroll, and read with a name (the bell with its count, Retry with the person's name, each switch with its help line) → AC-27
+- [ ] No English text on those screens is missing from `messages/en.json` (switch the locale file key for one line and see it change) → AC-27
+
+## Commands
+- [ ] `app.notice_sweep(p_now)` at 03:59 club time enqueues no `purge_notices` job; at 04:00 it enqueues one per club with `payload.local_date` = today; a second sweep the same day adds none; the next day adds one more → AC-25
+- [ ] Run the `purge_notices` job → notices created 91 days ago and auto reply rows last used 91 days ago are gone, ones from 89 days ago stay, and another club's old notices stay until its own job runs → AC-25
+- [ ] `api.merge_people` where the merged person is the receiver of one notice and `about_person_id` of another → both point at the kept person, their `dedupe_key` is unchanged, and `person_merges.moved` holds one `notices` entry per moved column → AC-25
+- [ ] Make a new notice for the kept person, purge one of the moved notices, then `api.undo_merge` → the remaining moved notices point back at the merged person, the new notice stays with the kept person, and the purged one does not block the undo → AC-25
+- [ ] `select count(*) from public.notices where values::text ~ '\+?\d{9,}'` → 0 (no phone number in any notice values) → AC-26
+- [ ] As player A, `api.mark_notices_read` with one of B's notice ids → returns 0 and B's notice stays unread → AC-26
+- [ ] `pnpm db:advisors` → "No issues found"; `pnpm db:types` leaves `src/lib/database.types.ts` unchanged
+
+## Value sourcing
+- [ ] Which notices an undo moves back comes from the moved notice ids stored in `person_merges.moved`, not a fresh lookup: a notice made for the kept person after the merge never moves to the merged person → AC-25
+- [ ] The Messages row's last 4 digits come from `right(people.phone, 4)` of the receiver: change the receiver's phone and the row shows the new last 4 → AC-26
+- [ ] The purge day follows `clubs.time_zone`: with the club at UTC+8, a sweep at 20:00 UTC (04:00 the next club day) enqueues the next day's job → AC-25
+
+## Acceptance-criteria coverage (step 5)
+- AC-25: daily purge timing and its 90 day edge, merge repoint of both columns, undo moves back exactly those, purged rows skipped, keys kept
+- AC-26: own notices only, own channel only, no phone in values, last 4 digits only
+- AC-27: keyboard, focus, names and three sizes for every notice screen, all text from `messages/en.json`
+- All 27 acceptance criteria now have verify steps across build steps 1 to 5

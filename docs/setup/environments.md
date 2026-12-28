@@ -94,6 +94,7 @@ Start this early: Meta approval can take days.
 - [ ] Twilio console: register the WhatsApp sender for the club number (see the `twilio-whatsapp-manage-senders` skill).
 - [ ] Twilio Content Template Builder: create each template in `docs/setup/whatsapp-templates.md` with its exact body, and submit it to Meta in the `utility` category.
 - [ ] Once approved, add one `notice_templates` row per template and language in this project: `insert into public.notice_templates (kind, locale, content_sid) values (<template name>, en, <HX id>) on conflict (kind, locale) do update set content_sid = excluded.content_sid, updated_at = now();`. A missing row makes that notice fail as "template missing", in every mode.
+- Notices and automatic reply records older than 90 days are removed each day after 04:00 club time by the minute tick (a `purge_notices` job). Nothing to set, as long as the tick runs (section 5).
 
 ### 8. Vercel project settings
 - [ ] `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`

@@ -172,12 +172,12 @@ The app tells players what the owner used to type by hand: booking received, pay
 **Done when:** each of those events sends one message to the right player without the owner doing anything, the same notice shows in the app, a failed send is visible to the owner, and a player can turn off reminders. Reminders for an unpaid social game start once the pay limit passes (3 days after the game to start) and repeat until it is paid, with a clear warning before the booking block (10 days to start). Team fees send no chasing reminders. The owner can remind everyone on a game's unpaid list with one tap. As later features land, the list grows to cover: receipt rejected, waitlist offer, moved to the waitlist or removed by an admin, team fee or fine charged, lineup published, "please answer your availability", and "next week's game is open" (players can opt in or out of that last one, and it is how a newcomer comes back). News about a guest's game goes to the host.
 spec [0009](../specs/0009-notifications/index.md) · code in `src/features/notices/`, `src/lib/notify/`, `supabase/migrations/20261228120000_notices.sql` · start the WhatsApp sender and template approval now
 - [x] Design it (spec): `/architect notifications`
-- [ ] Build it: `/develop notifications`
+- [x] Build it: `/develop notifications`
   - [x] Thread: booking received end to end, the notice row, the send job in log mode, the bell and the notices page (AC-1, AC-14, AC-16, AC-18, AC-24)
   - [x] Delivery and failure: retry pace, status and inbound webhooks, the owner Messages screen with Retry (AC-19, AC-20, AC-21, AC-22)
   - [x] Booking and game notices: admin moves and removes, game changed and cancelled, reminders, next game open, switches, routing (AC-2 to AC-6, AC-15, AC-17)
   - [x] Payment notices: approved, rejected, hold expired, the chase and block warning, remind unpaid, notice settings (AC-7 to AC-13, AC-23)
-  - [ ] Close the surface: purge, merge, errors, activity shapes, advisors, types, setup docs, privacy and accessibility (AC-25, AC-26, AC-27)
+  - [x] Close the surface: purge, merge, errors, activity shapes, advisors, types, setup docs, privacy and accessibility (AC-25, AC-26, AC-27)
 - [ ] Verify it: `/check verify notifications`
 - [ ] Test it: `/test notifications`
 

@@ -7,14 +7,16 @@ import { TabBar } from "./tab-bar";
 type PlayerShellProps = {
   readonly viewer: Viewer;
   readonly children: ReactNode;
+  /** The notices bell for a signed in player (spec 0009). */
+  readonly bell?: ReactNode;
 };
 
 /** The frame around every player page: skip link, top bar, the page, and the bottom tabs under 768. */
-export function PlayerShell({ viewer, children }: PlayerShellProps) {
+export function PlayerShell({ viewer, children, bell }: PlayerShellProps) {
   return (
     <>
       <SkipLink />
-      <AppHeader viewer={viewer} look="player" />
+      <AppHeader viewer={viewer} look="player" bell={bell} />
       <main
         id="main"
         tabIndex={-1}

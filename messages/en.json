@@ -3,10 +3,6 @@
     "name": "14 Jalur",
     "description": "Book and pay for weekly games at 14 Jalur."
   },
-  "home": {
-    "title": "14 Jalur",
-    "body": "The club app is being built. Games will open here soon."
-  },
   "shell": {
     "wordmark": "<accent>14</accent>JALUR",
     "skip": "Skip to content",
@@ -21,7 +17,11 @@
       "tag": "Owner",
       "newGame": "New game",
       "viewAsPlayer": "View as player",
-      "later": "Players, payments and the club page are added with later features."
+      "later": "Players, payments and the club page are added with later features.",
+      "activity": "Activity",
+      "payments": "Payments",
+      "messages": "Messages",
+      "failedCount": ", {count} failed"
     },
     "account": {
       "label": "Account",
@@ -84,7 +84,10 @@
     "openStill": "{shown}, open {role} spot",
     "openStillAny": "Open spot",
     "openStillAnyShown": "{shown}, open spot",
-    "closed": "Closed"
+    "closed": "Closed",
+    "taken": "Taken",
+    "takenLabel": "Taken spot",
+    "takenRoleLabel": "Taken {role} spot"
   },
   "card": {
     "nameTag": "{name} {short}",
@@ -203,7 +206,51 @@
     "merge_two_accounts": "Both players have their own sign in, so they cannot be merged.",
     "merge_booking_clash": "Both players are booked in the same game. Remove one booking first.",
     "merge_not_allowed": "These two records cannot be merged.",
-    "merge_undo_blocked": "This merge cannot be undone any more."
+    "merge_undo_blocked": "This merge cannot be undone any more.",
+    "invalid_formation": "That formation does not fit this format.",
+    "start_in_past": "Pick a time in the future.",
+    "invalid_spot_count": "That number of spots does not fit this format.",
+    "field_not_found": "That field is not available. Pick another one.",
+    "field_name_taken": "A field with this name already exists.",
+    "game_not_found": "This game is not there any more.",
+    "game_changed": "Someone else changed this game. Reload to see it.",
+    "game_started": "This game has started. It can not be changed now.",
+    "game_not_open": "This game is cancelled or closed, so it can not be changed.",
+    "format_locked": "Players are booked. Cancel the game to change the format.",
+    "spots_below_booked": "More players are booked than that. Pick more spots.",
+    "series_not_running": "This weekly game is already stopped.",
+    "not_a_member": "Only club members can do this. Make your player card first.",
+    "spot_taken": "That spot just went. Pick another.",
+    "spot_not_found": "That spot is not open any more. Pick another.",
+    "keeper_spot_held": "Keeper spots are held for keepers until closer to kickoff.",
+    "already_booked": "Already booked in this game.",
+    "game_full": "This game is full.",
+    "not_booked": "You are not booked in this game.",
+    "booking_not_found": "That booking has already ended. The pitch is up to date now.",
+    "member_blocked": "This player can not book right now. Ask the club for help.",
+    "payer_not_a_member": "The person who pays for this player is not in the club yet.",
+    "game_ended": "This game has ended. Bookings can not change now.",
+    "activity_not_found": "That change is not in the record.",
+    "activity_not_undoable": "This change can not be undone.",
+    "activity_already_undone": "Someone already undid this change.",
+    "undo_changed_since": "This has changed since, so it can not be undone. Fix it by hand.",
+    "activity_is_final": "The record can not be changed. Make a new change to fix it.",
+    "reason_required": "Write a reason, up to 200 letters.",
+    "payment_already_refunded": "Part of this payment was refunded. Undo the refund first.",
+    "upload_not_found": "The picture did not finish uploading. Try again.",
+    "invalid_targets": "Check what this receipt covers and try again.",
+    "too_many_waiting": "You already have 10 receipts waiting. Wait for the club to check them first.",
+    "proof_not_found": "That receipt is not there any more.",
+    "proof_changed": "Someone else already decided this receipt. The list is up to date now.",
+    "invalid_reason": "Pick a reason from the list.",
+    "received_by_not_allowed": "Only the owner or a helper with cash rights can hold the cash, and never the person paying.",
+    "more_than_held": "That is more than they hold right now.",
+    "cash_already_handed_over": "This cash was already handed to the owner. Undo the handover first, then try again.",
+    "payment_overdue": "You have a payment that is long overdue. Pay it to book again.",
+    "notice_not_found": "That message is no longer there. Reload the page to see the latest list.",
+    "notice_not_failed": "That message is already on its way again.",
+    "already_reminded_today": "This game's unpaid list was already reminded today. You can remind it again tomorrow.",
+    "nothing_to_remind": "Nobody on this game needs a reminder now. Everyone has paid, sent a receipt, or already had a payment reminder today."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -255,13 +302,19 @@
       "send": "Send code",
       "cancel": "Cancel",
       "done": "Your number is changed."
+    },
+    "money": {
+      "title": "Money",
+      "body": "What you owe, your credit and your receipts.",
+      "open": "Open my money"
     }
   },
   "admin": {
     "home": {
       "title": "Owner pages",
       "body": "Run the club from here. More tools arrive with later features.",
-      "players": "Players"
+      "players": "Players",
+      "games": "Games"
     }
   },
   "players": {
@@ -356,5 +409,1080 @@
       "undoYes": "Undo merge",
       "undone": "Merge undone."
     }
+  },
+  "games": {
+    "title": "Games",
+    "intro": "Pick a game, then pick your spot on the pitch.",
+    "next": "Next game",
+    "open": "Open game",
+    "comingUp": "Coming up",
+    "weekOf": "Week of {day} {month}",
+    "spotsLeft": "{n, plural, one {# spot left} other {# spots left}}",
+    "full": "Full",
+    "cancelled": "Cancelled",
+    "youreIn": "You're in",
+    "onNow": "On now",
+    "perPlayer": "per player",
+    "format": "{n} vs {n}",
+    "autoName": "{weekday} {n} vs {n}",
+    "meta": "{time} · {format} · {price}",
+    "newGame": "New game",
+    "empty": {
+      "title": "No games yet",
+      "body": "The next one shows here as soon as it opens."
+    },
+    "error": {
+      "title": "We could not load the games",
+      "retry": "Try again"
+    },
+    "metaDescription": "Upcoming social football games at 14 Jalur, Petaling. See open spots and book yours.",
+    "date": "{weekday} {day} {month}"
+  },
+  "game": {
+    "back": "All games",
+    "when": "{weekday} {day} {month} · {time} · {minutes} min",
+    "spotsLeftOf": "spots left of {limit}",
+    "full": "Full",
+    "perPlayer": "per player",
+    "formation": "Formation {formation} · positions matter",
+    "formationAny": "Formation {formation} · any spot",
+    "teamsOnTheDay": "Teams are picked on the day, so either half is fine.",
+    "cancelled": "This game was cancelled.",
+    "started": "This game has started. Booking is closed.",
+    "map": "Open in maps",
+    "manage": "Manage game",
+    "metaTitle": "{name} · {weekday} {time}",
+    "metaDescription": "{n, plural, one {# spot left} other {# spots left}}. {price} per player at {field}.",
+    "spotsLeft": "{n, plural, one {# spot left} other {# spots left}}",
+    "book": "Book a spot",
+    "bookThis": "Book this spot",
+    "share": "Share this game",
+    "shareShort": "Share",
+    "linkCopied": "Link copied",
+    "youreIn": "You're in",
+    "yourCard": "Your card",
+    "dragMe": "Drag me to a spot",
+    "tapToBook": "Tap an open spot, or press Book a spot.",
+    "move": "Move spot",
+    "moveHint": "Pick a new spot on the pitch.",
+    "cancelMove": "Keep this spot",
+    "leave": "Leave game",
+    "leaveShort": "Leave",
+    "leaveConfirmTitle": "Leave this game?",
+    "leaveConfirmBody": "Your spot opens for someone else.",
+    "leaveConfirm": "Leave game",
+    "leaveCancel": "Stay in",
+    "left": "You left this game.",
+    "playing": "Playing {n} of {limit}",
+    "you": "{name} (you)",
+    "nobodyYet": "Nobody yet. Be the first.",
+    "signInToSee": "Sign in to see who is playing.",
+    "saving": "Saving your spot…",
+    "saved": "You're in. See you on the pitch.",
+    "moved": "Spot changed.",
+    "spotTaken": "That spot just went. Pick another.",
+    "notSaved": "Not saved. Check your signal, then tap Retry.",
+    "retry": "Retry",
+    "droppedOutside": "Dropped outside a spot. Your card went back.",
+    "live": "Live",
+    "reconnecting": "Reconnecting…",
+    "keepersUntil": "Keepers until {when}",
+    "keepersUntilLong": "Keeper spots are for keepers until {when}. Then anyone can take them.",
+    "heldLabel": "Keeper spot, held for keepers until {when}",
+    "othersBooked": "The pitch changed. {n, plural, one {# spot left} other {# spots left}}.",
+    "readOnlyIn": "You're in this game. The club will tell you what happens next.",
+    "fullButton": "Full",
+    "pickedUp": "Card picked up. Use the arrow keys to pick a spot, then press Space to drop it. Escape cancels.",
+    "aimAt": "Spot {slot}: {spot}",
+    "dropCancelled": "Card put back.",
+    "formationChanged": "The formation changed to {formation}.",
+    "leaving": "Leaving the game…",
+    "close": "Close",
+    "playerCard": "{name}'s card",
+    "cardHint": "Drag your card onto an open spot. Or press Space to pick it up, the arrow keys to choose a spot, and Space again to drop it.",
+    "dragToMove": "Drag your card to move to another spot.",
+    "keepersWhen": "{weekday} {time}"
+  },
+  "gameForm": {
+    "new": "New game",
+    "edit": "Edit game",
+    "name": "Game name",
+    "nameHelp": "Leave empty to use {auto}.",
+    "date": "Date",
+    "start": "Start",
+    "length": "Length",
+    "lengthOption": "{minutes} min",
+    "field": "Field",
+    "fieldPlaceholder": "Pick a field",
+    "noFields": "Add the first field to make a game.",
+    "addField": "Add a field",
+    "perSide": "Players per side",
+    "formation": "Formation",
+    "formationHelp": "You can change this later. Nobody loses their place.",
+    "spots": "Spots",
+    "spotsHelp": "{n} a side makes {twoN}. Add more for a bench.",
+    "price": "Price per player",
+    "priceHelp": "In ringgit, like 15 or 12.50. 0 makes it a free game.",
+    "fieldCost": "Field cost",
+    "fieldCostHelp": "What you pay for the field. Only admins see it.",
+    "positions": "Positions matter",
+    "positionsHelp": "On: players pick keeper, defender, midfielder or forward. Off: every spot is \"any\".",
+    "keeperHours": "Keeper spots open to everyone",
+    "keeperHoursHelp": "Hours before kickoff. 0 means anyone can take them at once.",
+    "payment": "Payment",
+    "paymentTiming": {
+      "later": "Pay later",
+      "first": "Pay first"
+    },
+    "paymentTimingHelp": {
+      "later": "Players book with no payment step and pay before or after the game.",
+      "first": "A player who books must pay or send a receipt in time, or the spot frees for someone else. A change applies to new bookings."
+    },
+    "hold": "Time to pay",
+    "holdOption": "{minutes, select, 30 {30 minutes} 60 {1 hour} 120 {2 hours} 1440 {24 hours} other {{minutes} minutes}}",
+    "holdHelp": "Never runs past kickoff.",
+    "repeat": "Repeat every week",
+    "repeatHelp": "The next game opens by itself as soon as this one ends.",
+    "preview": "Preview · {n} a side · {formation} · {spots} spots",
+    "previewHelp": "The pitch updates as you change the format or the formation.",
+    "previewSummary": "{total} spots: {parts}",
+    "roleCount": {
+      "keeper": "{n, plural, one {# keeper} other {# keepers}}",
+      "defender": "{n, plural, one {# defender} other {# defenders}}",
+      "midfielder": "{n, plural, one {# midfielder} other {# midfielders}}",
+      "forward": "{n, plural, one {# forward} other {# forwards}}",
+      "any": "{n, plural, one {# open to anyone} other {# open to anyone}}",
+      "bench": "{n, plural, one {# on the bench} other {# on the bench}}"
+    },
+    "create": "Create game",
+    "save": "Save changes",
+    "cancel": "Cancel",
+    "created": "Game created",
+    "saved": "Game saved",
+    "formatLocked": "Players are booked. Cancel the game to change the format.",
+    "reload": "Reload",
+    "err": {
+      "required": "Fill this in.",
+      "past": "Pick a time in the future.",
+      "spotsLow": "{n} players are already booked. Spots can not go below {n}.",
+      "spotRange": "Pick from {min} to {max} spots.",
+      "save": "We could not save the game. Nothing was changed. Try again.",
+      "changed": "Someone else changed this game. Reload to see it.",
+      "startStep": "Pick a start from 6:00 to 23:45, on the quarter hour.",
+      "maxMoney": "Type an amount from 0 to 9999.99, like 15 or 12.50.",
+      "nameLong": "Keep the name to 60 letters or fewer.",
+      "keeperHours": "Pick a whole number of hours from {min} to {max}."
+    },
+    "leave": {
+      "title": "Leave without saving?",
+      "body": "Your changes to this game are not saved.",
+      "confirm": "Leave",
+      "stay": "Keep editing"
+    },
+    "applyTo": {
+      "title": "Change the weekly game too?",
+      "body": "This game repeats every week. Pick what your changes apply to.",
+      "this": "Only this game",
+      "series": "This and every later week"
+    },
+    "addFieldDialog": {
+      "title": "Add a field",
+      "name": "Field name",
+      "address": "Address",
+      "addressHelp": "Optional.",
+      "mapUrl": "Map link",
+      "mapUrlHelp": "Optional. A link that starts with https://",
+      "save": "Add field",
+      "cancel": "Cancel",
+      "added": "Field added",
+      "mapUrlInvalid": "Paste a link that starts with https://"
+    }
+  },
+  "ownerGame": {
+    "booked": "{n} of {limit} booked",
+    "copy": "Copy link",
+    "copied": "Link copied",
+    "copyFailed": "We could not copy the link. Copy it from here: {url}",
+    "edit": "Edit game",
+    "weekly": "Repeats every week",
+    "empty": "Nobody yet. Copy the link and send it to the group.",
+    "past": "This game has started. It can not be changed now.",
+    "cancelledBanner": "This game is cancelled",
+    "viewAsPlayer": "View as player",
+    "cancel": {
+      "open": "Cancel this game",
+      "title": "Cancel this game?",
+      "body": "{n, plural, =0 {Nobody is booked yet.} one {# player is booked. They will see the game as cancelled.} other {# players are booked. They will see the game as cancelled.}} This can not be undone.",
+      "confirm": "Cancel the game",
+      "thisWeek": "Cancel only this week",
+      "stopSeries": "Cancel and stop the weekly game",
+      "seriesBody": "This game repeats every week. You can cancel only this week, or stop the weekly game too.",
+      "done": "Game cancelled"
+    },
+    "keep": "Keep it",
+    "stopSeries": {
+      "open": "Stop the weekly game",
+      "title": "Stop the weekly game?",
+      "body": "No more games open by themselves. Games already made stay as they are.",
+      "confirm": "Stop the weekly game",
+      "done": "The weekly game is stopped."
+    },
+    "addOpen": "Add a player",
+    "full": "Full",
+    "walkUp": "Walk-up",
+    "players": "Players",
+    "help": "Drag a card to another spot, or press Move in the list. Tap an open spot to add a player there.",
+    "ended": "This game has ended. Bookings can not change now.",
+    "spotLabel": "Spot {slot} · {role}",
+    "phoneEnd": "•••• {last4}",
+    "list": {
+      "move": "Move",
+      "remove": "Remove",
+      "moveLabel": "Move {name}",
+      "removeLabel": "Remove {name}"
+    },
+    "add": {
+      "title": "Add a player",
+      "spot": "Spot",
+      "who": "Who to add",
+      "member": "Club player",
+      "walkUp": "New walk-up",
+      "player": "Player",
+      "search": "Name or last 4 digits",
+      "searchHelp": "Pick from the club's players. Past walk-ups are in the list too.",
+      "owes": "Owes {amount}, overdue since {weekday} {day} {month}",
+      "noMatch": "No player with that name or number.",
+      "name": "Name",
+      "phone": "Phone (optional)",
+      "thisNumberIs": "This number is {name}. Saving books them.",
+      "save": "Add to the game",
+      "cancel": "Cancel",
+      "added": "{name} added",
+      "addedExisting": "{name} added. That number was already theirs.",
+      "pickSpot": "Pick a spot.",
+      "pickPlayer": "Pick a player from the list.",
+      "nameRule": "Type a name of 1 to 40 letters.",
+      "notSaved": "Not saved. Check your signal, then try again."
+    },
+    "moveSheet": {
+      "title": "Move {name}",
+      "body": "Pick an open spot.",
+      "moved": "{name} moved",
+      "none": "No open spots. Drag a card onto another to swap them."
+    },
+    "remove": {
+      "title": "Remove {name}?",
+      "body": "Their spot opens for someone else.",
+      "confirm": "Remove",
+      "done": "{name} removed"
+    },
+    "swap": {
+      "title": "Swap {a} and {b}?",
+      "body": "They trade spots. Nothing else changes.",
+      "confirm": "Swap",
+      "done": "{a} and {b} swapped"
+    },
+    "notSaved": "That did not save. Try again.",
+    "changed": "Someone changed this game. The pitch is up to date now."
+  },
+  "activity": {
+    "title": "Activity",
+    "empty": "No changes yet.",
+    "showMore": "Show more",
+    "loaded": "{n, plural, one {# more change shown} other {# more changes shown}}",
+    "notLoaded": "We could not load more. Try again.",
+    "system": "System",
+    "beforeRecords": "Before records began",
+    "someone": "Someone",
+    "unreadable": "A change that can not be shown",
+    "imported": "Imported",
+    "undoneBy": "Undone by {name} · {time}",
+    "undoOf": "Undo of: {sentence}",
+    "game": "{field} · {when}",
+    "reason": "Reason: {reason}",
+    "undo": "Undo",
+    "undoLabel": "Undo: {sentence}",
+    "sentence": {
+      "booking_ended": {
+        "removed": "Removed {name} from spot {slot}",
+        "cancelled": "{name} left spot {slot}",
+        "removedGame": "Removed {name} from the game",
+        "cancelledGame": "{name} left the game"
+      },
+      "booking_placed": {
+        "member": "Booked {name} on spot {slot}",
+        "walkUp": "Added {name} as a new walk up on spot {slot}"
+      },
+      "booking_moved": "Moved {name} from spot {from} to spot {to}",
+      "booking_swapped": "Swapped {name} on spot {slot} with {other} on spot {otherSlot}",
+      "game_created": {
+        "once": "Created a game",
+        "weekly": "Created a weekly game"
+      },
+      "game_updated": {
+        "edited": "Edited the game",
+        "changed": "Changed {list}",
+        "moved": ", moved {count, plural, one {# player} other {# players}}",
+        "series": {
+          "started": " and started a weekly series",
+          "stopped": " and stopped the weekly series",
+          "rewritten": " and changed the weekly series"
+        },
+        "column": {
+          "price_sen": "the price",
+          "starts_at": "the start time",
+          "duration_minutes": "the length",
+          "field_id": "the field",
+          "players_per_side": "the team size",
+          "formation": "the formation",
+          "player_limit": "the player limit",
+          "field_cost_sen": "the field cost",
+          "positions_matter": "whether positions matter",
+          "name": "the name",
+          "keepers_open_hours": "when keeper spots open",
+          "payment_timing": "when players pay",
+          "hold_minutes": "the time to pay"
+        }
+      },
+      "game_cancelled": {
+        "only": "Cancelled the game",
+        "seriesStopped": "Cancelled the game and stopped the weekly series"
+      },
+      "series_stopped": "Stopped the weekly series",
+      "game_opened": "Opened the next weekly game",
+      "field_added": "Added a field",
+      "role_changed": {
+        "player": "Made {name} a player",
+        "helper": "Made {name} a helper",
+        "owner": "Made {name} the owner"
+      },
+      "powers_changed": {
+        "some": "Set {name}'s powers to {list}",
+        "none": "Took away all of {name}'s powers"
+      },
+      "phone_moved": "Moved {name} to the number ending {last4}",
+      "people_merged": {
+        "named": "Merged {merged} into {keep}",
+        "same": "Merged two records of {keep}"
+      },
+      "merge_undone": "Undid the merge of {first} and {second}",
+      "member_joined": {
+        "new": "{name} signed up",
+        "claimed": "{name} signed up and took over their record"
+      },
+      "charge_added": {
+        "adjustment": "Charged {name} {amount}",
+        "booking": "Charged {name} {amount} for a booking"
+      },
+      "charge_reversed": "Reversed a charge of {amount} for {name}",
+      "payment_recorded": {
+        "transfer": "Recorded a bank transfer of {amount} from {name}",
+        "qr": "Recorded a QR payment of {amount} from {name}",
+        "cash": "Recorded {amount} in cash from {name}",
+        "grant": "Gave {name} {amount} of credit",
+        "out": "Recorded a refund of {amount} to {name}"
+      },
+      "payment_reversed": "Reversed a payment of {amount} for {name}",
+      "proof_sent": {
+        "qr": "{name} sent a QR receipt for {amount}",
+        "transfer": "{name} sent a transfer receipt for {amount}"
+      },
+      "proof_withdrawn": "{name} withdrew a receipt",
+      "booking_expired": "Spot {slot} freed: {name} did not pay in time",
+      "block_exempt_changed": {
+        "on": "Let {name} keep booking while they owe",
+        "off": "Ended the booking exception for {name}"
+      },
+      "proof_approved": {
+        "plain": "Approved {amount} from {name}'s receipt",
+        "credit": "Approved {amount} from {name}'s receipt, {credit} became credit"
+      },
+      "proof_rejected": "Rejected {name}'s receipt: {reason}",
+      "payment_settings_changed": {
+        "kept": "Changed the payment settings",
+        "set": "Changed the payment settings and the club QR",
+        "removed": "Changed the payment settings and removed the club QR"
+      },
+      "cash_recorded": {
+        "plain": "Recorded {amount} in cash from {name}, held by {holder}",
+        "instead": "Recorded {amount} in cash from {name} instead of their receipt, held by {holder}",
+        "credit": "{sentence}, {credit} became credit"
+      },
+      "cash_handed_over": "Recorded {amount} in cash handed over by {name}",
+      "statement_imported": "Imported a bank statement: {new, plural, =0 {no new lines} one {# new line} other {# new lines}}, {matched, plural, =0 {no receipts matched} one {# receipt matched} other {# receipts matched}}",
+      "notice_retried": "Sent a failed WhatsApp message to {name} again",
+      "unpaid_reminded": "Reminded {count, plural, one {# player} other {# players}} to pay for a game",
+      "notice_settings_changed": "Changed the notice settings"
+    },
+    "confirm": {
+      "title": "Undo this?",
+      "reason": "Reason",
+      "reasonOptional": "Reason (optional)",
+      "reasonRequired": "Write a reason, up to 200 letters.",
+      "keep": "Keep it",
+      "undo": "Undo",
+      "done": "Undone"
+    },
+    "refused": {
+      "spot_taken": "Spot {slot} is taken now. Place them by hand from the pitch.",
+      "spot_not_found": "Spot {slot} is not open any more. Place them by hand from the pitch.",
+      "already_booked": "{name} is already booked in this game.",
+      "member_blocked": "{name} is blocked, so they can not be booked.",
+      "not_a_member": "{name} is not in the club any more.",
+      "game_not_open": "This game is cancelled or closed, so the change can not be undone.",
+      "game_ended": "This game has ended, so the change can not be undone."
+    },
+    "gameLabel": "Open the game: {field} · {when}",
+    "feed": {
+      "title": "Activity",
+      "intro": "Every change to bookings, money, games, roles and players, newest first.",
+      "area": "Area",
+      "allAreas": "All",
+      "areas": {
+        "bookings": "Bookings",
+        "games": "Games",
+        "payments": "Payments",
+        "cash": "Cash",
+        "players": "Players",
+        "owner": "Owner"
+      },
+      "who": "Who did it",
+      "whoPlaceholder": "Search a name or last digits",
+      "whoHelp": "Pick a member, System, or Before records began.",
+      "clearWho": "Show changes by anyone",
+      "noMatch": "No one matches."
+    }
+  },
+  "payments": {
+    "state": {
+      "unpaid": "Unpaid",
+      "proofSent": "Receipt sent",
+      "rejected": "Rejected ({reason})",
+      "rejectedPlain": "Rejected",
+      "paid": "Paid",
+      "paidCredit": "Paid (credit)",
+      "paidBy": "Paid by {name}"
+    },
+    "reason": {
+      "amount_mismatch": "Amount doesn't match",
+      "unreadable": "Can't read the picture",
+      "wrong_account": "Not paid to the club account",
+      "already_used": "Receipt already used",
+      "no_money_arrived": "No money arrived"
+    },
+    "proofStatus": {
+      "sent": "Waiting",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "banner": {
+      "owe": "You owe {amount}",
+      "overdue": "Payment for {weekday} {day} {month} is overdue",
+      "help": "Pay by QR or transfer and send the receipt here.",
+      "pay": "Pay"
+    },
+    "exempt": {
+      "switch": "Exception",
+      "switchHelp": "Let {name} keep booking while they owe",
+      "title": "Let {name} keep booking",
+      "help": "{name} can book again while they still owe. Add a short note so the other admins know why.",
+      "note": "Note",
+      "save": "Turn on",
+      "saving": "Saving…",
+      "onSaved": "{name} can keep booking",
+      "offSaved": "The exception for {name} is off"
+    },
+    "hold": {
+      "left": "Pay within {time} or this spot frees",
+      "minutes": "{minutes, plural, one {# minute} other {# minutes}}",
+      "hoursMinutes": "{hours, plural, one {# hour} other {# hours}} {minutes, plural, =0 {} one {# minute} other {# minutes}}",
+      "ending": "Your time to pay is up. Checking your spot…",
+      "freed": "Your spot was freed because the time to pay ran out. You can book again if a spot is open, and this receipt still counts toward what you owe.",
+      "boardEnds": "Hold ends {time}"
+    },
+    "blocked": {
+      "title": "Pay {amount} to book again",
+      "help": "A payment is long overdue. Once you pay or send the receipt, you can book.",
+      "pay": "Pay"
+    },
+    "spot": {
+      "title": "Your payment",
+      "owes": "{amount} to pay",
+      "pay": "Pay",
+      "sendAgain": "Send again"
+    },
+    "tabs": {
+      "label": "Payments",
+      "receipts": "Receipts",
+      "owed": "Owed",
+      "settings": "Settings",
+      "cash": "Cash",
+      "statement": "Statement"
+    },
+    "pay": {
+      "title": "Pay",
+      "titleFor": "Add a receipt for {name}",
+      "intro": "Pay the club by QR or bank transfer, then send the receipt picture here.",
+      "introFor": "Attach the receipt {name} sent you. It counts as their payment.",
+      "gameWhen": "{weekday} {day} {month} · {time}",
+      "someone": "Someone",
+      "owed": {
+        "self": "You owe for this",
+        "for": "{name} owes for this",
+        "credit": "You also have {amount} of credit. It is used on your next charge."
+      },
+      "how": {
+        "title": "How you pay",
+        "qr": "QR",
+        "transfer": "Bank transfer"
+      },
+      "qr": {
+        "none": "The club hasn't added a QR yet. Use bank transfer.",
+        "alt": "The club's payment QR",
+        "save": "Save QR",
+        "help": "Scan it with your banking app, or save it and open it there."
+      },
+      "transfer": {
+        "none": "The club hasn't added its bank details yet.",
+        "bank": "Bank",
+        "account": "Account number",
+        "holder": "Account holder",
+        "copy": "Copy the account number",
+        "copied": "Account number copied",
+        "reference": "Type {name} as the reference"
+      },
+      "cover": {
+        "title": "What this receipt covers",
+        "booking": "This booking",
+        "balance": "My balance",
+        "theirBalance": "{name}'s balance",
+        "people": "People you pay for",
+        "remove": "Remove {name}",
+        "add": "Add a person",
+        "addPlaceholder": "Type a name",
+        "addName": "Add {name}",
+        "full": "A receipt covers up to {n} people and games."
+      },
+      "covers": {
+        "booking": "Game on {game}: {amount}",
+        "person": "{name}: {amount}",
+        "balance": "Balance: {amount}"
+      },
+      "picture": {
+        "title": "Receipt picture",
+        "add": "Add the receipt picture",
+        "change": "Change the picture",
+        "help": "A screenshot of the receipt from your banking app.",
+        "preview": "The receipt you picked",
+        "required": "Add the receipt picture first.",
+        "cannotOpen": "We can't open this picture. Take a screenshot of the receipt and send that."
+      },
+      "amount": {
+        "label": "Amount you sent (RM)",
+        "help": "Change it if you sent a different amount.",
+        "invalid": "Type an amount from 0.01 to 9999.99."
+      },
+      "paid": "I've paid",
+      "saving": "Sending",
+      "retry": "Retry",
+      "note": "The club checks the receipt and marks you paid. Only the club and you see the picture.",
+      "failed": {
+        "upload": "The picture did not upload.",
+        "kept": "Nothing was lost, try again."
+      },
+      "sent": {
+        "title": "Sent",
+        "body": "Your receipt is with the club. You will see Paid once it is approved.",
+        "dropped": "Your spot was freed. Your receipt is saved and will count toward your balance.",
+        "done": "Done"
+      }
+    },
+    "queue": {
+      "title": "Receipts",
+      "intro": "{n, plural, =0 {No receipts are waiting.} one {# receipt is waiting, oldest first.} other {# receipts are waiting, oldest first.}}",
+      "empty": "Nothing to check. New receipts show here as players send them.",
+      "open": "Open the receipt from {name} for {amount}",
+      "sender": "{name} · {last4}",
+      "meta": "{method} · sent {when}",
+      "method": {
+        "qr": "QR",
+        "transfer": "Bank transfer"
+      },
+      "covers": {
+        "booking": "{name}'s game on {game}, owes {owes}",
+        "person": "{name}, owes {owes}",
+        "balance": "{name}'s balance, owes {owes}"
+      },
+      "own": "A helper with payment rights decides your own receipts.",
+      "detailTitle": "Receipt",
+      "loading": "Loading the receipt",
+      "noPicture": "The picture can not be shown.",
+      "pictureAlt": "Receipt from {name}",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fullSize": "Open full size",
+      "from": "From",
+      "claimed": "Says they sent",
+      "sentAt": "Sent",
+      "coversTitle": "Covers",
+      "recentTitle": "Their last receipts",
+      "recentNone": "No earlier receipts.",
+      "recentRejected": "Rejected: {reason}",
+      "received": "Amount received (RM)",
+      "amountInvalid": "Type an amount from 0.01 to 9999.99.",
+      "approve": "Approve",
+      "approving": "Approving",
+      "rejectTitle": "Or reject it",
+      "reject": "Reject",
+      "rejecting": "Rejecting",
+      "reasonRequired": "Pick a reason to reject.",
+      "changed": "Someone else already decided this receipt. The list is up to date now.",
+      "approved": {
+        "plain": "Approved",
+        "game": "{amount} to {name}'s game on {game}",
+        "balance": "{amount} to {name}'s balance",
+        "credit": "{amount} credit for {name}"
+      },
+      "rejected": "Rejected {name}'s receipt: {reason}",
+      "pages": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "matchesTitle": "Matches",
+      "matchesHint": "These read clean: the amount, the account, the date and the picture all check out. Approve them in one go.",
+      "matchesEmpty": "No clean matches right now. Receipts that read clean land here by themselves.",
+      "lookTitle": "Needs a look",
+      "lookHint": "Something did not check out, or the app could not read it. Open each one.",
+      "lookEmpty": "Nothing needs a look.",
+      "reading": "Reading…",
+      "readAmount": "Read {amount}",
+      "bankConfirmed": "Bank confirmed",
+      "bankUnchecked": "Not checked against the bank",
+      "readTitle": "What the app read",
+      "readReference": "Reference",
+      "readPaidAt": "Paid",
+      "readAmountLabel": "Amount",
+      "readPayee": "Paid to",
+      "readNone": "Not found",
+      "readFailed": "The app could not read this receipt. Check it by eye.",
+      "readPending": "The app is still reading this receipt.",
+      "checksLabel": "Warnings",
+      "openOther": "Open that receipt",
+      "approveAll": "Approve all {count} · {amount}",
+      "approveAllTitle": "Approve {count, plural, one {# receipt} other {# receipts}}?",
+      "approveAllBody": "{count, plural, one {# receipt} other {# receipts}} for {amount} in all, each at the amount read. {confirmed} of {count} confirmed by your bank statement.",
+      "approveAllSafe": "Not now",
+      "approveAllGo": "Approve all",
+      "approveAllDone": "Approved {count, plural, one {# receipt} other {# receipts}} for {amount}.",
+      "approveAllNone": "Nothing was approved.",
+      "approveAllSkippedTitle": "Left out",
+      "approveAllSkipped": "{name}: {reason}"
+    },
+    "owed": {
+      "title": "Owed",
+      "intro": "{n, plural, =0 {Nobody owes anything.} one {# player owes, oldest debt first.} other {# players owe, oldest debt first.}}",
+      "empty": "Nobody owes anything right now.",
+      "who": "{name} · {last4}",
+      "since": "Owes since {date}",
+      "credit": "{amount} credit",
+      "waiting": "{n, plural, one {# receipt waiting} other {# receipts waiting}}",
+      "blocked": "Blocked",
+      "exception": "Exception: {note}",
+      "pages": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}"
+    },
+    "board": {
+      "title": "Payments",
+      "empty": "No bookings yet.",
+      "count": {
+        "paid": "Paid",
+        "proofSent": "Receipt sent",
+        "unpaid": "Unpaid",
+        "rejected": "Rejected"
+      },
+      "collected": "Collected",
+      "owed": "Still owed",
+      "slot": "Spot {slot}",
+      "owes": "Owes {amount}",
+      "method": {
+        "transfer": "Bank transfer",
+        "qr": "QR",
+        "cash": "Cash",
+        "grant": "Credit given"
+      },
+      "openReceipt": "Open {name}'s receipt",
+      "addReceipt": "Add receipt for {name}",
+      "cashWith": "Cash with {name}"
+    },
+    "money": {
+      "title": "My money",
+      "adminTitle": "Money",
+      "titleFor": "{name}'s money",
+      "back": "Back to Me",
+      "backToOwed": "Back to Owed",
+      "owed": "You owe",
+      "credit": "Credit",
+      "payAll": "Pay what I owe",
+      "addReceiptFor": "Add receipt for {name}",
+      "openTitle": "To pay",
+      "openNone": "Nothing to pay. You are all square.",
+      "charge": {
+        "game": "Game on {game}",
+        "gameAt": "Game on {game} at {field}",
+        "other": "Charge",
+        "for": "For {name}"
+      },
+      "gameWhen": "{weekday} {day} {month}",
+      "pay": "Pay",
+      "payOne": "Pay for {what}",
+      "receiptsTitle": "Receipts",
+      "receiptsNone": "No receipts sent yet.",
+      "approvedOf": "{approved} of {claimed} approved",
+      "rejectedBecause": "Rejected: {reason}",
+      "withdraw": "Withdraw",
+      "withdrawn": "Receipt withdrawn",
+      "sendAgain": "Send again",
+      "othersTitle": "Paid by others",
+      "paidFor": "{name} paid {amount} for your game on {game}",
+      "paidForBalance": "{name} paid {amount} toward your balance"
+    },
+    "settings": {
+      "title": "Payment settings",
+      "intro": "What players see on the pay screen, and the names a receipt may show as the club account.",
+      "qrTitle": "Club QR",
+      "qrHelp": "Players scan or save this to pay. Upload the DuitNow QR from your banking app.",
+      "qrAlt": "The club's payment QR",
+      "qrNewAlt": "The new QR you picked",
+      "qrNone": "No QR yet.",
+      "qrAdd": "Add the QR",
+      "qrReplace": "Replace the QR",
+      "qrRemove": "Remove the QR",
+      "qrCannotOpen": "We can't open this picture. Save the QR as a picture and pick that.",
+      "qrUploadFailed": "The QR did not upload. Try again.",
+      "payeesTitle": "Payee names",
+      "payeesHelp": "Up to 5 names a receipt may show as the receiver, exactly as the bank prints them. Leave empty to skip this check.",
+      "payeeLabel": "Payee name {n}",
+      "payeeRemove": "Remove payee name {n}",
+      "payeeAdd": "Add a name",
+      "payeeTooLong": "A name is at most 80 letters.",
+      "limitsTitle": "Paying after social games",
+      "limitsHelp": "Team fees have no limit. The limits count days after the game day.",
+      "dueDays": "Payment due after (days)",
+      "blockDays": "Booking blocked after (days)",
+      "daysInvalid": "Payment due takes 1 to {dueMax} days. Booking blocked takes more days than that, up to {blockMax}.",
+      "bankTitle": "Bank transfer",
+      "bankName": "Bank",
+      "accountNo": "Account number",
+      "accountHelp": "Digits and spaces, 6 to 20 digits.",
+      "accountInvalid": "Type 6 to 20 digits, spaces are fine.",
+      "holder": "Account holder",
+      "save": "Save",
+      "saving": "Saving",
+      "saved": "Payment settings saved"
+    },
+    "cash": {
+      "button": "Paid cash",
+      "buttonFor": "Paid cash for {name}",
+      "title": "Cash from {name}",
+      "amount": "Amount received",
+      "amountInvalid": "Enter an amount above 0, up to 9,999.99.",
+      "receivedBy": "Who has the cash",
+      "me": "Me ({name})",
+      "save": "Save cash",
+      "saving": "Saving…",
+      "saved": "{amount} in cash from {name} saved, held by {holder}",
+      "savedCredit": "{amount} in cash from {name} saved, held by {holder}. {credit} became credit",
+      "changed": "This receipt changed meanwhile. Look again before you save.",
+      "instead": "Paid cash instead",
+      "insteadHint": "Records the cash for what this receipt covers, and closes the receipt."
+    },
+    "handover": {
+      "button": "Received from {name}",
+      "title": "Cash from {name}",
+      "holds": "{name} holds {amount}.",
+      "amount": "Amount handed over",
+      "amountInvalid": "Enter an amount above 0, up to {held}.",
+      "note": "Note (optional)",
+      "save": "Record handover",
+      "saving": "Saving…",
+      "saved": "Recorded {amount} handed over by {name}"
+    },
+    "cashPage": {
+      "title": "Cash",
+      "introOwner": "The cash each person holds now. Record it when they hand it to you.",
+      "introHelper": "The cash you hold now, and where it came from.",
+      "owner": "Owner",
+      "holds": "Holds {amount}",
+      "openEntries": "See {name}'s entries",
+      "back": "Everyone's cash",
+      "empty": "Nobody holds cash right now.",
+      "entriesTitle": "{name}'s cash",
+      "entriesEmpty": "No cash entries yet.",
+      "reversed": "Undone",
+      "minus": "−{amount}",
+      "kind": {
+        "cash_in": "Cash from {name}",
+        "refund": "Cash refund to {name}",
+        "handover": "Handed to {name}"
+      }
+    },
+    "checks": {
+      "amount_differs": "The receipt shows {read}, they typed {claimed}",
+      "wrong_account": "Paid to {payee}, which is not one of the club's account names",
+      "wrong_account_unknown": "Paid to an account that is not the club's",
+      "payee_unchecked": "Add the club's account name in Settings so the app can check who was paid",
+      "old_date": "The receipt date {date} is too early for what it pays",
+      "old_date_unknown": "The receipt date is too early for what it pays",
+      "unreadable": "The app could not read everything on this receipt",
+      "amount_short": "{read} is less than the {owed} owed now",
+      "amount_over": "{read} is more than the {owed} owed now, so {over} would become credit",
+      "picture_reused": "Picture already used on {date} by {name}",
+      "reference_reused": "Reference already used on {date} by {name}",
+      "no_money_found": "No money found for it in your bank statement"
+    },
+    "statement": {
+      "title": "Bank statement",
+      "intro": "Import your Maybank statement as a CSV file. The app marks which receipts really have money behind them. Only you see this page.",
+      "importTitle": "Import a statement",
+      "fileLabel": "Maybank statement (CSV file)",
+      "fileHint": "In Maybank2u, open the account, pick the dates and download the statement as CSV. Up to 2 MB.",
+      "import": "Import",
+      "importing": "Importing",
+      "pickFile": "Pick a CSV file first.",
+      "notMaybank": "This doesn't look like a Maybank statement export.",
+      "noMoneyIn": "This file has no money in lines.",
+      "tooManyLines": "This file has more than 5000 lines. Import a shorter period.",
+      "tooBig": "This file is over 2 MB. Import a shorter period.",
+      "uploadFailed": "The file did not upload. Check the connection and try again.",
+      "imported": "{new, plural, =0 {No new lines} one {# new line} other {# new lines}}, {skipped} already imported, {matched, plural, =0 {no receipts matched} one {# receipt matched} other {# receipts matched}}.",
+      "importsTitle": "Imports",
+      "importsEmpty": "No statements imported yet.",
+      "importRow": "{from} to {to} · {count, plural, one {# line} other {# lines}} · imported {when}",
+      "foundTitle": "Receipts with money found",
+      "foundEmpty": "No receipt is matched to a statement line yet.",
+      "foundRow": "{name} · {amount} · {when}",
+      "missingTitle": "No money found",
+      "missingHint": "These receipts were paid inside an imported period, but no money in line matches them.",
+      "missingEmpty": "Every receipt in the imported periods has money behind it.",
+      "missingRow": "{name} · {amount} · paid {when}",
+      "missingApproved": "Already approved. If no money came, undo the approval on {name}'s page.",
+      "missingApprovedLink": "Open {name}'s page",
+      "missingWaiting": "Still waiting in Receipts.",
+      "looseTitle": "Money with no receipt",
+      "looseHint": "Money that came in with no receipt to match it. For your information.",
+      "looseEmpty": "Every money in line has a receipt.",
+      "looseRow": "{amount} · {when}",
+      "ambiguous": "Several receipts fit this payment",
+      "noReference": "No reference",
+      "pages": "Pages",
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {page} of {pages}",
+      "lineDetail": "{reference} · {description}"
+    }
+  },
+  "notify": {
+    "whoSelf": "you",
+    "when": "{weekday} {day} {month}, {time}",
+    "spot": "spot {slot} ({role})",
+    "spotAny": "spot {slot}",
+    "payBy": "Pay by {time} or the spot is freed.",
+    "payLater": "Pay before or after the game, whichever suits you.",
+    "autoReply": {
+      "known": "Hi, this is the 14 Jalur club number. It only sends updates, so replies here are not read. For anything else, message {ownerName} on {ownerPhone}.",
+      "unknown": "Hi, this number only sends updates for 14 Jalur, so replies here are not read. Please contact your club directly."
+    },
+    "change": {
+      "kickoff": "kickoff {after} (was {before})",
+      "field": "field {after} (was {before})",
+      "price": "price {after} (was {before})",
+      "separator": ", "
+    },
+    "day": "{weekday} {day} {month}",
+    "gameAmount": "{day} ({amount})",
+    "covered": {
+      "game": "the game on {day} ({amount})",
+      "balance": "money owed ({amount})",
+      "credit": "{amount} kept as credit",
+      "nothing": "credit for later games",
+      "separator": ", "
+    },
+    "blockedNow": "Booking is blocked until it is paid.",
+    "payToKeepBooking": "Please pay soon so you can keep booking."
+  },
+  "notices": {
+    "title": "Notices",
+    "intro": "Updates about your games and payments. The same updates go to your WhatsApp.",
+    "bell": "{count, plural, =0 {Notices} one {Notices, # unread} other {Notices, # unread}}",
+    "empty": "No notices yet. When you book a game, its updates show here.",
+    "emptyAction": "See games",
+    "showMore": "Show more",
+    "loadingMore": "Loading",
+    "loadFailed": "Could not load more notices. Nothing was changed. Try again.",
+    "unread": "New",
+    "forName": "For {name}",
+    "notSent": "Not sent by WhatsApp",
+    "held": "WhatsApp at {time}",
+    "open": "Open",
+    "sentence": {
+      "booking_received": {
+        "self": "You are booked on {spot} for {when} at {field}.",
+        "selfByAdmin": "An admin booked you on {spot} for {when} at {field}.",
+        "other": "{name} is booked on {spot} for {when} at {field}."
+      },
+      "booking_moved": {
+        "self": "An admin moved you from {from} to {to} for {when} at {field}.",
+        "other": "An admin moved {name} from {from} to {to} for {when} at {field}."
+      },
+      "booking_removed": {
+        "self": "An admin removed your booking for {when} at {field}.",
+        "other": "An admin removed the booking for {name} on {when} at {field}."
+      },
+      "game_changed": {
+        "self": "Your game on {when} has changed: {changes}.",
+        "other": "The game for {name} on {when} has changed: {changes}."
+      },
+      "game_cancelled": {
+        "self": "Your game on {when} at {field} is cancelled.",
+        "other": "The game for {name} on {when} at {field} is cancelled."
+      },
+      "game_reminder": {
+        "self": "Reminder: you play {when} at {field}, {spot}.",
+        "other": "Reminder: {name} plays {when} at {field}, {spot}."
+      },
+      "next_game_open": {
+        "self": "Next week's game is open: {when} at {field}, {price}. Book your spot.",
+        "other": "Next week's game is open for {name}: {when} at {field}, {price}."
+      },
+      "toPay": "{amount} to pay.",
+      "payBy": "Pay by {time} or the spot is freed.",
+      "other": "An update about your games.",
+      "receipt_approved": {
+        "self": "Your receipt was approved: {amount} received, covering {covered}.",
+        "other": "The receipt for {name} was approved: {amount} received, covering {covered}.",
+        "paidBy": "{payer} paid {amount} for you, covering {covered}.",
+        "paidByOther": "{payer} paid {amount} for {name}, covering {covered}."
+      },
+      "receipt_rejected": {
+        "self": "Your receipt for {amount} was rejected: {reason}. Please send a new one.",
+        "other": "The receipt for {name} ({amount}) was rejected: {reason}. Please send a new one."
+      },
+      "hold_expired": {
+        "self": "The time to pay for {when} at {field} ran out, so your spot was freed.",
+        "other": "The time to pay for {when} at {field} ran out, so the spot for {name} was freed."
+      },
+      "payment_overdue": {
+        "self": "{total} is overdue: {games}.",
+        "other": "{total} is overdue for {name}: {games}."
+      },
+      "block_warning": {
+        "self": "Last day to pay {total} for {games}. Booking is blocked from {day} until it is paid.",
+        "other": "Last day to pay {total} for {name}: {games}. Booking is blocked from {day} until it is paid."
+      },
+      "unpaid_reminder": {
+        "self": "{amount} is still owed for your game on {when} at {field}.",
+        "other": "{amount} is still owed for the game of {name} on {when} at {field}."
+      },
+      "blocked": "Booking is blocked until it is paid."
+    },
+    "separator": " · ",
+    "about": {
+      "title": "What you hear about",
+      "items": {
+        "bookings": "Bookings: when you book, or an admin adds, moves or removes you.",
+        "games": "Games: changes, cancellations and a reminder before kickoff.",
+        "payments": "Payments: receipts approved or rejected, and money still owed."
+      },
+      "whatsapp": "Each notice is also sent to your WhatsApp. Messages that are not urgent wait until morning."
+    },
+    "switches": {
+      "title": "Notice settings",
+      "intro": "Choose which of these come to your WhatsApp. Every notice still shows here.",
+      "remindGames": "Game reminders",
+      "remindGamesHelp": "A message before each game you are booked on.",
+      "nextGame": "Next week's game is open",
+      "nextGameHelp": "A message when a weekly game you play in opens for booking.",
+      "always": "Bookings, game changes and payments always come by WhatsApp.",
+      "saved": "Notice settings saved."
+    },
+    "remind": {
+      "title": "Remind unpaid",
+      "help": "Sends a WhatsApp payment reminder to everyone who still owes for this game. Anyone who already had a payment reminder today is left out.",
+      "button": "Remind unpaid",
+      "sending": "Sending",
+      "sent": "Reminded {count, plural, one {# player} other {# players}}.",
+      "sentHeld": "Reminded {count, plural, one {# player} other {# players}}. The messages go at {time}.",
+      "done": "Reminded {count, plural, one {# player} other {# players}} today at {time}.",
+      "held": "Reminded {count, plural, one {# player} other {# players}}, held until {time}.",
+      "again": "You can remind this game again tomorrow."
+    },
+    "settings": {
+      "title": "Notices",
+      "intro": "When game reminders go out, how often players who owe are reminded, and the quiet hours when only urgent messages are sent.",
+      "reminderHours": "Game reminder, hours before kickoff",
+      "chaseDays": "Repeat payment reminders every (days)",
+      "quietStart": "Quiet hours start",
+      "quietEnd": "Quiet hours end",
+      "quietHelp": "Messages that are not urgent wait until quiet hours end. They still show in the app at once.",
+      "invalid": "Use 1 to 72 hours for the reminder, 1 to 7 days for the repeat, and quiet hours that start and end at different times.",
+      "save": "Save notice settings",
+      "saving": "Saving",
+      "saved": "Notice settings saved."
+    }
+  },
+  "messagesAdmin": {
+    "title": "Messages",
+    "intro": "The WhatsApp messages the app sends to players. A failed one did not reach the player. The notice still shows in their app, and you can send the WhatsApp again.",
+    "show": "Show",
+    "failed": "Failed",
+    "all": "All",
+    "emptyFailed": "No failed messages. Everything so far went out.",
+    "emptyAll": "No messages yet.",
+    "phoneEnding": "ending {last4}",
+    "noPhone": "no phone",
+    "forName": "for {name}",
+    "kind": {
+      "booking_received": "Booking received",
+      "booking_moved": "Spot moved",
+      "booking_removed": "Removed from a game",
+      "game_changed": "Game changed",
+      "game_cancelled": "Game cancelled",
+      "game_reminder": "Game reminder",
+      "next_game_open": "Next game open",
+      "receipt_approved": "Receipt approved",
+      "receipt_rejected": "Receipt rejected",
+      "hold_expired": "Spot freed, not paid in time",
+      "payment_overdue": "Payment overdue",
+      "block_warning": "Booking block warning",
+      "unpaid_reminder": "Payment reminder"
+    },
+    "status": {
+      "waiting": "Waiting",
+      "held": "Held until {time}",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Read",
+      "failed": "Failed",
+      "opted_out": "Switched off by the player"
+    },
+    "reason": {
+      "invalid_number": "The phone number is not a valid number. Check it on the player's card.",
+      "not_on_whatsapp": "This number is not on WhatsApp.",
+      "blocked_by_user": "WhatsApp did not deliver it. The player may have blocked or muted the club's messages.",
+      "template_rejected": "WhatsApp refused the message wording. The template needs approval again.",
+      "outside_allowed_countries": "The club's WhatsApp account cannot send to this country.",
+      "template_missing": "This kind of message has no approved WhatsApp template set up yet.",
+      "twilio_unavailable": "The WhatsApp service was down after five tries.",
+      "unknown": "The send failed for a reason WhatsApp did not give."
+    },
+    "retry": "Retry",
+    "retryFor": "Retry the message to {name}",
+    "retried": "Sent again. It goes out within a minute.",
+    "showMore": "Show more",
+    "loadingMore": "Loading",
+    "loadFailed": "Could not load more messages. Please try again."
   }
 }

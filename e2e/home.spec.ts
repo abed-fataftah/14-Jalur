@@ -1,15 +1,15 @@
 import { expect, test } from "@playwright/test";
 import messages from "../messages/en.json" with { type: "json" };
 
-test("the home page shows the club name and fits the screen", async ({
+test("the home page shows the games list and fits the screen", async ({
   page,
 }) => {
   await page.goto("/");
 
   await expect(
-    page.getByRole("heading", { level: 1, name: messages.home.title }),
+    page.getByRole("heading", { level: 1, name: messages.games.title }),
   ).toBeVisible();
-  await expect(page.getByText(messages.home.body)).toBeVisible();
+  await expect(page.getByText(messages.games.intro)).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
   // Nothing may stick out sideways at this size.

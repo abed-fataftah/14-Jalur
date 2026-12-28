@@ -70,4 +70,28 @@ describe("serverEnv", () => {
       }),
     );
   });
+
+  it("sends nothing for real unless told to (spec 0009, AC-18)", async () => {
+    const serverEnv = await loadServerEnv();
+
+    expect(serverEnv().NOTIFY_MODE).toBe("log");
+  });
+
+  it("stops in live mode when any Twilio setting is missing", async () => {
+    const serverEnv = await loadServerEnv({ NOTIFY_MODE: "live" });
+
+    for (const name of [
+      "TWILIO_ACCOUNT_SID",
+      "TWILIO_AUTH_TOKEN",
+      "TWILIO_WHATSAPP_FROM",
+    ]) {
+      expect(() => serverEnv()).toThrow(new RegExp(name));
+    }
+  });
+
+  it("stops in allowlist mode without a list", async () => {
+    const serverEnv = await loadServerEnv({ NOTIFY_MODE: "allowlist" });
+
+    expect(() => serverEnv()).toThrow(/NOTIFY_ALLOWLIST/);
+  });
 });

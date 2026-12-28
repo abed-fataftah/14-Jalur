@@ -6,6 +6,7 @@ import {
   failFromDatabase,
   ok,
 } from "@/lib/errors";
+import messages from "../../messages/en.json" with { type: "json" };
 
 // The names the data model migrations raise (spec 0002). Each one must be on
 // the list so a Server Action can turn it into a message.
@@ -34,11 +35,11 @@ describe("ok and fail", () => {
     expect(ok({ id: "a" })).toEqual({ ok: true, data: { id: "a" } });
   });
 
-  it("maps a bad formation to the check what you entered message (spec 0003)", () => {
+  it("gives a bad formation its own message (spec 0005)", () => {
     expect(fail("invalid_formation")).toEqual({
       ok: false,
       error: "invalid_formation",
-      messageKey: "errors.invalid_input",
+      messageKey: "errors.invalid_formation",
     });
   });
 
@@ -121,5 +122,91 @@ describe("failFromDatabase", () => {
       error: "unknown",
       messageKey: GENERAL_ERROR_KEY,
     });
+  });
+});
+
+// The names the game creation migration raises (spec 0005). Each one must be
+// listed and must have its own line in messages/en.json.
+const GAME_ERRORS = [
+  "invalid_formation",
+  "start_in_past",
+  "invalid_spot_count",
+  "field_not_found",
+  "field_name_taken",
+  "game_not_found",
+  "game_changed",
+  "game_started",
+  "game_not_open",
+  "format_locked",
+  "spots_below_booked",
+  "series_not_running",
+] as const;
+
+describe("game creation errors (spec 0005)", () => {
+  it.each(GAME_ERRORS)("turns a P0001 %s into its own message", (name) => {
+    const result = failFromDatabase({ code: "P0001", message: name }, "test");
+    const key = `errors.${name}`;
+
+    expect(result).toEqual({ ok: false, error: name, messageKey: key });
+    expect(messages.errors).toHaveProperty(name);
+  });
+});
+
+// The names the pitch booking functions raise (spec 0006). Each one has its
+// own message, so a player knows why a spot did not save.
+const BOOKING_ERRORS = [
+  "not_a_member",
+  "spot_taken",
+  "spot_not_found",
+  "keeper_spot_held",
+  "already_booked",
+  "game_full",
+  "not_booked",
+  "booking_not_found",
+  "member_blocked",
+  "payer_not_a_member",
+  "game_ended",
+] as const;
+
+describe("pitch booking errors (spec 0006)", () => {
+  it.each(BOOKING_ERRORS)("turns a P0001 %s into its own message", (name) => {
+    const result = failFromDatabase({ code: "P0001", message: name }, "test");
+
+    expect(result).toEqual({
+      ok: false,
+      error: name,
+      messageKey: `errors.${name}`,
+    });
+    expect(messages.errors).toHaveProperty(name);
+  });
+});
+
+// The names the activity record and undo raise (spec 0007, AC-16). Each one
+// has its own message, so the confirm and the toast say why an undo did not
+// save, and an edit to the record says it can't be changed.
+const ACTIVITY_ERRORS = [
+  "activity_not_found",
+  "activity_not_undoable",
+  "activity_already_undone",
+  "undo_changed_since",
+  "activity_is_final",
+] as const;
+
+describe("activity record errors (spec 0007)", () => {
+  it.each(ACTIVITY_ERRORS)("turns a P0001 %s into its own message", (name) => {
+    const result = failFromDatabase({ code: "P0001", message: name }, "test");
+
+    expect(result).toEqual({
+      ok: false,
+      error: name,
+      messageKey: `errors.${name}`,
+    });
+    expect(messages.errors).toHaveProperty(name);
+  });
+
+  it("gives the record's add only refusal the plain message the app shows", () => {
+    expect(messages.errors.activity_is_final).toBe(
+      "The record can not be changed. Make a new change to fix it.",
+    );
   });
 });

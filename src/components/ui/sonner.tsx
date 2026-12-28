@@ -19,6 +19,9 @@ const TOAST_STYLE = {
   "--width": "min(356px, calc(100vw - 2 * var(--j-gutter-phone)))",
 } as CSSProperties;
 
+const TOAST_BUTTON =
+  "h-(--j-target)! min-w-(--j-target)! px-4! rounded-md! type-button! focus-visible:[box-shadow:var(--j-focus)]!";
+
 /** The toast host, styled with the tokens. Always dark, each toast stays 4 s. */
 const Toaster = (props: ToasterProps) => {
   return (
@@ -48,7 +51,16 @@ const Toaster = (props: ToasterProps) => {
         ),
       }}
       style={TOAST_STYLE}
-      toastOptions={{ classNames: { toast: "type-small" } }}
+      toastOptions={{
+        classNames: {
+          toast: "type-small",
+          // Sonner draws its buttons 24 px tall with its own focus shadow.
+          // Undo in a toast is a real control: the 44 px target and the
+          // yellow ring like every other button (spec 0007, AC-16).
+          actionButton: TOAST_BUTTON,
+          cancelButton: TOAST_BUTTON,
+        },
+      }}
       {...props}
     />
   );

@@ -188,6 +188,25 @@ describe("adminGate (AC-14)", () => {
     expect(adminGate(helper(), "/admin").kind).toBe("noAccess");
   });
 
+  it("opens a page that names several powers for a helper holding any one of them (spec 0006)", () => {
+    const page = ["games", "bookings"] as const;
+
+    expect(adminGate(helper("bookings"), "/admin/games/g", page).kind).toBe(
+      "open",
+    );
+    expect(adminGate(helper("games"), "/admin/games/g", page).kind).toBe(
+      "open",
+    );
+    expect(adminGate(helper("players"), "/admin/games/g", page).kind).toBe(
+      "noAccess",
+    );
+  });
+
+  it("treats an empty list of powers like no power named", () => {
+    expect(adminGate(helper("players"), "/admin", []).kind).toBe("open");
+    expect(adminGate(PERSON, "/admin", []).kind).toBe("noAccess");
+  });
+
   it("shows Owners only to a blocked helper who still holds powers", () => {
     expect(
       adminGate({ ...helper("games"), status: "blocked" }, "/admin").kind,

@@ -1,0 +1,296 @@
+import { z } from "zod";
+
+/** Every notice kind (spec 0009, Notice kinds). Matches notices_kind_check. */
+export const NOTICE_KINDS = [
+  "booking_received",
+  "booking_moved",
+  "booking_removed",
+  "game_changed",
+  "game_cancelled",
+  "game_reminder",
+  "next_game_open",
+  "receipt_approved",
+  "receipt_rejected",
+  "hold_expired",
+  "payment_overdue",
+  "block_warning",
+  "unpaid_reminder",
+] as const;
+
+export type NoticeKind = (typeof NOTICE_KINDS)[number];
+
+/** A template name: a kind, or the pay version of booking_received. */
+export type TemplateName = NoticeKind | "booking_received_pay";
+
+/** Where a notice's WhatsApp copy stands. Matches notices_whatsapp_status_check. */
+export const NOTICE_STATUSES = [
+  "waiting",
+  "sent",
+  "delivered",
+  "read",
+  "failed",
+  "opted_out",
+  "no_recipient",
+  "not_needed",
+  "replaced",
+] as const;
+
+export type NoticeStatus = (typeof NOTICE_STATUSES)[number];
+
+/** Why a send failed (spec 0009, Failure reasons). Matches notices_failure_reason_check. */
+export const FAILURE_REASONS = [
+  "invalid_number",
+  "not_on_whatsapp",
+  "blocked_by_user",
+  "template_rejected",
+  "outside_allowed_countries",
+  "template_missing",
+  "twilio_unavailable",
+  "unknown",
+] as const;
+
+export type FailureReason = (typeof FAILURE_REASONS)[number];
+
+const SPOT_ROLES = [
+  "keeper",
+  "defender",
+  "midfielder",
+  "forward",
+  "any",
+] as const;
+
+/** The values stored on every notice made for someone else (AC-15). */
+const routedSchema = z.object({
+  about_name: z.string().min(1).optional(),
+});
+
+/** booking_received values (AC-1), as app.notify_booking_received stores them. */
+export const bookingReceivedValuesSchema = routedSchema.extend({
+  starts_at: z.string().min(1),
+  field_name: z.string().min(1),
+  price_sen: z.number().int().nonnegative(),
+  slot_no: z.number().int().positive(),
+  slot_role: z.enum(SPOT_ROLES),
+  booked_by_admin: z.boolean(),
+  payable: z.boolean(),
+  hold_until: z.string().min(1).nullable(),
+});
+
+export type BookingReceivedValues = z.infer<typeof bookingReceivedValuesSchema>;
+
+/** What every game notice says about the game (app.notice_game_values). */
+const gameValuesSchema = routedSchema.extend({
+  starts_at: z.string().min(1),
+  field_name: z.string().min(1),
+});
+
+/** booking_moved values (AC-2): the spot before and after the move. */
+export const bookingMovedValuesSchema = gameValuesSchema.extend({
+  from_slot_no: z.number().int().positive(),
+  from_slot_role: z.enum(SPOT_ROLES),
+  to_slot_no: z.number().int().positive(),
+  to_slot_role: z.enum(SPOT_ROLES),
+});
+
+export type BookingMovedValues = z.infer<typeof bookingMovedValuesSchema>;
+
+/** booking_removed and game_cancelled values (AC-2, AC-4): the game only. */
+export const gameOnlyValuesSchema = gameValuesSchema;
+
+export type GameOnlyValues = z.infer<typeof gameOnlyValuesSchema>;
+
+/** game_reminder values (AC-5): the game and the spot. */
+export const gameReminderValuesSchema = gameValuesSchema.extend({
+  slot_no: z.number().int().positive(),
+  slot_role: z.enum(SPOT_ROLES),
+});
+
+export type GameReminderValues = z.infer<typeof gameReminderValuesSchema>;
+
+/** next_game_open values (AC-6): the game and its price. */
+export const nextGameOpenValuesSchema = gameValuesSchema.extend({
+  price_sen: z.number().int().nonnegative(),
+});
+
+export type NextGameOpenValues = z.infer<typeof nextGameOpenValuesSchema>;
+
+/** One side of a game change: only the values that changed. */
+const gameChangeSideSchema = z.object({
+  starts_at: z.string().min(1).optional(),
+  field_name: z.string().min(1).optional(),
+  price_sen: z.number().int().nonnegative().optional(),
+});
+
+/**
+ * game_changed values (AC-3): the changed values before the first edit and
+ * after the last, and the kickoff as it is now.
+ */
+export const gameChangedValuesSchema = routedSchema.extend({
+  starts_at: z.string().min(1),
+  before: gameChangeSideSchema,
+  after: gameChangeSideSchema,
+});
+
+export type GameChangedValues = z.infer<typeof gameChangedValuesSchema>;
+
+/** One game a payment notice names: its kickoff and the amount. */
+const gameAmountSchema = z.object({
+  starts_at: z.string().min(1),
+  amount_sen: z.number().int().nonnegative(),
+});
+
+/** One part of what a receipt covered: a game, or the balance (no game). */
+const coveredSchema = z.object({
+  starts_at: z.string().min(1).nullable(),
+  amount_sen: z.number().int().nonnegative(),
+});
+
+/**
+ * receipt_approved values (AC-7): the amount received and what it covered.
+ * paid_by_name is set on the notice of a covered person who did not send it.
+ */
+export const receiptApprovedValuesSchema = routedSchema.extend({
+  amount_received_sen: z.number().int().nonnegative(),
+  credit_sen: z.number().int().nonnegative(),
+  covered: z.array(coveredSchema),
+  paid_by_name: z.string().min(1).optional(),
+});
+
+export type ReceiptApprovedValues = z.infer<typeof receiptApprovedValuesSchema>;
+
+/** The reasons a receipt is rejected (spec 0008). Matches reject_proof. */
+const REJECT_REASONS = [
+  "amount_mismatch",
+  "unreadable",
+  "wrong_account",
+  "already_used",
+  "no_money_arrived",
+] as const;
+
+/** receipt_rejected values (AC-8): the reason and the amount claimed. */
+export const receiptRejectedValuesSchema = routedSchema.extend({
+  reason: z.enum(REJECT_REASONS),
+  amount_claimed_sen: z.number().int().nonnegative(),
+});
+
+export type ReceiptRejectedValues = z.infer<typeof receiptRejectedValuesSchema>;
+
+/** payment_overdue values (AC-10): the total, each game, and whether booking is blocked. */
+export const paymentOverdueValuesSchema = routedSchema.extend({
+  total_sen: z.number().int().nonnegative(),
+  games: z.array(gameAmountSchema).min(1),
+  blocked: z.boolean(),
+});
+
+export type PaymentOverdueValues = z.infer<typeof paymentOverdueValuesSchema>;
+
+/** block_warning values (AC-11): the total, each game, and the local date the block starts. */
+export const blockWarningValuesSchema = routedSchema.extend({
+  total_sen: z.number().int().nonnegative(),
+  games: z.array(gameAmountSchema).min(1),
+  block_on: z.iso.date(),
+});
+
+export type BlockWarningValues = z.infer<typeof blockWarningValuesSchema>;
+
+/** unpaid_reminder values (AC-12): the game and what is still owed for it. */
+export const unpaidReminderValuesSchema = gameValuesSchema.extend({
+  amount_sen: z.number().int().nonnegative(),
+});
+
+export type UnpaidReminderValues = z.infer<typeof unpaidReminderValuesSchema>;
+
+/** A notice's values read for its kind. */
+export type NoticeValues =
+  | {
+      readonly kind: "booking_received";
+      readonly values: BookingReceivedValues;
+    }
+  | { readonly kind: "booking_moved"; readonly values: BookingMovedValues }
+  | { readonly kind: "booking_removed"; readonly values: GameOnlyValues }
+  | { readonly kind: "game_changed"; readonly values: GameChangedValues }
+  | { readonly kind: "game_cancelled"; readonly values: GameOnlyValues }
+  | { readonly kind: "game_reminder"; readonly values: GameReminderValues }
+  | { readonly kind: "next_game_open"; readonly values: NextGameOpenValues }
+  | {
+      readonly kind: "receipt_approved";
+      readonly values: ReceiptApprovedValues;
+    }
+  | {
+      readonly kind: "receipt_rejected";
+      readonly values: ReceiptRejectedValues;
+    }
+  | { readonly kind: "hold_expired"; readonly values: GameOnlyValues }
+  | { readonly kind: "payment_overdue"; readonly values: PaymentOverdueValues }
+  | { readonly kind: "block_warning"; readonly values: BlockWarningValues }
+  | { readonly kind: "unpaid_reminder"; readonly values: UnpaidReminderValues };
+
+/** Parses a notice's stored values for its kind. Undefined when they do not parse. Pure. */
+export function parseNoticeValues(
+  kind: NoticeKind,
+  values: unknown,
+): NoticeValues | undefined {
+  switch (kind) {
+    case "booking_received": {
+      const parsed = bookingReceivedValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "booking_moved": {
+      const parsed = bookingMovedValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "booking_removed":
+    case "game_cancelled": {
+      const parsed = gameOnlyValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "game_changed": {
+      const parsed = gameChangedValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "game_reminder": {
+      const parsed = gameReminderValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "next_game_open": {
+      const parsed = nextGameOpenValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "receipt_approved": {
+      const parsed = receiptApprovedValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "receipt_rejected": {
+      const parsed = receiptRejectedValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "hold_expired": {
+      const parsed = gameOnlyValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "payment_overdue": {
+      const parsed = paymentOverdueValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "block_warning": {
+      const parsed = blockWarningValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "unpaid_reminder": {
+      const parsed = unpaidReminderValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+  }
+}
+
+/** The name of the person a notice is about, when it was sent for someone else (AC-15). Pure. */
+export function noticeAboutName(
+  values: NoticeValues | undefined,
+): string | undefined {
+  return values?.values.about_name;
+}
+
+/** True when a string is a known notice kind. Pure. */
+export function isNoticeKind(value: string): value is NoticeKind {
+  return (NOTICE_KINDS as readonly string[]).includes(value);
+}

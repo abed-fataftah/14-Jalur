@@ -2,10 +2,10 @@
 
 import { useId, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { CheckIcon } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
+import { useQuickUndo } from "@/features/activity/components/use-quick-undo";
 import { POWERS, type Power } from "@/lib/auth/roles";
 import type { ErrorMessageKey } from "@/lib/errors";
 import { setHelperPowers, setRole } from "../actions";
@@ -43,6 +43,7 @@ export function RoleControls({
 }: RoleControlsProps) {
   const t = useTranslations("players");
   const tAll = useTranslations();
+  const quickUndo = useQuickUndo();
   const ids = { role: useId(), roleError: useId(), powersError: useId() };
 
   const [wantedRole, setWantedRole] = useState(role);
@@ -65,7 +66,7 @@ export function RoleControls({
       setRoleError(result.messageKey);
       return;
     }
-    toast.success(t("roleForm.saved"));
+    quickUndo(t("roleForm.saved"), result.data.activityId, undefined);
   };
 
   const savePowers = async (event: FormEvent<HTMLFormElement>) => {
@@ -82,7 +83,7 @@ export function RoleControls({
       setPowersError(result.messageKey);
       return;
     }
-    toast.success(t("powers.saved"));
+    quickUndo(t("powers.saved"), result.data.activityId, undefined);
   };
 
   const toggle = (power: Power) =>

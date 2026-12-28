@@ -87,6 +87,14 @@ The owner (once per project, after the migrations):
 ### 7. Live signals
 The first migration adds the Realtime rule (a policy on `realtime.messages`) that lets anyone listen on `game:<id>` topics and lets nobody but the database send.
 - [ ] Dashboard, Realtime, Settings: "Allow public access" is off, so only private channels work.
+- The notices migration (spec 0009) adds the rule that lets a signed in person receive only their own `person:<id>` topic, which drives the bell. Nothing to click.
+
+### 7a. WhatsApp notices (spec 0009)
+Start this early: Meta approval can take days.
+- [ ] Twilio console: register the WhatsApp sender for the club number (see the `twilio-whatsapp-manage-senders` skill).
+- [ ] Twilio Content Template Builder: create each template in `docs/setup/whatsapp-templates.md` with its exact body, and submit it to Meta in the `utility` category.
+- [ ] Once approved, add one `notice_templates` row per template and language in this project: `insert into public.notice_templates (kind, locale, content_sid) values (<template name>, en, <HX id>) on conflict (kind, locale) do update set content_sid = excluded.content_sid, updated_at = now();`. A missing row makes that notice fail as "template missing", in every mode.
+- Notices and automatic reply records older than 90 days are removed each day after 04:00 club time by the minute tick (a `purge_notices` job). Nothing to set, as long as the tick runs (section 5).
 
 ### 8. Vercel project settings
 - [ ] `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`
@@ -97,7 +105,12 @@ The first migration adds the Realtime rule (a policy on `realtime.messages`) tha
 - [ ] `NEXT_PUBLIC_TURNSTILE_SITE_KEY`: this environment's Turnstile site key.
 - [ ] `UI_GALLERY`: leave it unset on the production deployment, so `/dev/ui` answers 404. Set it to `on` only on a preview you want the component gallery on. Locally `.env.local` has it `on`.
 - [ ] Functions region: Singapore (`sin1`).
-- [ ] Later: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` (feature 9).
+- [ ] `NOTIFY_MODE` (spec 0009): `log` sends nothing and marks notices sent (the default when unset), `allowlist` sends only to `NOTIFY_ALLOWLIST`, `live` sends to everyone. Use `allowlist` on the test copy, `live` only on production once the templates are approved.
+- [ ] `NOTIFY_ALLOWLIST`: comma separated E.164 numbers that really get messages when `NOTIFY_MODE` is `allowlist` (your own phones).
+- [ ] `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_WHATSAPP_FROM` (the registered WhatsApp sender, for example `whatsapp:+60...`). Needed unless `NOTIFY_MODE` is `log`; the app refuses to start without them. `TWILIO_AUTH_TOKEN` also signs the two webhooks: without it both answer 403.
+- [ ] Twilio console, the WhatsApp sender: set "Webhook URL for incoming messages" to `NEXT_PUBLIC_SITE_URL` + `/api/twilio/inbound` (HTTP POST). It sends the one automatic reply a day (spec 0009, AC-22). Delivery reports need no setting: each message names its own `/api/twilio/status?notice=<id>` address. Both are checked against the exact `NEXT_PUBLIC_SITE_URL`, so it must be the public address Twilio calls, with no trailing path.
+- [ ] `ANTHROPIC_API_KEY`: a key from this environment's own Anthropic workspace (Claude Console, API keys). Server only, it reads receipt pictures (spec 0008, child 4). Without it the app still runs and every reading ends as unreadable.
+- [ ] Claude Console, Limits: set a monthly spend limit on the workspace that key belongs to. Reading one receipt with Claude Haiku 5.5 costs well under one sen, so a small limit is plenty.
 
 ## Notes
 

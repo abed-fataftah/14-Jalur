@@ -246,7 +246,21 @@ describe("bookings", () => {
 });
 
 describe("the seed and the club row (AC-14, AC-18)", () => {
+  // The seed club is also the club you use by hand in the local app, and the
+  // weekly tick adds games to it. So these tests look up the seed rows by their
+  // fixed ids instead of counting everything in the club.
   const seedGameId = "00000000-0000-4000-8000-0000000000b1";
+  const seedFieldId = "00000000-0000-4000-8000-0000000000f1";
+  const seedPersonIds = [
+    "00000000-0000-4000-8000-0000000000a1",
+    "00000000-0000-4000-8000-0000000000a2",
+    "00000000-0000-4000-8000-0000000000a3",
+  ];
+  const seedBookingIds = [
+    "00000000-0000-4000-8000-0000000000c1",
+    "00000000-0000-4000-8000-0000000000c2",
+    "00000000-0000-4000-8000-0000000000c3",
+  ];
 
   it("has the one club with the Kuala Lumpur time zone and ringgit", async () => {
     const club = must(
@@ -265,15 +279,18 @@ describe("the seed and the club row (AC-14, AC-18)", () => {
       system
         .from("club_members")
         .select("id", { count: "exact", head: true })
-        .eq("club_id", SEED_CLUB_ID),
+        .eq("club_id", SEED_CLUB_ID)
+        .in("person_id", seedPersonIds),
       system
         .from("fields")
         .select("id", { count: "exact", head: true })
-        .eq("club_id", SEED_CLUB_ID),
+        .eq("club_id", SEED_CLUB_ID)
+        .eq("id", seedFieldId),
       system
         .from("games")
         .select("id", { count: "exact", head: true })
-        .eq("club_id", SEED_CLUB_ID),
+        .eq("club_id", SEED_CLUB_ID)
+        .eq("id", seedGameId),
       system
         .from("spots")
         .select("id", { count: "exact", head: true })
@@ -281,7 +298,8 @@ describe("the seed and the club row (AC-14, AC-18)", () => {
       system
         .from("bookings")
         .select("id", { count: "exact", head: true })
-        .eq("game_id", seedGameId),
+        .eq("game_id", seedGameId)
+        .in("id", seedBookingIds),
     ]);
 
     expect(members.count).toBe(3);
@@ -295,26 +313,45 @@ describe("the seed and the club row (AC-14, AC-18)", () => {
     const charges = must(
       await system
         .from("charge_states")
-        .select("person_id, payer_person_id, amount_sen, open_sen")
-        .eq("club_id", SEED_CLUB_ID),
+        .select("charge_id, person_id, payer_person_id, amount_sen")
+        .eq("club_id", SEED_CLUB_ID)
+        .in("booking_id", seedBookingIds),
     );
     const payments = must(
       await system
         .from("payments")
-        .select("amount_sen, method")
-        .eq("club_id", SEED_CLUB_ID),
+        .select("id, amount_sen, method")
+        .eq("club_id", SEED_CLUB_ID)
+        .in("payer_person_id", seedPersonIds)
+        .eq("actor_kind", "system"),
     );
 
     expect(charges).toHaveLength(3);
-    expect(payments).toEqual([{ amount_sen: 2000, method: "transfer" }]);
+    expect(
+      payments.map(({ amount_sen, method }) => ({ amount_sen, method })),
+    ).toEqual([{ amount_sen: 2000, method: "transfer" }]);
     const guestCharge = charges.find(
       (row) => row.person_id === "00000000-0000-4000-8000-0000000000a3",
     );
     expect(guestCharge?.payer_person_id).toBe(
       "00000000-0000-4000-8000-0000000000a2",
     );
-    // Paid, part paid and unpaid: 0 + 1000 + 1500 still open.
-    const open = charges.map((row) => row.open_sen).sort((a, b) => a! - b!);
+    // Paid, part paid and unpaid: 0 + 1000 + 1500 left open by the seed
+    // payment. Counted from its own allocations, because a payment made by
+    // hand in the local app also pays the seed charges (oldest first).
+    const allocations = must(
+      await system
+        .from("allocations")
+        .select("charge_id, amount_sen")
+        .eq("payment_id", payments[0]!.id),
+    );
+    const paidBySeed = (chargeId: string | null) =>
+      allocations
+        .filter((row) => row.charge_id === chargeId)
+        .reduce((sum, row) => sum + row.amount_sen, 0);
+    const open = charges
+      .map((row) => row.amount_sen! - paidBySeed(row.charge_id))
+      .sort((a, b) => a - b);
     expect(open).toEqual([0, 1000, 1500]);
   });
 });

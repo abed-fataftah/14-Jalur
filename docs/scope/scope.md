@@ -18,12 +18,12 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 3 | Data model | Foundation | done |
 | 4 | Design system & UI foundation | Foundation | done |
 | 5 | Phone sign in & roles | Slice 1 | done |
-| 6 | Game creation | Slice 1 | planned |
-| 7 | Pitch booking | Slice 1 | planned |
-| 26 | Activity record & undo | Slice 2 | planned |
-| 8 | Payment proof & approval | Slice 2 | planned |
-| 9 | Notifications | Slice 3 | planned |
-| 10 | Waitlist & auto fill | Slice 4 | planned |
+| 6 | Game creation | Slice 1 | done |
+| 7 | Pitch booking | Slice 1 | done |
+| 26 | Activity record & undo | Slice 2 | done |
+| 8 | Payment proof & approval | Slice 2 | in-progress |
+| 9 | Notifications | Slice 3 | in-progress |
+| 10 | Waitlist & auto fill | Slice 4 | in-progress |
 | 11 | Cancel rules, no shows & credits | Slice 4 | planned |
 | 12 | Guests & plus ones | Slice 4 | planned |
 | 13 | Admin home & player management | Slice 5 | planned |
@@ -109,41 +109,93 @@ spec [0004](../specs/0004-phone-sign-in-roles/index.md) · code in `src/features
 - [x] Review it (fresh model): `/check review phone sign in & roles`
 - [x] Document it: `/document phone sign in & roles`
 
-### 6. Game creation
+### 6. Game creation · done
 The owner adds a game: field, date, time, format (for example 5 a side futsal, 9 a side or 11 a side), price and player limit. Replaces writing the details by hand in every post.
 **Done when:** the owner can create, edit and cancel a game, each game has its own link that opens the game page, players see a list of upcoming games with the format of each and open the one they want, the pitch drawn for a game matches its format, and a game can carry an optional field cost (one box, no tracker). What happens to people already booked when a game is edited is covered in feature 11.
-- [ ] Build it: `/develop game creation`
+spec [0005](../specs/0005-game-creation/index.md) · weekly repeat moved here from feature 14 · code in `src/features/games/`
+- [x] Design it (spec): `/architect game creation`
+- [x] Build it: `/develop game creation`
+  - [x] Thread: create a game and see it, migration, spot layout, new game form, games list, read only game page (AC-1, AC-2, AC-3, AC-4, AC-5, AC-11, AC-12, AC-13)
+  - [x] Edit and cancel: stale save check, format lock, reshape with booking moves, owner game view, cancel states (AC-6, AC-7, AC-8, AC-14, AC-16)
+  - [x] Weekly series: repeat switch, the tick opening next week's game, this game or every week, stop and restart (AC-9, AC-10)
+  - [x] Close the surface: error names, events, advisors, types, admin Games link, accessibility and size sweep (AC-15, AC-16, AC-17)
+- [x] Verify it: `/check verify game creation`
+- [x] Test it: `/test game creation`
 
-### 7. Pitch booking · needs a decision
+### 7. Pitch booking · done
 The heart of the app. A player opens the game link, sees the field with open positions, and drags their player card onto a spot. Everyone sees the pitch fill up live, so nobody needs to ask "is there space?".
 **Done when:** a signed in player can drag (or tap) their player card to a free position, move or leave it, two players can never take the same spot, other viewers see the change without a refresh, the pitch is easy to use by finger on a phone and by mouse on a laptop, and the owner sees the full list. Also: anyone can see the pitch, price, time, place and open spots without signing in (sign in is asked only on Book, and the player lands back on the same game), "You're in" shows only after the booking has really saved (a failed save says so and offers a retry), the owner can set each game to "positions matter" or "any spot" and can open keeper spots to anyone a set time before kickoff, the screen makes clear that teams are picked on the day, and an admin can add any player or a walk up (name only, phone optional) to any spot and can move or remove any booking, even after kickoff.
-- [ ] Design it (spec): `/architect pitch booking`
+spec [0006](../specs/0006-pitch-booking/index.md) · code in `src/features/booking/`, `supabase/migrations/20261225120000_pitch_booking.sql`, `supabase/migrations/20261225140000_admin_bookings.sql`
+- [x] Design it (spec): `/architect pitch booking`
+- [x] Build it: `/develop pitch booking`
+  - [x] Thread: tap a spot and book it, migration with the player functions, names on the pitch, saving and refusal states (AC-1, AC-2, AC-3, AC-7, AC-8, AC-9, AC-17)
+  - [x] Drag, move, leave and live updates (AC-5, AC-6, AC-11, AC-18)
+  - [x] Keeper hold and the sign in return (AC-4, AC-10)
+  - [x] Owner tools: list, add a player or walk up, move and swap, remove (AC-12, AC-13, AC-14, AC-15)
+  - [x] Close the surface: errors, events, advisors, types, permissions, accessibility sweep (AC-16, AC-18, AC-19)
+- [x] Verify it: `/check verify pitch booking`
+- [x] Test it: `/test pitch booking`
 
 ## Slice 2: Payments
 
-### 26. Activity record & undo · needs a decision
+### 26. Activity record & undo · done
 Every change to money, a booking or a role is saved with who did it and when, so a mistake by the owner or a helper can be traced and reversed. It comes before payments because every admin screen from here on writes to it, and it also picks up the admin booking actions from Slice 1.
 **Done when:** each change to money, a booking or a role shows in a record with who did it and when, an admin can reverse a change and the reversal is recorded too, nothing that touches money is ever deleted silently, and the owner can read the record per player and per game.
-- [ ] Design it (spec): `/architect activity record & undo`
+spec [0007](../specs/0007-activity-record-undo/index.md) · code in `src/features/activity/`, `supabase/migrations/20261226120000_activity_record.sql`, `supabase/migrations/20261226130000_activity_record_bookings.sql`, `supabase/migrations/20261226140000_activity_record_owner.sql`, `supabase/migrations/20261226150000_activity_record_money.sql`, `supabase/migrations/20261226160000_activity_backfill.sql`, `src/app/admin/activity/`, `tests/db/activity-record.test.ts`
+- [x] Design it (spec): `/architect activity record & undo`
+- [x] Build it: `/develop activity record & undo`
+  - [x] Thread: remove a player, see it on the owner game page, undo it (tables, record helper, the first undo branch, the read, the Activity section) (AC-1, AC-2, AC-5, AC-6, AC-7, AC-10, AC-11)
+  - [x] Every booking write recorded, all booking undos, quick undo toast (AC-1, AC-7, AC-12)
+  - [x] Games, roles, powers, merges and sign ups recorded, role and power undo, the club feed and the player page section (AC-1, AC-3, AC-4, AC-5, AC-9, AC-12, AC-14)
+  - [x] Money recorded with money undo, and the history backfill (AC-1, AC-8, AC-13)
+  - [x] Close the surface: shapes, errors, events, the one row per write test, advisors, types, privacy and accessibility sweep (AC-15, AC-16)
+- [x] Verify it: `/check verify activity record & undo`
+- [x] Test it: `/test activity record & undo`
 
-### 8. Payment proof & approval · needs a decision
+### 8. Payment proof & approval · in-progress
 Players pay by transfer or QR and upload the receipt, before the game or after it. The owner approves with one tap when the amount matches, or marks cash by hand. Each game day has its own paid and unpaid board, and money still owed after a game stays on the player's balance until it is settled. Ends the chasing and the scrolling through chats for screenshots.
 **Done when:** each booking shows a clear state (unpaid, proof sent, rejected, paid), a player can pay before or after the game, the owner can choose per game whether a spot needs payment up front (an unpaid spot then frees after a time limit) or can be paid later, each game day shows who paid and who did not, unpaid amounts from past games show as a balance on the player and in one owed list for the owner, and receipts are visible only to the owner, that player, and helpers the owner allows to handle payments. Amounts: every approval records the amount really received beside the expected amount, anything short stays owed, and anything over becomes credit. One receipt can go to "my balance" or cover several named bookings or people (oldest debt is paid first, and covered players see who paid). A rejected receipt carries a reason from a short fixed list, the player is told and can upload again. Sending a receipt stops the pay first timer, and only a rejection starts it again. Credit is used automatically, oldest charge first, and shows as "paid (credit)". The club's payment QR shows on the booking, so a player can scan it or save the picture and pay on the spot. Booking and paying take as few taps as possible: booking is one drag with no payment step in the way (unless the owner set that game to pay first), and the pay screen shows the amount owed, the QR with a save button, and one "I've paid" step where the player adds the receipt picture (always required, it replaces sending the receipt by chat). The app does the checking so the owner does not open each one: it reads the reference ID, date, time, amount and beneficiary name from the picture (the fields a Malaysian QR receipt carries), checks that the beneficiary is the club's account, and compares the amount with what the player owes, receipts that match land in one pile the owner approves in a single tap, and only the odd ones (wrong amount, unreadable, old date) need a look. A bank reference number used twice is flagged like a reused picture. A QR payment has no reference box, so nothing extra is asked of the player: the payment is tied to the person by who uploaded the receipt, and to the bank statement by the transaction number, amount and time printed on the receipt. Only a plain bank transfer, which does have a reference box, suggests the player's name to type there. The owner can upload his bank statement and the app marks which receipts really arrived and which have no money behind them. The payment step is built so that paying inside the app (on the deferred list) can replace it later if the owner wants. For social games payment is due within a set number of days after the game (3 to start), then reminders start, and after a longer limit (10 days to start) the player cannot book again until they pay, unless an admin gives that player an exception that lets them keep booking. The owner can change both numbers. Team fees have no pay limit and no block (feature 22). Every cash entry records who received it, and the owner sees cash held by each helper until it is handed over. The approval screen shows the player's last few receipts and warns when a picture was already used, and one queue lets the owner work through receipts from all games on a phone. An upload shows as sent only after it has saved.
-- [ ] Design it (spec): `/architect payment proof & approval`
+spec [0008](../specs/0008-payment-proof-approval/index.md) · code in `src/features/payments/`
+- [x] Design it (spec): `/architect payment proof & approval`
+- [x] Build it: `/develop payment proof & approval`
+  - [x] Receipts and approval: send a receipt, the queue, approve and reject, the board, the owed list, money pages, QR settings, undo (child 0001, AC-1 to AC-22)
+  - [x] Cash and handovers: mark cash, cash held per helper, handover to the owner (child 0002, AC-23 to AC-29)
+  - [x] Pay timing and limits: pay first holds, due and block limits, the admin exception (child 0003, AC-30 to AC-40)
+  - [x] Receipt reading and statement: Claude reads receipts, checks and the matches pile, Approve all, Maybank statement matching (child 0004, AC-41 to AC-52)
+- [ ] Verify it: `/check verify payment proof & approval`
+- [ ] Test it: `/test payment proof & approval`
 
 ## Slice 3: Notifications
 
-### 9. Notifications · needs a decision
+### 9. Notifications · in-progress
 The app tells players what the owner used to type by hand: booking received, payment approved, game reminder, game changed or cancelled, payment still missing. Sent to the chat app players already use, and shown inside the app.
 **Done when:** each of those events sends one message to the right player without the owner doing anything, the same notice shows in the app, a failed send is visible to the owner, and a player can turn off reminders. Reminders for an unpaid social game start once the pay limit passes (3 days after the game to start) and repeat until it is paid, with a clear warning before the booking block (10 days to start). Team fees send no chasing reminders. The owner can remind everyone on a game's unpaid list with one tap. As later features land, the list grows to cover: receipt rejected, waitlist offer, moved to the waitlist or removed by an admin, team fee or fine charged, lineup published, "please answer your availability", and "next week's game is open" (players can opt in or out of that last one, and it is how a newcomer comes back). News about a guest's game goes to the host.
-- [ ] Design it (spec): `/architect notifications`
+spec [0009](../specs/0009-notifications/index.md) · code in `src/features/notices/`, `src/lib/notify/`, `supabase/migrations/20261228120000_notices.sql` · start the WhatsApp sender and template approval now
+- [x] Design it (spec): `/architect notifications`
+- [x] Build it: `/develop notifications`
+  - [x] Thread: booking received end to end, the notice row, the send job in log mode, the bell and the notices page (AC-1, AC-14, AC-16, AC-18, AC-24)
+  - [x] Delivery and failure: retry pace, status and inbound webhooks, the owner Messages screen with Retry (AC-19, AC-20, AC-21, AC-22)
+  - [x] Booking and game notices: admin moves and removes, game changed and cancelled, reminders, next game open, switches, routing (AC-2 to AC-6, AC-15, AC-17)
+  - [x] Payment notices: approved, rejected, hold expired, the chase and block warning, remind unpaid, notice settings (AC-7 to AC-13, AC-23)
+  - [x] Close the surface: purge, merge, errors, activity shapes, advisors, types, setup docs, privacy and accessibility (AC-25, AC-26, AC-27)
+- [ ] Verify it: `/check verify notifications`
+- [ ] Test it: `/test notifications`
 
 ## Slice 4: Game rules
 
-### 10. Waitlist & auto fill · needs a decision
+### 10. Waitlist & auto fill · in-progress
 When a game is full, players join a queue. When a spot opens, the next person gets an offer with a time limit. Stops games running short after late dropouts.
 **Done when:** a player can join and leave the queue, a freed spot is offered in queue order, an ignored offer passes to the next person, and the owner can see and reorder the queue. The waitlist sits on the same pitch screen, so a player drags (or taps) their card onto an empty position or onto the waitlist. Also: the offer timer pauses during quiet hours the owner sets, inside the last hours before kickoff (the owner sets how many) a freed spot goes to the whole waitlist at once and the first to tap gets it, an offer accepted after the cancel cutoff says plainly that the late rules apply, raising the player limit sends offers automatically, and there is one clear rule for a waiting player who has guests.
-- [ ] Design it (spec): `/architect waitlist & auto fill`
+spec [0010](../specs/0010-waitlist-auto-fill/index.md)
+- [x] Design it (spec): `/architect waitlist & auto fill`
+- [ ] Build it: `/develop waitlist & auto fill`
+  - [ ] Join, get an offer and take it in the app, end to end (AC-1, AC-2, AC-5, AC-6, AC-8, AC-16)
+  - [ ] Every way a spot opens, passing on, the rush window and the news messages (AC-4, AC-7, AC-9 to AC-11, AC-22, AC-23)
+  - [ ] Yes and No buttons in WhatsApp (AC-12 to AC-15)
+  - [ ] Owner queue tools and settings (AC-17 to AC-21, AC-24, AC-25)
+  - [ ] Close the surface: drag and keyboard, sign in return, merge, accessibility (AC-3, AC-26 to AC-28)
+- [ ] Verify it: `/check verify waitlist & auto fill`
+- [ ] Test it: `/test waitlist & auto fill`
 
 ### 11. Cancel rules, no shows & credits · needs a decision
 A cancel cutoff per game, a record of no shows and late payers, and credit carried to a later game when the owner allows it (also when rain or the field cancels the game).

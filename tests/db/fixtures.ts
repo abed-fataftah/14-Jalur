@@ -90,10 +90,12 @@ export async function newMember(
   return person.id;
 }
 
-/** A field and a game with the given number of open spots. */
+/**
+ * A field and a 7 vs 7 game (2-3-1) with its 14 open spots, inserted
+ * directly so data model tests need no signed in owner.
+ */
 export async function newGame(
   clubId: string,
-  spotCount = 4,
 ): Promise<{ readonly gameId: string; readonly spotIds: readonly string[] }> {
   const field = must(
     await system
@@ -110,8 +112,9 @@ export async function newGame(
         field_id: field.id,
         starts_at: new Date(Date.now() + 7 * 86_400_000).toISOString(),
         players_per_side: 7,
+        formation: "2-3-1",
         price_sen: 1500,
-        player_limit: spotCount,
+        player_limit: 14,
       })
       .select("id")
       .single(),
@@ -120,7 +123,7 @@ export async function newGame(
     await system
       .from("spots")
       .insert(
-        Array.from({ length: spotCount }, (_, index) => ({
+        Array.from({ length: 14 }, (_, index) => ({
           club_id: clubId,
           game_id: game.id,
           slot_no: index + 1,

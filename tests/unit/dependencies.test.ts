@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// Spec 0003, AC-18: this feature adds no motion library and no drag library.
-// Both arrive with feature 7 (pitch booking), which updates this list.
+// Spec 0003, AC-18: no other motion library and no drag library. Feature 7
+// (pitch booking, spec 0006) added motion, which runs the drag and the card
+// motion with a small pure drop rule, so no drag library is needed.
 const NOT_YET = [
-  "motion",
   "framer-motion",
   "@dnd-kit/core",
   "@dnd-kit/sortable",
@@ -15,7 +15,7 @@ const NOT_YET = [
 ];
 
 describe("dependencies", () => {
-  it("has no motion, drag or theme switcher library yet", () => {
+  it("has no second motion library, no drag library and no theme switcher", () => {
     const manifest = JSON.parse(readFileSync("package.json", "utf8")) as {
       dependencies?: Record<string, string>;
       devDependencies?: Record<string, string>;

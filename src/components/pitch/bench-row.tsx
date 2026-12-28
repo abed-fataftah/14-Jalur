@@ -25,7 +25,7 @@ export function BenchRow({ items }: BenchRowProps) {
       <h3 className="text-text-muted type-label">{t("bench")}</h3>
       <ol className="flex flex-wrap justify-center gap-3">
         {items.map((item) => (
-          <li key={item.slotNo} className="flex">
+          <li key={item.slotNo} className="flex" data-slot-no={item.slotNo}>
             {item.node}
           </li>
         ))}

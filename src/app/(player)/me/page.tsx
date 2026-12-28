@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PlayerCard } from "@/components/pitch/player-card";
 import { Button } from "@/components/ui/button";
+import { TextLink } from "@/components/text-link";
 import { signOut } from "@/features/sign-in/actions";
 import { ChangeNumber } from "@/features/sign-in/components/change-number";
 import { getSignInSettings } from "@/features/sign-in/queries";
@@ -82,6 +83,15 @@ export default async function MePage() {
           <div className="mt-2 flex">
             <ChangeNumber allowedCountries={settings.allowedCountries} />
           </div>
+        </section>
+        <section aria-labelledby="me-money" className="flex flex-col gap-1">
+          <h2 id="me-money" className="type-h2">
+            {t("me.money.title")}
+          </h2>
+          <p className="text-text-muted">{t("me.money.body")}</p>
+          <TextLink href="/me/money" className="self-start">
+            {t("me.money.open")}
+          </TextLink>
         </section>
         <form action={signOut}>
           <Button

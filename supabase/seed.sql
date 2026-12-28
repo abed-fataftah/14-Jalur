@@ -21,15 +21,16 @@ insert into public.fields (id, club_id, name, address) values
   ('00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-000000000014',
    'Seed Field', 'Petaling');
 
--- One game a week from now at 21:00 club time: 7 a side, 14 players, RM 15.
+-- One game a week from now at 21:00 club time: 7 a side, 2-3-1, 14 players, RM 15.
+-- The spot roles below are the layout app.spot_roles gives for 2-3-1.
 insert into public.games
-  (id, club_id, field_id, starts_at, players_per_side, price_sen, player_limit)
+  (id, club_id, field_id, starts_at, players_per_side, formation, price_sen, player_limit)
 values
   ('00000000-0000-4000-8000-0000000000b1', '00000000-0000-4000-8000-000000000014',
    '00000000-0000-4000-8000-0000000000f1',
    (date_trunc('day', now() at time zone 'Asia/Kuala_Lumpur') + interval '7 days 21 hours')
      at time zone 'Asia/Kuala_Lumpur',
-   7, 1500, 14);
+   7, '2-3-1', 1500, 14);
 
 insert into public.spots (club_id, game_id, slot_no, role)
 select '00000000-0000-4000-8000-000000000014',
@@ -77,3 +78,16 @@ begin
   );
 end;
 $$;
+
+-- Notice templates (spec 0009): fake Twilio Content ids so every send path,
+-- log mode included, finds its template. Real ids are set by hand per
+-- environment (docs/setup/environments.md).
+insert into public.notice_templates (kind, locale, content_sid)
+select t.kind, 'en', 'HX' || md5('seed-template-' || t.kind)
+  from unnest(array[
+    'booking_received', 'booking_received_pay', 'booking_moved', 'booking_removed',
+    'game_changed', 'game_cancelled', 'game_reminder', 'next_game_open',
+    'receipt_approved', 'receipt_rejected', 'hold_expired', 'payment_overdue',
+    'block_warning', 'unpaid_reminder'
+  ]) as t(kind)
+on conflict (kind, locale) do nothing;

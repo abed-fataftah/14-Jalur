@@ -143,3 +143,57 @@ Build step 3 (booking and game notices).
 - AC-15: routing and switches of the receiver
 - AC-17: both switches, saved on change, in app still shown
 - Still to build: AC-7 to AC-12, AC-13 (payment kinds), AC-23, AC-25 (build steps 4 and 5)
+
+---
+
+Build step 4 (payment notices).
+
+## UI / manual
+- [ ] A player sends a receipt for an unpaid booking; the owner approves it at the claimed amount on `/admin/payments` → the player's `/notices` shows "Your receipt was approved: RM X received, covering the game on {day} (RM X)." and links to `/me/money` → AC-7
+- [ ] The owner approves a receipt for more than is owed → the sentence ends with "RM Y kept as credit" → AC-7
+- [ ] A player pays for another member who has their own phone (a person target) → that member gets "{payer} paid RM X for you, covering …"; a managed player with no phone whose responsible person is the sender gets no second notice → AC-7, AC-15
+- [ ] The owner rejects a receipt with "Can't read the picture" → the sender gets "Your receipt for RM X was rejected: Can't read the picture. Please send a new one." linking to `/pay?booking=<first booking>` → AC-8
+- [ ] On a pay first game, let the hold run out → after the next tick the player gets "The time to pay for {day date, time} at {field} ran out, so your spot was freed.", sent at once even at 23:00 club time → AC-9, AC-14
+- [ ] On `/admin/games/<id>` the owner sees "Remind unpaid" beside the Payments title with its help line; tap it → a toast "Reminded N players." (or "… The messages go at 8:00 AM." during quiet hours), the button turns off and reads "Reminded N players today at {time}" or "held until {time}", "You can remind this game again tomorrow." → AC-12, AC-14
+- [ ] The owner's own unpaid booking on that game is left out of the count (nobody handles their own money) → AC-12
+- [ ] A helper with payments sees and can use the button; a helper with only cash, or a player, does not see it → AC-12
+- [ ] On a game where everyone has paid or has a receipt waiting, tap Remind unpaid → "Nobody on this game needs a reminder now…" and no activity row → AC-12
+- [ ] `/admin/settings/payments` shows a "Notices" form below the payment settings with reminder hours 24, repeat 2 days, quiet 22:00 to 08:00; set both quiet times to 22:00 and save → the error line, nothing saved; set valid values and save → "Notice settings saved." and a "Changed the notice settings" row in the activity feed → AC-23
+- [ ] A helper opening `/admin/settings/payments` sees "Owners only" → AC-23
+- [ ] Remind unpaid and the Notices form at 390, 768 and 1440: reachable by Tab, the button's state line is read with it (`aria-describedby`), labels on every field, no sideways scroll → AC-27 (screens built so far)
+
+## Commands
+- [ ] With defaults (`pay_due_days` 3, `pay_block_days` 10, `chase_every_days` 2) and one unpaid social booking on game date g, run `app.notice_sweep(p_now)` at 10:00 club time on g+3 to g+12, twice each → `payment_overdue` on g+4, g+6, g+8 and g+12, `block_warning` on g+10 with `block_on` = g+11, and nothing more on the repeat runs → AC-10, AC-11, AC-24
+- [ ] The g+12 `payment_overdue` has `blocked = true`, the earlier ones `false` → AC-10
+- [ ] The same sweep at 10:30 or at 23:00 club time adds nothing (first tick of the hour only, never in quiet hours) → AC-10, AC-14
+- [ ] Give the payer `block_exempt` → on g+10 they get `payment_overdue` (a chase day), no `block_warning` → AC-11
+- [ ] Send an `unpaid_reminder` that is still waiting on the morning of g+10, then sweep → the `block_warning` is made and the waiting reminder becomes `replaced` → AC-11
+- [ ] While a `sent` receipt reaches the overdue charge, the sweep adds no chase and no warning → AC-10, AC-11
+- [ ] A team fee charge that is overdue never causes a chase → AC-10
+- [ ] `app.notice_still_needed` on a waiting `payment_overdue`: true while overdue; false after a receipt is sent; true again after it is rejected; false after a receipt is approved → AC-13
+- [ ] `api.system_prepare_notice` on a waiting `unpaid_reminder` after the payer paid, or after the game is cancelled → the row becomes `not_needed`, nothing is sent and it leaves `/notices` → AC-13
+- [ ] `api.remind_unpaid` twice the same day → the second gets `already_reminded_today`; as a player → `not_allowed`; a payer who already had `payment_overdue` that day is not in the count → AC-12
+- [ ] `api.save_notice_settings` with hours 0, days 8, or equal quiet times → `invalid_input`; as a helper → `not_allowed`; a held notice keeps its `send_after` after the quiet hours change → AC-14, AC-23
+- [ ] `pnpm vitest run tests/db/activity-record.test.ts` → `remind_unpaid` and `save_notice_settings` each write exactly one activity row (`unpaid_reminded`, `notice_settings_changed`) → AC-12, AC-23
+- [ ] `pnpm db:advisors` → "No issues found"
+
+## Value sourcing
+- [ ] `receipt_approved` amount and covered come from the payment and its allocations: approve RM 20.00 against RM 15.00 owed → `amount_received_sen` 2000, `covered` one game with 1500, `credit_sen` 500 → AC-7
+- [ ] The payer name for a covered person is the sender's `club_members.display_name`: rename the sender, approve again → the new name shows → AC-7
+- [ ] `receipt_rejected` reason is the stored reject reason, shown through `payments.reason` → AC-8
+- [ ] Overdue payers, total and games come from `app.overdue_payers` on open social booking charges, the oldest game's local date from `games.starts_at` in `clubs.time_zone`: a game at 23:30 club time on day d counts as day d, not d+1 in UTC → AC-10
+- [ ] The first chase day is g + `clubs.pay_due_days` + 1 and repeats every `clubs.chase_every_days`: set due days 5 and repeat 3 → chases on g+6, g+9, g+12 → AC-10
+- [ ] `block_on` is g + `clubs.pay_block_days` + 1: set block days 14 → the warning on g+14 says the block starts g+15 → AC-11
+- [ ] Who owes for Remind unpaid and how much come from open social charges of that game: a host with a guest on the game gets one reminder for both amounts, linked to the host's own booking → AC-12
+- [ ] "Reminded today" counts `unpaid_reminder` rows for the game created on today's club date: just after midnight club time the button is usable again → AC-12
+
+## Acceptance-criteria coverage (step 4)
+- AC-7: sender and each covered person, credit, no double notice through routing
+- AC-8: reason and pay link
+- AC-9: hold expired, urgent
+- AC-10: chase days, repeat, blocked wording, receipt waiting, team fees, one chase a day
+- AC-11: warning day, own key, replaces a waiting chase, exception
+- AC-12: once a day, state line, held, own money, nothing to remind, powers
+- AC-13: payment kinds checked again at send
+- AC-23: the four settings, owner only, recorded
+- Still to build: AC-25, AC-26, AC-27 sweep (build step 5)

@@ -39,7 +39,10 @@ export type TrackEventName =
   // Notifications (spec 0009).
   | "notice_retried"
   | "notice_retry_refused"
-  | "notice_switches_saved";
+  | "notice_switches_saved"
+  | "unpaid_reminded"
+  | "unpaid_remind_refused"
+  | "notice_settings_saved";
 
 /** What an event may carry besides its name: codes, never personal data. */
 export type TrackEventDetail = Readonly<Record<string, string>>;

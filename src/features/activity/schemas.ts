@@ -353,6 +353,22 @@ const noticeRetried = z.object({
   after: z.object({ notice_id: z.uuid(), kind: z.enum(NOTICE_KINDS) }),
 });
 
+const unpaidReminded = z.object({
+  after: z.object({ count: z.number().int().positive() }),
+});
+
+const noticeSettings = z.object({
+  game_reminder_hours: z.number().int().min(1).max(72),
+  chase_every_days: z.number().int().min(1).max(7),
+  quiet_start: z.string().regex(/^[0-2][0-9]:[0-5][0-9]$/),
+  quiet_end: z.string().regex(/^[0-2][0-9]:[0-5][0-9]$/),
+});
+
+const noticeSettingsChanged = z.object({
+  before: noticeSettings,
+  after: noticeSettings,
+});
+
 const paymentSettingsChanged = z.object({
   after: z.object({
     qr: z.enum(["kept", "set", "removed"]),
@@ -536,6 +552,8 @@ export type ActivityChange =
       readonly noticeId: string;
       readonly kind: NoticeKind;
     }
+  | { readonly action: "unpaid_reminded"; readonly count: number }
+  | { readonly action: "notice_settings_changed" }
   | {
       readonly action: "undo";
       /** The change this row undid, or undefined when it can't be shown. */
@@ -575,6 +593,8 @@ export const ACTIVITY_ACTIONS = [
   "block_exempt_changed",
   "statement_imported",
   "notice_retried",
+  "unpaid_reminded",
+  "notice_settings_changed",
   "undo",
 ] as const;
 
@@ -891,6 +911,16 @@ export function toActivityChange(
           }
         : undefined;
     }
+    case "unpaid_reminded": {
+      const shape = unpaidReminded.safeParse({ after });
+      return shape.success
+        ? { action: "unpaid_reminded", count: shape.data.after.count }
+        : undefined;
+    }
+    case "notice_settings_changed":
+      return noticeSettingsChanged.safeParse({ before, after }).success
+        ? { action: "notice_settings_changed" }
+        : undefined;
     case "undo":
       return {
         action: "undo",

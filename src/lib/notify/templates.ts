@@ -1,24 +1,35 @@
 import { createTranslator } from "next-intl";
 import type { z } from "zod";
 import messages from "../../../messages/en.json" with { type: "json" };
-import { dateWords } from "@/lib/game-time";
+import { calendarWords, dateWords } from "@/lib/game-time";
 import { formatMoney } from "@/lib/money";
 import {
+  blockWarningValuesSchema,
   bookingMovedValuesSchema,
   bookingReceivedValuesSchema,
   gameChangedValuesSchema,
   gameOnlyValuesSchema,
   gameReminderValuesSchema,
   nextGameOpenValuesSchema,
+  paymentOverdueValuesSchema,
+  receiptApprovedValuesSchema,
+  receiptRejectedValuesSchema,
+  unpaidReminderValuesSchema,
+  type BlockWarningValues,
   type BookingMovedValues,
   type BookingReceivedValues,
   type GameChangedValues,
   type GameOnlyValues,
   type GameReminderValues,
   type NextGameOpenValues,
+  type NoticeKind,
+  type PaymentOverdueValues,
+  type ReceiptApprovedValues,
+  type ReceiptRejectedValues,
   type TemplateName,
+  type UnpaidReminderValues,
 } from "./kinds";
-import { siteLink } from "./links";
+import { noticePath, siteLink } from "./links";
 
 /** What a template needs besides the notice's own values. */
 export type TemplateContext = {
@@ -39,18 +50,23 @@ export type TemplateVariables = Readonly<Record<string, string>>;
  * How many variables each template takes. Kept equal to the template text in
  * docs/setup/whatsapp-templates.md; a unit test checks it per template.
  */
-export const TEMPLATE_VARIABLE_COUNTS: Readonly<
-  Partial<Record<TemplateName, number>>
-> = {
-  booking_received: 6,
-  booking_received_pay: 7,
-  booking_moved: 6,
-  booking_removed: 4,
-  game_changed: 4,
-  game_cancelled: 4,
-  game_reminder: 5,
-  next_game_open: 5,
-};
+export const TEMPLATE_VARIABLE_COUNTS: Readonly<Record<TemplateName, number>> =
+  {
+    booking_received: 6,
+    booking_received_pay: 7,
+    booking_moved: 6,
+    booking_removed: 4,
+    game_changed: 4,
+    game_cancelled: 4,
+    game_reminder: 5,
+    next_game_open: 5,
+    receipt_approved: 5,
+    receipt_rejected: 4,
+    hold_expired: 4,
+    payment_overdue: 5,
+    block_warning: 5,
+    unpaid_reminder: 5,
+  };
 
 type SpotRole = BookingReceivedValues["slot_role"];
 
@@ -59,6 +75,11 @@ function wordsFor(ctx: TemplateContext) {
   // English is the only language in this slice (design.md, Languages).
   const t = createTranslator({ locale: "en", messages, namespace: "notify" });
   const tRole = createTranslator({ locale: "en", messages, namespace: "role" });
+  const tReason = createTranslator({
+    locale: "en",
+    messages,
+    namespace: "payments.reason",
+  });
   const when = (iso: string): string => {
     const words = dateWords(iso, ctx.timeZone, ctx.locale);
     return t("when", {
@@ -77,6 +98,34 @@ function wordsFor(ctx: TemplateContext) {
         ? t("spotAny", { slot })
         : t("spot", { slot, role: tRole(role) }),
     money: (sen: number): string => formatMoney(sen, ctx.currency, ctx.locale),
+    day: (iso: string): string => {
+      const words = dateWords(iso, ctx.timeZone, ctx.locale);
+      return t("day", {
+        weekday: words.weekdayShort,
+        day: words.day,
+        month: words.monthShort,
+      });
+    },
+    calendarDay: (date: string): string => {
+      const words = calendarWords(date, ctx.locale);
+      return t("day", {
+        weekday: words.weekdayShort,
+        day: words.day,
+        month: words.monthShort,
+      });
+    },
+    reason: (reason: ReceiptRejectedValues["reason"]): string =>
+      tReason(reason),
+    link: (kind: NoticeKind): string =>
+      siteLink(
+        ctx.siteUrl,
+        noticePath({
+          kind,
+          gameId: ctx.gameId,
+          bookingId: ctx.bookingId,
+          payable: false,
+        }),
+      ),
     gameLink: (): string =>
       siteLink(
         ctx.siteUrl,
@@ -222,6 +271,132 @@ function nextGameOpen(
   ]);
 }
 
+/**
+ * What a receipt covered, in words: each game's day and amount, money owed
+ * with no game as the balance, and any credit left over. The in app
+ * sentence (notice-sentence.ts) says it the same way.
+ */
+function coveredWords(
+  values: ReceiptApprovedValues,
+  ctx: TemplateContext,
+): string {
+  const w = wordsFor(ctx);
+  const parts = [
+    ...values.covered.map((part) =>
+      part.starts_at === null
+        ? w.t("covered.balance", { amount: w.money(part.amount_sen) })
+        : w.t("covered.game", {
+            day: w.day(part.starts_at),
+            amount: w.money(part.amount_sen),
+          }),
+    ),
+    ...(values.credit_sen > 0
+      ? [w.t("covered.credit", { amount: w.money(values.credit_sen) })]
+      : []),
+  ];
+  return parts.length === 0
+    ? w.t("covered.nothing")
+    : parts.join(w.t("covered.separator"));
+}
+
+/** Each overdue game's day and amount, joined. */
+function gamesWords(
+  games: PaymentOverdueValues["games"],
+  ctx: TemplateContext,
+): string {
+  const w = wordsFor(ctx);
+  return games
+    .map((game) =>
+      w.t("gameAmount", {
+        day: w.day(game.starts_at),
+        amount: w.money(game.amount_sen),
+      }),
+    )
+    .join(w.t("covered.separator"));
+}
+
+function receiptApproved(
+  values: ReceiptApprovedValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.money(values.amount_received_sen),
+    values.paid_by_name ?? w.t("whoSelf"),
+    coveredWords(values, ctx),
+    w.link("receipt_approved"),
+  ]);
+}
+
+function receiptRejected(
+  values: ReceiptRejectedValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.money(values.amount_claimed_sen),
+    w.reason(values.reason),
+    w.link("receipt_rejected"),
+  ]);
+}
+
+function holdExpired(
+  values: GameOnlyValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.when(values.starts_at),
+    values.field_name,
+    w.gameLink(),
+  ]);
+}
+
+function paymentOverdue(
+  values: PaymentOverdueValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.money(values.total_sen),
+    gamesWords(values.games, ctx),
+    values.blocked ? w.t("blockedNow") : w.t("payToKeepBooking"),
+    w.link("payment_overdue"),
+  ]);
+}
+
+function blockWarning(
+  values: BlockWarningValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.money(values.total_sen),
+    gamesWords(values.games, ctx),
+    w.calendarDay(values.block_on),
+    w.link("block_warning"),
+  ]);
+}
+
+function unpaidReminder(
+  values: UnpaidReminderValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.money(values.amount_sen),
+    w.when(values.starts_at),
+    values.field_name,
+    w.link("unpaid_reminder"),
+  ]);
+}
+
 /** The result of building a template's variables. */
 export type TemplateBuild =
   | { readonly ok: true; readonly variables: TemplateVariables }
@@ -273,12 +448,26 @@ export function templateVariables(
         nextGameOpen(v, ctx),
       );
     case "receipt_approved":
+      return build(receiptApprovedValuesSchema, values, (v) =>
+        receiptApproved(v, ctx),
+      );
     case "receipt_rejected":
+      return build(receiptRejectedValuesSchema, values, (v) =>
+        receiptRejected(v, ctx),
+      );
     case "hold_expired":
+      return build(gameOnlyValuesSchema, values, (v) => holdExpired(v, ctx));
     case "payment_overdue":
+      return build(paymentOverdueValuesSchema, values, (v) =>
+        paymentOverdue(v, ctx),
+      );
     case "block_warning":
+      return build(blockWarningValuesSchema, values, (v) =>
+        blockWarning(v, ctx),
+      );
     case "unpaid_reminder":
-      // Their variables come with build steps 4 and 5.
-      return { ok: false, error: "values_unreadable" };
+      return build(unpaidReminderValuesSchema, values, (v) =>
+        unpaidReminder(v, ctx),
+      );
   }
 }

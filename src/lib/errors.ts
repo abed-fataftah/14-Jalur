@@ -96,6 +96,8 @@ export const ERROR_MESSAGE_KEYS = {
   // Notifications (spec 0009).
   notice_not_found: "errors.notice_not_found",
   notice_not_failed: "errors.notice_not_failed",
+  already_reminded_today: "errors.already_reminded_today",
+  nothing_to_remind: "errors.nothing_to_remind",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

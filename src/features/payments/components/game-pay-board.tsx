@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ReceiptIcon, UploadIcon } from "lucide-react";
@@ -14,6 +15,8 @@ import { PaymentsLive } from "./use-payments-live";
 type GamePayBoardProps = {
   readonly caller: Caller;
   readonly gameId: string;
+  /** Shown beside the title, such as Remind unpaid (spec 0009). */
+  readonly action?: ReactNode;
 };
 
 /** The rows that get "Paid cash" (AC-23). */
@@ -34,7 +37,11 @@ const ACTION =
  * and helpers with payments or cash; anyone else sees nothing. The owner
  * game page reads again on the game signal, which every payment write sends.
  */
-export async function GamePayBoard({ caller, gameId }: GamePayBoardProps) {
+export async function GamePayBoard({
+  caller,
+  gameId,
+  action,
+}: GamePayBoardProps) {
   const board = await getGameBoard(caller, gameId);
   if (!board.ok || caller.kind !== "person") {
     return undefined;
@@ -51,9 +58,12 @@ export async function GamePayBoard({ caller, gameId }: GamePayBoardProps) {
   return (
     <section aria-labelledby="pay-board" className="flex flex-col gap-4">
       <PaymentsLive clubId={caller.clubId} />
-      <h2 id="pay-board" className="type-h2">
-        {t("title")}
-      </h2>
+      <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+        <h2 id="pay-board" className="type-h2">
+          {t("title")}
+        </h2>
+        {action}
+      </div>
 
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-6">
         {(

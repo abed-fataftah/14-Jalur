@@ -16,6 +16,7 @@ import { OwnerGameBooking } from "@/features/booking/components/owner-game-booki
 import { listBookablePlayers } from "@/features/booking/queries";
 import { getGame, getOwnerGame } from "@/features/games/queries";
 import { GamePayBoard } from "@/features/payments/components/game-pay-board";
+import { RemindUnpaid } from "@/features/notices/components/remind-unpaid";
 import { gameIdSchema } from "@/features/games/schemas";
 import { adminGate, holdsPower } from "@/lib/auth/admin-gate";
 import { getCaller } from "@/lib/auth/caller";
@@ -44,7 +45,8 @@ export async function generateMetadata({
 // and the full list. Booking tools for the bookings power, Edit and Cancel
 // for the games power. The paid and unpaid board (spec 0008, AC-17) for the
 // payments and cash powers; a helper with only those sees the game's name
-// and time with the board.
+// and time with the board. Remind unpaid sits beside the board (spec 0009,
+// AC-12) for the owner and helpers with payments.
 export default async function OwnerGamePage({
   params,
 }: PageProps<"/admin/games/[gameId]">) {
@@ -107,7 +109,11 @@ export default async function OwnerGamePage({
             })}
           </p>
         </div>
-        <GamePayBoard caller={gate.caller} gameId={plain.id} />
+        <GamePayBoard
+          caller={gate.caller}
+          gameId={plain.id}
+          action={<RemindUnpaid caller={gate.caller} gameId={plain.id} />}
+        />
       </div>
     );
   }
@@ -208,7 +214,11 @@ export default async function OwnerGamePage({
         }
       />
 
-      <GamePayBoard caller={gate.caller} gameId={game.id} />
+      <GamePayBoard
+        caller={gate.caller}
+        gameId={game.id}
+        action={<RemindUnpaid caller={gate.caller} gameId={game.id} />}
+      />
 
       <ActivitySection
         caller={gate.caller}

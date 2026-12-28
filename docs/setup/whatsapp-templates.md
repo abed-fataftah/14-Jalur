@@ -115,6 +115,84 @@ Sent when a weekly game opens, to members who played that series in the last 56 
 | 4 | price | RM 15.00 |
 | 5 | link to the game page | https://…/g/<game> |
 
-## The other templates
+## receipt_approved
 
-`receipt_approved`, `receipt_rejected`, `hold_expired`, `payment_overdue`, `block_warning` and `unpaid_reminder` get their bodies here as build steps 4 and 5 of spec 0009 land.
+Sent when a receipt is approved: to the person who sent it, and to each other person it paid for.
+
+> Payment approved for {{1}}: {{2}} received from {{3}}, covering {{4}}. Details: {{5}}
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | the amount received (for a person paid for: their part) | RM 15.00 |
+| 3 | `you`, or the name of the person who paid | Ali |
+| 4 | what it covered, joined by commas: `the game on {day} ({amount})`, `money owed ({amount})`, `{amount} kept as credit` | the game on Wed 30 Dec (RM 15.00) |
+| 5 | link to the money page | https://…/me/money |
+
+## receipt_rejected
+
+Sent to the person who sent a receipt that was rejected.
+
+> Receipt not accepted for {{1}}. The receipt for {{2}} was rejected: {{3}}. Please send a new one here: {{4}}
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | the amount the receipt claimed | RM 15.00 |
+| 3 | the reason, from `payments.reason` | Can't read the picture |
+| 4 | link to the pay screen, for the receipt's first booking when it has one | https://…/pay?booking=<booking> |
+
+## hold_expired
+
+Sent at once (never held by quiet hours) when the pay first timer frees a spot.
+
+> Spot freed for {{1}}. The time to pay for {{2}} at {{3}} ran out, so the spot was freed. Game details: {{4}}
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | kickoff, club time | Wed 30 Dec, 9:00 PM |
+| 3 | field name | Seed Field |
+| 4 | link to the game page | https://…/g/<game> |
+
+## payment_overdue
+
+Sent on the first overdue day, then every `chase_every_days` days (2 by default) until nothing social is overdue. Never while a receipt is waiting.
+
+> Payment overdue for {{1}}: {{2}} for {{3}}. {{4}} Pay here: {{5}}
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | the total overdue | RM 30.00 |
+| 3 | each game, joined by commas: `{day} ({amount})` | Wed 23 Dec (RM 15.00), Wed 30 Dec (RM 15.00) |
+| 4 | `Booking is blocked until it is paid.` once blocked, else `Please pay soon so you can keep booking.` | Please pay soon so you can keep booking. |
+| 5 | link to the money page | https://…/me/money |
+
+## block_warning
+
+Sent on the last day before the booking block, whether or not it is a regular chase day. Never to a player with a booking exception.
+
+> Last day to pay for {{1}}: {{2}} for {{3}}. From {{4}}, booking is blocked until it is paid. Pay here: {{5}}
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | the total overdue | RM 15.00 |
+| 3 | each game, as in `payment_overdue` | Wed 30 Dec (RM 15.00) |
+| 4 | the day the block starts | Mon 11 Jan |
+| 5 | link to the money page | https://…/me/money |
+
+## unpaid_reminder
+
+Sent when the owner, or a helper with payments, taps Remind unpaid on a game.
+
+> Payment reminder for {{1}}: {{2}} is still owed for the game on {{3}} at {{4}}. Pay here: {{5}}
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | what is still owed for the game | RM 15.00 |
+| 3 | kickoff, club time | Wed 30 Dec, 9:00 PM |
+| 4 | field name | Seed Field |
+| 5 | link to the pay screen for the payer's booking | https://…/pay?booking=<booking> |

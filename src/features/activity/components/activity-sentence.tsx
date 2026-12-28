@@ -242,6 +242,10 @@ export function useActivitySentence(currency: string): SentenceOf {
         });
       case "notice_retried":
         return t("sentence.notice_retried", { name });
+      case "unpaid_reminded":
+        return t("sentence.unpaid_reminded", { count: change.count });
+      case "notice_settings_changed":
+        return t("sentence.notice_settings_changed");
       case "undo":
         return t("undoOf", { sentence: sentence(change.original, people) });
     }

@@ -18,6 +18,7 @@ import {
   NOTICE_PAGE_SIZE,
   type MessagesFilter,
   type NoticeCursor,
+  type NoticeSettings,
   type NoticeSwitches,
 } from "./schemas";
 
@@ -290,5 +291,103 @@ export async function noticeSwitches(
   return {
     remindGames: row.remind_games,
     notifyNextGame: row.notify_next_game,
+  };
+}
+
+/** The Remind unpaid button's state for one game (AC-12). */
+export type UnpaidReminderState = {
+  /** How many were reminded today (local day). */
+  readonly remindedToday: number;
+  /** ISO time of today's tap, when there was one. */
+  readonly at: string | undefined;
+  /** ISO time the WhatsApp copies go, when quiet hours still hold them. */
+  readonly heldUntil: string | undefined;
+  /** False once used today, or for a cancelled game. */
+  readonly canRemind: boolean;
+};
+
+const reminderStateSchema = z.object({
+  reminded_today: z.number().int().nonnegative(),
+  at: z.string().nullable(),
+  send_after: z.string().nullable(),
+  can_remind: z.boolean(),
+});
+
+/** True when the caller may use Remind unpaid: the owner, or a helper with payments. Pure. */
+export function mayRemindUnpaid(caller: Caller): boolean {
+  return caller.kind === "person" && holdsPower(caller, "payments");
+}
+
+/**
+ * The Remind unpaid state of a game (AC-12): how many were reminded today
+ * and when, and whether the button can be used. Undefined for anyone who
+ * may not use it, or a game outside the club.
+ */
+export async function unpaidReminderState(
+  caller: Caller,
+  gameId: string,
+): Promise<UnpaidReminderState | undefined> {
+  if (caller.kind !== "person" || !mayRemindUnpaid(caller)) {
+    return undefined;
+  }
+  const { data, error } = await createSupabaseAdminClient()
+    .schema("api")
+    .rpc("system_unpaid_reminder_state", {
+      viewer_person_id: caller.personId,
+      game_id: gameId,
+    });
+  if (error) {
+    throw new Error(`notices.reminder_state_failed: ${error.code}`);
+  }
+  if (data === null) {
+    return undefined;
+  }
+  const row = reminderStateSchema.parse(data);
+  return {
+    remindedToday: row.reminded_today,
+    at: row.at ?? undefined,
+    heldUntil:
+      row.send_after !== null && Date.parse(row.send_after) > Date.now()
+        ? row.send_after
+        : undefined,
+    canRemind: row.can_remind,
+  };
+}
+
+const settingsRowSchema = z.object({
+  game_reminder_hours: z.number().int(),
+  chase_every_days: z.number().int(),
+  quiet_start: z.string().regex(/^\d{2}:\d{2}/),
+  quiet_end: z.string().regex(/^\d{2}:\d{2}/),
+});
+
+/**
+ * The club's notice settings (AC-23): reminder hours, chase repeat and quiet
+ * hours as "HH:MM". Undefined for anyone but an active owner.
+ */
+export async function noticeSettings(
+  caller: Caller,
+): Promise<NoticeSettings | undefined> {
+  if (
+    caller.kind !== "person" ||
+    caller.role !== "owner" ||
+    caller.status !== "active"
+  ) {
+    return undefined;
+  }
+  const { data, error } = await createSupabaseAdminClient()
+    .from("clubs")
+    .select("game_reminder_hours, chase_every_days, quiet_start, quiet_end")
+    .eq("id", caller.clubId)
+    .single();
+  if (error) {
+    throw new Error(`notices.settings_failed: ${error.code}`);
+  }
+  const row = settingsRowSchema.parse(data);
+  return {
+    gameReminderHours: row.game_reminder_hours,
+    chaseEveryDays: row.chase_every_days,
+    quietStart: row.quiet_start.slice(0, 5),
+    quietEnd: row.quiet_end.slice(0, 5),
   };
 }

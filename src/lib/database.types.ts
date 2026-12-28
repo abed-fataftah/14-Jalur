@@ -108,8 +108,14 @@ export type Database = {
 "reject_proof":
 { Args: { "proof_id": string,"reason": string,"request_id": string,"version": number }; Returns: Json
                            },
+"remind_unpaid":
+{ Args: { "game_id": string,"request_id": string }; Returns: Json
+                           },
 "retry_notice":
 { Args: { "notice_id": string,"request_id": string }; Returns: Json
+                           },
+"save_notice_settings":
+{ Args: { "chase_every_days": number,"game_reminder_hours": number,"quiet_end": string,"quiet_start": string,"request_id": string }; Returns: Json
                            },
 "save_notice_switches":
 { Args: { "notify_next_game": boolean,"remind_games": boolean }; Returns: Json
@@ -236,6 +242,9 @@ export type Database = {
                            },
 "system_set_owner":
 { Args: { "club_id": string,"display_name": string,"phone": string,"request_id": string }; Returns: Json
+                           },
+"system_unpaid_reminder_state":
+{ Args: { "game_id": string,"viewer_person_id": string }; Returns: Json
                            },
 "system_unread_notice_count":
 { Args: { "club_id": string,"viewer_person_id": string }; Returns: number
@@ -641,14 +650,14 @@ isOneToOne: false
                   ]
                 },"clubs": {
                   Row: {
-                    "allowed_phone_countries": (string)[],"bank_account_holder": string | null,"bank_account_no": string | null,"bank_name": string | null,"created_at": string,"currency": string,"game_reminder_hours": number,"id": string,"name": string,"pay_block_days": number,"pay_due_days": number,"payee_names": (string)[],"payment_qr_path": string | null,"quiet_end": string,"quiet_start": string,"slug": string,"time_zone": string
+                    "allowed_phone_countries": (string)[],"bank_account_holder": string | null,"bank_account_no": string | null,"bank_name": string | null,"chase_every_days": number,"created_at": string,"currency": string,"game_reminder_hours": number,"id": string,"name": string,"pay_block_days": number,"pay_due_days": number,"payee_names": (string)[],"payment_qr_path": string | null,"quiet_end": string,"quiet_start": string,"slug": string,"time_zone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"created_at"?: string,"currency"?: string,"game_reminder_hours"?: number,"id"?: string,"name": string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"quiet_end"?: string,"quiet_start"?: string,"slug": string,"time_zone"?: string
+                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"chase_every_days"?: number,"created_at"?: string,"currency"?: string,"game_reminder_hours"?: number,"id"?: string,"name": string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"quiet_end"?: string,"quiet_start"?: string,"slug": string,"time_zone"?: string
                   }
                   Update: {
-                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"created_at"?: string,"currency"?: string,"game_reminder_hours"?: number,"id"?: string,"name"?: string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"quiet_end"?: string,"quiet_start"?: string,"slug"?: string,"time_zone"?: string
+                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"chase_every_days"?: number,"created_at"?: string,"currency"?: string,"game_reminder_hours"?: number,"id"?: string,"name"?: string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"quiet_end"?: string,"quiet_start"?: string,"slug"?: string,"time_zone"?: string
                   }
                   Relationships: [
                     

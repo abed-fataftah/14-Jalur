@@ -248,7 +248,9 @@
     "cash_already_handed_over": "This cash was already handed to the owner. Undo the handover first, then try again.",
     "payment_overdue": "You have a payment that is long overdue. Pay it to book again.",
     "notice_not_found": "That message is no longer there. Reload the page to see the latest list.",
-    "notice_not_failed": "That message is already on its way again."
+    "notice_not_failed": "That message is already on its way again.",
+    "already_reminded_today": "This game's unpaid list was already reminded today. You can remind it again tomorrow.",
+    "nothing_to_remind": "Nobody on this game needs a reminder now. Everyone has paid, sent a receipt, or already had a payment reminder today."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -808,7 +810,9 @@
       },
       "cash_handed_over": "Recorded {amount} in cash handed over by {name}",
       "statement_imported": "Imported a bank statement: {new, plural, =0 {no new lines} one {# new line} other {# new lines}}, {matched, plural, =0 {no receipts matched} one {# receipt matched} other {# receipts matched}}",
-      "notice_retried": "Sent a failed WhatsApp message to {name} again"
+      "notice_retried": "Sent a failed WhatsApp message to {name} again",
+      "unpaid_reminded": "Reminded {count, plural, one {# player} other {# players}} to pay for a game",
+      "notice_settings_changed": "Changed the notice settings"
     },
     "confirm": {
       "title": "Undo this?",
@@ -1296,7 +1300,18 @@
       "field": "field {after} (was {before})",
       "price": "price {after} (was {before})",
       "separator": ", "
-    }
+    },
+    "day": "{weekday} {day} {month}",
+    "gameAmount": "{day} ({amount})",
+    "covered": {
+      "game": "the game on {day} ({amount})",
+      "balance": "money owed ({amount})",
+      "credit": "{amount} kept as credit",
+      "nothing": "credit for later games",
+      "separator": ", "
+    },
+    "blockedNow": "Booking is blocked until it is paid.",
+    "payToKeepBooking": "Please pay soon so you can keep booking."
   },
   "notices": {
     "title": "Notices",
@@ -1344,7 +1359,34 @@
       },
       "toPay": "{amount} to pay.",
       "payBy": "Pay by {time} or the spot is freed.",
-      "other": "An update about your games."
+      "other": "An update about your games.",
+      "receipt_approved": {
+        "self": "Your receipt was approved: {amount} received, covering {covered}.",
+        "other": "The receipt for {name} was approved: {amount} received, covering {covered}.",
+        "paidBy": "{payer} paid {amount} for you, covering {covered}.",
+        "paidByOther": "{payer} paid {amount} for {name}, covering {covered}."
+      },
+      "receipt_rejected": {
+        "self": "Your receipt for {amount} was rejected: {reason}. Please send a new one.",
+        "other": "The receipt for {name} ({amount}) was rejected: {reason}. Please send a new one."
+      },
+      "hold_expired": {
+        "self": "The time to pay for {when} at {field} ran out, so your spot was freed.",
+        "other": "The time to pay for {when} at {field} ran out, so the spot for {name} was freed."
+      },
+      "payment_overdue": {
+        "self": "{total} is overdue: {games}.",
+        "other": "{total} is overdue for {name}: {games}."
+      },
+      "block_warning": {
+        "self": "Last day to pay {total} for {games}. Booking is blocked from {day} until it is paid.",
+        "other": "Last day to pay {total} for {name}: {games}. Booking is blocked from {day} until it is paid."
+      },
+      "unpaid_reminder": {
+        "self": "{amount} is still owed for your game on {when} at {field}.",
+        "other": "{amount} is still owed for the game of {name} on {when} at {field}."
+      },
+      "blocked": "Booking is blocked until it is paid."
     },
     "separator": " · ",
     "about": {
@@ -1364,6 +1406,30 @@
       "nextGame": "Next week's game is open",
       "nextGameHelp": "A message when a weekly game you play in opens for booking.",
       "always": "Bookings, game changes and payments always come by WhatsApp.",
+      "saved": "Notice settings saved."
+    },
+    "remind": {
+      "title": "Remind unpaid",
+      "help": "Sends a WhatsApp payment reminder to everyone who still owes for this game. Anyone who already had a payment reminder today is left out.",
+      "button": "Remind unpaid",
+      "sending": "Sending",
+      "sent": "Reminded {count, plural, one {# player} other {# players}}.",
+      "sentHeld": "Reminded {count, plural, one {# player} other {# players}}. The messages go at {time}.",
+      "done": "Reminded {count, plural, one {# player} other {# players}} today at {time}.",
+      "held": "Reminded {count, plural, one {# player} other {# players}}, held until {time}.",
+      "again": "You can remind this game again tomorrow."
+    },
+    "settings": {
+      "title": "Notices",
+      "intro": "When game reminders go out, how often players who owe are reminded, and the quiet hours when only urgent messages are sent.",
+      "reminderHours": "Game reminder, hours before kickoff",
+      "chaseDays": "Repeat payment reminders every (days)",
+      "quietStart": "Quiet hours start",
+      "quietEnd": "Quiet hours end",
+      "quietHelp": "Messages that are not urgent wait until quiet hours end. They still show in the app at once.",
+      "invalid": "Use 1 to 72 hours for the reminder, 1 to 7 days for the repeat, and quiet hours that start and end at different times.",
+      "save": "Save notice settings",
+      "saving": "Saving",
       "saved": "Notice settings saved."
     }
   },

@@ -70,7 +70,9 @@ const RECORDED_WRAPPERS = [
   "record_cash",
   "record_handover",
   "reject_proof",
+  "remind_unpaid",
   "retry_notice",
+  "save_notice_settings",
   "save_payment_settings",
   "send_proof",
   "set_block_exempt",
@@ -585,6 +587,26 @@ const SCENARIOS: Record<RecordedWrapper, () => Promise<Call>> = {
       owner.client
         .schema("api")
         .rpc("retry_notice", { request_id, notice_id: noticeId }),
+    );
+  },
+  remind_unpaid: async () => {
+    const { owner, gameId } = await gameWithBooking();
+    return run((request_id) =>
+      owner.client
+        .schema("api")
+        .rpc("remind_unpaid", { request_id, game_id: gameId }),
+    );
+  },
+  save_notice_settings: async () => {
+    const { owner } = await clubWithOwner();
+    return run((request_id) =>
+      owner.client.schema("api").rpc("save_notice_settings", {
+        request_id,
+        game_reminder_hours: 12,
+        chase_every_days: 3,
+        quiet_start: "23:00",
+        quiet_end: "07:00",
+      }),
     );
   },
 };

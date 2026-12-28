@@ -113,8 +113,10 @@ async function newMember(
   role: "player" | "helper" = "player",
 ) {
   const size = test.info().project.name;
-  const phone = `+6019700${SIZES.indexOf(size)}00${PEOPLE.indexOf(key)}`;
-  const name = `Zz ${size} ${key}`;
+  // Repeats (--repeat-each, up to 10) run side by side, so each has its own.
+  const repeat = test.info().repeatEachIndex;
+  const phone = `+601970${repeat}${SIZES.indexOf(size)}00${PEOPLE.indexOf(key)}`;
+  const name = `Zz ${size} ${key}${repeat === 0 ? "" : ` ${repeat}`}`;
   const [known] = await query<{ id: string }>(
     "select id from public.people where phone = $1",
     [phone],

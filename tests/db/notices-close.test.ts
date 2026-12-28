@@ -285,6 +285,30 @@ describe("the daily purge (AC-25)", () => {
     expect(counts).toEqual([0, 1, 1, 2]);
   });
 
+  it("finds today's purge job through an index, not a read of every job", async () => {
+    await clubWithOwner();
+
+    // With table reads priced out, any read of the whole table left over
+    // means no index fits the check, however small the test database is.
+    const tableReads = await rolledBack(db, async () => {
+      await db.query("discard plans");
+      await db.query("set local enable_seqscan = off");
+      const readsOfJobs = async () =>
+        Number(
+          (
+            await db.query<{ seq_scan: string }>(
+              "select seq_scan from pg_stat_xact_user_tables where schemaname = 'public' and relname = 'jobs'",
+            )
+          ).rows[0]?.seq_scan,
+        );
+      const before = await readsOfJobs();
+      await db.query("select app.notice_sweep('2031-03-01 04:30+08')");
+      return (await readsOfJobs()) - before;
+    });
+
+    expect(tableReads).toBe(0);
+  });
+
   it("removes this club's notices older than 90 days and nothing else", async () => {
     const mine = await clubWithNotice();
     const theirs = await clubWithNotice();

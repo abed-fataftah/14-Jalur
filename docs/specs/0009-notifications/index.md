@@ -1,7 +1,7 @@
 # 0009. Notifications
 
 **Date**: 2026-12-27
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

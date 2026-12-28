@@ -14,24 +14,58 @@ const publicSchema = z.object({
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1),
 });
 
-const serverSchema = z.object({
-  SUPABASE_SECRET_KEY: z.string().min(1),
-  JOBS_SECRET: z.string().min(16),
-  // The club used when no record or membership names one.
-  DEFAULT_CLUB_ID: z.uuid(),
-  // The first channel a sign in code goes by. "sms" until WhatsApp codes are
-  // confirmed to work in that environment (spec 0004).
-  SIGN_IN_CHANNEL: z.enum(["whatsapp", "sms"]),
-  // Optional until feature 9 sends notices.
-  TWILIO_ACCOUNT_SID: z.string().min(1).optional(),
-  TWILIO_AUTH_TOKEN: z.string().min(1).optional(),
-  TWILIO_WHATSAPP_FROM: z.string().min(1).optional(),
-  // "on" serves the component gallery at /dev/ui. Never set in production.
-  UI_GALLERY: z.string().min(1).optional(),
-  // Reads receipt pictures (spec 0008, child 4). Optional: without it the
-  // app runs and readings fail as unreadable. Never logged.
-  ANTHROPIC_API_KEY: z.string().min(1).optional(),
-});
+const serverSchema = z
+  .object({
+    SUPABASE_SECRET_KEY: z.string().min(1),
+    JOBS_SECRET: z.string().min(16),
+    // The club used when no record or membership names one.
+    DEFAULT_CLUB_ID: z.uuid(),
+    // The first channel a sign in code goes by. "sms" until WhatsApp codes are
+    // confirmed to work in that environment (spec 0004).
+    SIGN_IN_CHANNEL: z.enum(["whatsapp", "sms"]),
+    // How notices go out (spec 0009, AC-18). "log" sends nothing and is the
+    // default, so a missing setting can never message real players.
+    // "allowlist" really sends only to NOTIFY_ALLOWLIST. "live" sends to all.
+    NOTIFY_MODE: z.enum(["log", "allowlist", "live"]).default("log"),
+    // Comma separated E.164 numbers, required when NOTIFY_MODE is allowlist.
+    NOTIFY_ALLOWLIST: z
+      .string()
+      .regex(/^\+[1-9][0-9]{7,14}(,\s*\+[1-9][0-9]{7,14})*$/)
+      .optional(),
+    // Required when NOTIFY_MODE is not log.
+    TWILIO_ACCOUNT_SID: z.string().min(1).optional(),
+    TWILIO_AUTH_TOKEN: z.string().min(1).optional(),
+    TWILIO_WHATSAPP_FROM: z.string().min(1).optional(),
+    // "on" serves the component gallery at /dev/ui. Never set in production.
+    UI_GALLERY: z.string().min(1).optional(),
+    // Reads receipt pictures (spec 0008, child 4). Optional: without it the
+    // app runs and readings fail as unreadable. Never logged.
+    ANTHROPIC_API_KEY: z.string().min(1).optional(),
+  })
+  .superRefine((env, context) => {
+    if (env.NOTIFY_MODE === "allowlist" && env.NOTIFY_ALLOWLIST === undefined) {
+      context.addIssue({
+        code: "custom",
+        path: ["NOTIFY_ALLOWLIST"],
+        message: "needed when NOTIFY_MODE is allowlist",
+      });
+    }
+    if (env.NOTIFY_MODE !== "log") {
+      for (const key of [
+        "TWILIO_ACCOUNT_SID",
+        "TWILIO_AUTH_TOKEN",
+        "TWILIO_WHATSAPP_FROM",
+      ] as const) {
+        if (env[key] === undefined) {
+          context.addIssue({
+            code: "custom",
+            path: [key],
+            message: "needed when NOTIFY_MODE is not log",
+          });
+        }
+      }
+    }
+  });
 
 function parse<T extends z.ZodType>(
   schema: T,
@@ -77,6 +111,8 @@ export function serverEnv(): z.infer<typeof serverSchema> {
     JOBS_SECRET: process.env.JOBS_SECRET,
     DEFAULT_CLUB_ID: process.env.DEFAULT_CLUB_ID,
     SIGN_IN_CHANNEL: process.env.SIGN_IN_CHANNEL,
+    NOTIFY_MODE: process.env.NOTIFY_MODE,
+    NOTIFY_ALLOWLIST: process.env.NOTIFY_ALLOWLIST,
     TWILIO_ACCOUNT_SID: process.env.TWILIO_ACCOUNT_SID,
     TWILIO_AUTH_TOKEN: process.env.TWILIO_AUTH_TOKEN,
     TWILIO_WHATSAPP_FROM: process.env.TWILIO_WHATSAPP_FROM,

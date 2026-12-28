@@ -12,6 +12,8 @@ type AppHeaderProps = {
   readonly look: "player" | "owner";
   /** Replaces the middle of the bar, so a page can show its own phone top bar later. */
   readonly children?: ReactNode;
+  /** The notices bell, drawn before the account control (player look). */
+  readonly bell?: ReactNode;
 };
 
 const VIEW_AS_PLAYER_LINK =
@@ -24,7 +26,7 @@ const VIEW_AS_PLAYER_LINK =
  * row under 768, so a 320 wide screen never scrolls sideways), and View as
  * player from 1024.
  */
-export function AppHeader({ viewer, look, children }: AppHeaderProps) {
+export function AppHeader({ viewer, look, children, bell }: AppHeaderProps) {
   const t = useTranslations();
   const owner = look === "owner";
 
@@ -67,7 +69,7 @@ export function AppHeader({ viewer, look, children }: AppHeaderProps) {
             className={cn("hidden", owner ? "md:block lg:hidden" : "md:block")}
           />
         )}
-        <div className="ml-auto flex items-center gap-6">
+        <div className="ml-auto flex items-center gap-2 md:gap-6">
           {owner ? (
             <Link
               href="/"
@@ -82,6 +84,7 @@ export function AppHeader({ viewer, look, children }: AppHeaderProps) {
               {t("shell.owner.viewAsPlayer")}
             </Link>
           ) : undefined}
+          {bell}
           <AccountMenu viewer={viewer} look={look} />
         </div>
       </div>

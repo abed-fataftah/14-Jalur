@@ -56,6 +56,9 @@ export type Database = {
 "leave_game":
 { Args: { "game_id": string,"request_id": string }; Returns: Json
                            },
+"mark_notices_read":
+{ Args: { "notice_ids": (string)[] }; Returns: number
+                           },
 "merge_people":
 { Args: { "keep_person_id": string,"merge_person_id": string,"request_id": string }; Returns: Json
                            },
@@ -163,6 +166,11 @@ export type Database = {
               "action": string,"actor_kind": string,"actor_name": string,"actor_person_id": string,"after": Json,"area": string,"before": Json,"can_undo": boolean,"created_at": string,"game_field_name": string,"game_id": string,"game_starts_at": string,"id": string,"imported": boolean,"original": Json,"people": Json,"reason": string,"undoes_activity_id": string,"undone": Json
             }[]
                            },
+"system_list_my_notices":
+{ Args: { "after_created_at"?: string,"after_id"?: string,"club_id": string,"max_rows"?: number,"viewer_person_id": string }; Returns: {
+              "about_person_id": string,"booking_id": string,"created_at": string,"game_id": string,"id": string,"kind": string,"proof_id": string,"read_at": string,"send_after": string,"values": Json,"whatsapp_status": string
+            }[]
+                           },
 "system_list_players":
 { Args: { "after_key"?: string,"after_member_id"?: string,"club_id": string,"except_member_id"?: string,"max_rows"?: number,"search"?: string }; Returns: {
               "display_name": string,"last4": string,"member_id": string,"member_kind": string,"name_key": string,"person_id": string,"role": string,"status": string
@@ -173,8 +181,17 @@ export type Database = {
               "charged_sen": number,"open_sen": number,"pot": string,"settled_grant_sen": number,"settled_money_sen": number
             }[]
                            },
+"system_notice_failed":
+{ Args: { "notice_id": string,"reason": string }; Returns: undefined
+                           },
+"system_notice_sent":
+{ Args: { "notice_id": string,"sid": string }; Returns: undefined
+                           },
 "system_phone_free":
 { Args: { "phone": string }; Returns: boolean
+                           },
+"system_prepare_notice":
+{ Args: { "notice_id": string }; Returns: Json
                            },
 "system_reading_source":
 { Args: { "proof_id": string }; Returns: Json
@@ -196,6 +213,9 @@ export type Database = {
                            },
 "system_set_owner":
 { Args: { "club_id": string,"display_name": string,"phone": string,"request_id": string }; Returns: Json
+                           },
+"system_unread_notice_count":
+{ Args: { "club_id": string,"viewer_person_id": string }; Returns: number
                            },
 "undo_activity":
 { Args: { "activity_id": string,"reason"?: string,"request_id": string }; Returns: Json
@@ -572,14 +592,14 @@ isOneToOne: false
                   ]
                 },"club_members": {
                   Row: {
-                    "block_exempt": boolean,"block_exempt_note": string | null,"club_id": string,"created_at": string,"display_name": string,"favourite_position": string | null,"id": string,"member_kind": string,"person_id": string,"role": string,"status": string
+                    "block_exempt": boolean,"block_exempt_note": string | null,"club_id": string,"created_at": string,"display_name": string,"favourite_position": string | null,"id": string,"member_kind": string,"notify_next_game": boolean,"person_id": string,"remind_games": boolean,"role": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "block_exempt"?: boolean,"block_exempt_note"?: string | null,"club_id": string,"created_at"?: string,"display_name": string,"favourite_position"?: string | null,"id"?: string,"member_kind": string,"person_id": string,"role"?: string,"status"?: string
+                    "block_exempt"?: boolean,"block_exempt_note"?: string | null,"club_id": string,"created_at"?: string,"display_name": string,"favourite_position"?: string | null,"id"?: string,"member_kind": string,"notify_next_game"?: boolean,"person_id": string,"remind_games"?: boolean,"role"?: string,"status"?: string
                   }
                   Update: {
-                    "block_exempt"?: boolean,"block_exempt_note"?: string | null,"club_id"?: string,"created_at"?: string,"display_name"?: string,"favourite_position"?: string | null,"id"?: string,"member_kind"?: string,"person_id"?: string,"role"?: string,"status"?: string
+                    "block_exempt"?: boolean,"block_exempt_note"?: string | null,"club_id"?: string,"created_at"?: string,"display_name"?: string,"favourite_position"?: string | null,"id"?: string,"member_kind"?: string,"notify_next_game"?: boolean,"person_id"?: string,"remind_games"?: boolean,"role"?: string,"status"?: string
                   }
                   Relationships: [
                     {
@@ -598,14 +618,14 @@ isOneToOne: false
                   ]
                 },"clubs": {
                   Row: {
-                    "allowed_phone_countries": (string)[],"bank_account_holder": string | null,"bank_account_no": string | null,"bank_name": string | null,"created_at": string,"currency": string,"id": string,"name": string,"pay_block_days": number,"pay_due_days": number,"payee_names": (string)[],"payment_qr_path": string | null,"slug": string,"time_zone": string
+                    "allowed_phone_countries": (string)[],"bank_account_holder": string | null,"bank_account_no": string | null,"bank_name": string | null,"created_at": string,"currency": string,"id": string,"name": string,"pay_block_days": number,"pay_due_days": number,"payee_names": (string)[],"payment_qr_path": string | null,"quiet_end": string,"quiet_start": string,"slug": string,"time_zone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"name": string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"slug": string,"time_zone"?: string
+                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"name": string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"quiet_end"?: string,"quiet_start"?: string,"slug": string,"time_zone"?: string
                   }
                   Update: {
-                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"name"?: string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"slug"?: string,"time_zone"?: string
+                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"name"?: string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"quiet_end"?: string,"quiet_start"?: string,"slug"?: string,"time_zone"?: string
                   }
                   Relationships: [
                     
@@ -739,6 +759,76 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"notice_templates": {
+                  Row: {
+                    "content_sid": string,"kind": string,"locale": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content_sid": string,"kind": string,"locale": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "content_sid"?: string,"kind"?: string,"locale"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"notices": {
+                  Row: {
+                    "about_person_id": string | null,"activity_id": string | null,"booking_id": string | null,"club_id": string,"created_at": string,"dedupe_key": string,"failure_reason": string | null,"game_id": string | null,"id": string,"kind": string,"person_id": string,"proof_id": string | null,"read_at": string | null,"send_after": string,"status_at": string,"urgent": boolean,"values": NonNullable<Json>,"whatsapp_sid": string | null,"whatsapp_status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "about_person_id"?: string | null,"activity_id"?: string | null,"booking_id"?: string | null,"club_id": string,"created_at"?: string,"dedupe_key": string,"failure_reason"?: string | null,"game_id"?: string | null,"id"?: string,"kind": string,"person_id": string,"proof_id"?: string | null,"read_at"?: string | null,"send_after"?: string,"status_at"?: string,"urgent"?: boolean,"values"?: NonNullable<Json>,"whatsapp_sid"?: string | null,"whatsapp_status": string
+                  }
+                  Update: {
+                    "about_person_id"?: string | null,"activity_id"?: string | null,"booking_id"?: string | null,"club_id"?: string,"created_at"?: string,"dedupe_key"?: string,"failure_reason"?: string | null,"game_id"?: string | null,"id"?: string,"kind"?: string,"person_id"?: string,"proof_id"?: string | null,"read_at"?: string | null,"send_after"?: string,"status_at"?: string,"urgent"?: boolean,"values"?: NonNullable<Json>,"whatsapp_sid"?: string | null,"whatsapp_status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notices_about_person_id_fkey"
+      columns: ["about_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notices_activity_id_fkey"
+      columns: ["activity_id"]
+isOneToOne: false
+      referencedRelation: "activity"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notices_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notices_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notices_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notices_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notices_proof_id_fkey"
+      columns: ["proof_id"]
+isOneToOne: false
+      referencedRelation: "payment_proofs"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"payment_draws": {
                   Row: {

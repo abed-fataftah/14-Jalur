@@ -94,6 +94,7 @@ const PEOPLE = [
   "offline",
   "owing",
   "paging",
+  "waking",
 ];
 
 /**
@@ -328,6 +329,51 @@ test.describe("the player's notices (AC-16, AC-17)", () => {
     // until a retry many seconds later.
     expect(joins.length).toBeGreaterThan(0);
     expect(joins.filter((join) => !join.includes("access_token"))).toEqual([]);
+  });
+
+  test("a signal lost while the live server wakes up still rings the bell", async ({
+    browser,
+    baseURL,
+  }) => {
+    const player = await member(browser, baseURL, "waking");
+    const page = await player.context.newPage();
+    // After a quiet spell the live server accepts a join seconds before it
+    // can pass messages on, and says so when it can. Hold that word back and
+    // drop the signals sent before it.
+    const joined = Promise.withResolvers<undefined>();
+    const awake = Promise.withResolvers<undefined>();
+    await page.routeWebSocket(/\/realtime\//, (socket) => {
+      const server = socket.connectToServer();
+      server.onMessage(async (message) => {
+        const text = String(message);
+        if (text.includes("changed")) {
+          return;
+        }
+        if (text.includes("Replication connection established")) {
+          await awake.promise;
+        }
+        socket.send(message);
+        if (text.includes("person:") && text.includes("phx_reply")) {
+          joined.resolve(undefined);
+        }
+      });
+    });
+    const refreshed = page.waitForResponse(
+      (response) =>
+        /\/\?_rsc=/.test(response.url()) &&
+        response.request().headers()["next-router-prefetch"] === undefined,
+    );
+    await page.goto("/");
+    await joined.promise;
+    // Let the refresh that follows every join finish with nothing to show.
+    await refreshed;
+    await page.waitForLoadState("networkidle");
+    await expect(bell(page, 0)).toBeVisible();
+
+    await storeNotice(player);
+    awake.resolve(undefined);
+
+    await expect(bell(page, 1)).toBeVisible({ timeout: 15_000 });
   });
 
   test("the list pages by 30 and fits the screen", async ({

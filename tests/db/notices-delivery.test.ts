@@ -498,6 +498,42 @@ describe("the Messages screen and Retry (AC-21, AC-26)", () => {
     ]);
   });
 
+  it("ignores a late report for the message that Retry replaced", async () => {
+    const { clubId, owner, notice } = await waitingNotice();
+    const [firstSid, secondSid] = [`SM${rid()}`, `SM${rid()}`];
+    const failed = { MessageStatus: "failed", MessageSid: firstSid };
+    await api.rpc("system_notice_sent", {
+      notice_id: notice.id,
+      sid: firstSid,
+    });
+    await report(notice.id, failed);
+    must(
+      await owner.client
+        .schema("api")
+        .rpc("retry_notice", { request_id: rid(), notice_id: notice.id }),
+    );
+
+    // Before the second send, then after it.
+    await report(notice.id, failed);
+    expect((await read(clubId)).whatsapp_status).toBe("waiting");
+    await api.rpc("system_notice_sent", {
+      notice_id: notice.id,
+      sid: secondSid,
+    });
+    await report(notice.id, failed);
+    expect(await read(clubId)).toMatchObject({
+      whatsapp_status: "sent",
+      whatsapp_sid: secondSid,
+    });
+
+    // The second message's own report still counts.
+    await report(notice.id, {
+      MessageStatus: "delivered",
+      MessageSid: secondSid,
+    });
+    expect((await read(clubId)).whatsapp_status).toBe("delivered");
+  });
+
   it("gives the same answer when the same request comes twice", async () => {
     const { owner, notice } = await waitingNotice();
     await failNotice(db, notice.id);

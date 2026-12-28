@@ -808,14 +808,14 @@ isOneToOne: false
                   ]
                 },"notices": {
                   Row: {
-                    "about_person_id": string | null,"activity_id": string | null,"booking_id": string | null,"club_id": string,"created_at": string,"dedupe_key": string,"failure_reason": string | null,"game_id": string | null,"id": string,"kind": string,"person_id": string,"proof_id": string | null,"read_at": string | null,"send_after": string,"status_at": string,"urgent": boolean,"values": NonNullable<Json>,"whatsapp_sid": string | null,"whatsapp_status": string
+                    "about_person_id": string | null,"activity_id": string | null,"booking_id": string | null,"club_id": string,"created_at": string,"dedupe_key": string,"failure_reason": string | null,"game_id": string | null,"id": string,"kind": string,"person_id": string,"proof_id": string | null,"read_at": string | null,"replaced_sids": (string)[],"send_after": string,"status_at": string,"urgent": boolean,"values": NonNullable<Json>,"whatsapp_sid": string | null,"whatsapp_status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "about_person_id"?: string | null,"activity_id"?: string | null,"booking_id"?: string | null,"club_id": string,"created_at"?: string,"dedupe_key": string,"failure_reason"?: string | null,"game_id"?: string | null,"id"?: string,"kind": string,"person_id": string,"proof_id"?: string | null,"read_at"?: string | null,"send_after"?: string,"status_at"?: string,"urgent"?: boolean,"values"?: NonNullable<Json>,"whatsapp_sid"?: string | null,"whatsapp_status": string
+                    "about_person_id"?: string | null,"activity_id"?: string | null,"booking_id"?: string | null,"club_id": string,"created_at"?: string,"dedupe_key": string,"failure_reason"?: string | null,"game_id"?: string | null,"id"?: string,"kind": string,"person_id": string,"proof_id"?: string | null,"read_at"?: string | null,"replaced_sids"?: (string)[],"send_after"?: string,"status_at"?: string,"urgent"?: boolean,"values"?: NonNullable<Json>,"whatsapp_sid"?: string | null,"whatsapp_status": string
                   }
                   Update: {
-                    "about_person_id"?: string | null,"activity_id"?: string | null,"booking_id"?: string | null,"club_id"?: string,"created_at"?: string,"dedupe_key"?: string,"failure_reason"?: string | null,"game_id"?: string | null,"id"?: string,"kind"?: string,"person_id"?: string,"proof_id"?: string | null,"read_at"?: string | null,"send_after"?: string,"status_at"?: string,"urgent"?: boolean,"values"?: NonNullable<Json>,"whatsapp_sid"?: string | null,"whatsapp_status"?: string
+                    "about_person_id"?: string | null,"activity_id"?: string | null,"booking_id"?: string | null,"club_id"?: string,"created_at"?: string,"dedupe_key"?: string,"failure_reason"?: string | null,"game_id"?: string | null,"id"?: string,"kind"?: string,"person_id"?: string,"proof_id"?: string | null,"read_at"?: string | null,"replaced_sids"?: (string)[],"send_after"?: string,"status_at"?: string,"urgent"?: boolean,"values"?: NonNullable<Json>,"whatsapp_sid"?: string | null,"whatsapp_status"?: string
                   }
                   Relationships: [
                     {

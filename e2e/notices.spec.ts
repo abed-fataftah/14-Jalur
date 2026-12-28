@@ -90,6 +90,7 @@ const PEOPLE = [
   "unpaid",
   "player",
   "helper",
+  "early",
 ];
 
 /**
@@ -278,6 +279,41 @@ test.describe("the player's notices (AC-16, AC-17)", () => {
 
     await row.getByRole("link").click();
     await page.waitForURL("**/pay?booking=*");
+  });
+
+  test("a notice sent before the bell is listening still rings it", async ({
+    browser,
+    baseURL,
+  }) => {
+    const player = await member(browser, baseURL, "early");
+    const page = await player.context.newPage();
+    const joins: string[] = [];
+    page.on("websocket", (socket) =>
+      socket.on("framesent", ({ payload }) => {
+        const frame = String(payload);
+        if (frame.includes("phx_join") && frame.includes("person:")) {
+          joins.push(frame);
+        }
+      }),
+    );
+    // Hold the live socket shut until the notice and its signal are gone.
+    const gate = Promise.withResolvers<undefined>();
+    await page.routeWebSocket(/\/realtime\//, async (socket) => {
+      await gate.promise;
+      socket.connectToServer();
+    });
+    await page.goto("/");
+    await expect(bell(page, 0)).toBeVisible();
+
+    await storeNotice(player);
+    await query("select app.signal_person($1)", [player.personId]);
+    gate.resolve(undefined);
+
+    await expect(bell(page, 1)).toBeVisible({ timeout: 15_000 });
+    // A join without the session token is refused, and the bell stays deaf
+    // until a retry many seconds later.
+    expect(joins.length).toBeGreaterThan(0);
+    expect(joins.filter((join) => !join.includes("access_token"))).toEqual([]);
   });
 
   test("the list pages by 30 and fits the screen", async ({

@@ -9,39 +9,42 @@ const SIGNAL_WAIT = 1500;
 
 /**
  * Listens on the club's payments signal (spec 0008, umbrella "Live
- * screens") and reads the page again 1.5 seconds after a signal, when the
- * channel comes back after a drop, and when the tab gets focus. The signal
+ * screens") and reads the page again 1.5 seconds after a signal, each time
+ * the channel joins, and when the tab gets focus. The signal
  * carries no data: every privacy rule stays in the read.
  */
 export function usePaymentsLive(clubId: string): void {
   const router = useRouter();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const dropped = useRef(false);
 
   useEffect(() => {
     const supabase = createSupabaseBrowserClient();
+    let stopped = false;
+    let channel: ReturnType<typeof supabase.channel> | undefined;
     const refreshSoon = (wait: number) => {
       clearTimeout(timer.current);
       timer.current = setTimeout(() => router.refresh(), wait);
     };
 
-    const channel = supabase
-      .channel(`payments:${clubId}`, { config: { private: true } })
-      .on("broadcast", { event: "changed" }, () => refreshSoon(SIGNAL_WAIT))
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED" && dropped.current) {
-          dropped.current = false;
-          refreshSoon(0);
-          return;
-        }
-        if (
-          status === "CHANNEL_ERROR" ||
-          status === "TIMED_OUT" ||
-          status === "CLOSED"
-        ) {
-          dropped.current = true;
-        }
-      });
+    // The token must be loaded before the join: a private channel joined
+    // without it is refused, and stays deaf until a retry seconds later.
+    const listen = async () => {
+      await supabase.realtime.setAuth();
+      if (stopped) {
+        return;
+      }
+      channel = supabase
+        .channel(`payments:${clubId}`, { config: { private: true } })
+        .on("broadcast", { event: "changed" }, () => refreshSoon(SIGNAL_WAIT))
+        .subscribe((status) => {
+          // Every join reads again, the first one too: a signal sent after
+          // the page was drawn but before the join is never delivered.
+          if (status === "SUBSCRIBED") {
+            refreshSoon(0);
+          }
+        });
+    };
+    void listen();
 
     const onFocus = () => {
       if (document.visibilityState === "visible") {
@@ -52,10 +55,13 @@ export function usePaymentsLive(clubId: string): void {
     document.addEventListener("visibilitychange", onFocus);
 
     return () => {
+      stopped = true;
       clearTimeout(timer.current);
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("visibilitychange", onFocus);
-      void supabase.removeChannel(channel);
+      if (channel !== undefined) {
+        void supabase.removeChannel(channel);
+      }
     };
   }, [clubId, router]);
 }

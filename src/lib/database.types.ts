@@ -108,6 +108,9 @@ export type Database = {
 "reject_proof":
 { Args: { "proof_id": string,"reason": string,"request_id": string,"version": number }; Returns: Json
                            },
+"retry_notice":
+{ Args: { "notice_id": string,"request_id": string }; Returns: Json
+                           },
 "save_payment_settings":
 { Args: { "bank_account_holder"?: string,"bank_account_no"?: string,"bank_name"?: string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names": (string)[],"qr_pending_upload_id"?: string,"remove_qr"?: boolean,"request_id": string }; Returns: Json
                            },
@@ -140,6 +143,9 @@ export type Database = {
 "system_add_charge":
 { Args: { "amount_sen": number,"booking_id"?: string,"club_id": string,"kind": string,"person_id": string,"pot": string,"reason"?: string,"request_id": string }; Returns: Json
                            },
+"system_auto_reply":
+{ Args: { "phone": string }; Returns: Json
+                           },
 "system_balance":
 { Args: { "club_id": string,"person_id": string }; Returns: {
               "credit_sen": number,"owed_sen": number
@@ -158,12 +164,20 @@ export type Database = {
         isOneToOne: false
         isSetofReturn: true
       } },
+"system_failed_notice_count":
+{ Args: { "club_id": string,"viewer_person_id": string }; Returns: number
+                           },
 "system_finish_job":
 { Args: { "error"?: string,"job_id": string,"ok": boolean }; Returns: string
                            },
 "system_list_activity":
 { Args: { "actor_filter"?: string,"after_created_at"?: string,"after_id"?: string,"area"?: string,"club_id": string,"family_person_id"?: string,"game_id"?: string,"max_rows"?: number,"viewer_person_id": string }; Returns: {
               "action": string,"actor_kind": string,"actor_name": string,"actor_person_id": string,"after": Json,"area": string,"before": Json,"can_undo": boolean,"created_at": string,"game_field_name": string,"game_id": string,"game_starts_at": string,"id": string,"imported": boolean,"original": Json,"people": Json,"reason": string,"undoes_activity_id": string,"undone": Json
+            }[]
+                           },
+"system_list_messages":
+{ Args: { "after_created_at"?: string,"after_id"?: string,"club_id": string,"failed_only"?: boolean,"max_rows"?: number,"viewer_person_id": string }; Returns: {
+              "about_name": string,"created_at": string,"display_name": string,"failure_reason": string,"game_id": string,"id": string,"kind": string,"last4": string,"person_id": string,"send_after": string,"status_at": string,"whatsapp_status": string
             }[]
                            },
 "system_list_my_notices":
@@ -186,6 +200,9 @@ export type Database = {
                            },
 "system_notice_sent":
 { Args: { "notice_id": string,"sid": string }; Returns: undefined
+                           },
+"system_notice_status":
+{ Args: { "notice_id": string,"reason"?: string,"sid": string,"status": string }; Returns: undefined
                            },
 "system_phone_free":
 { Args: { "phone": string }; Returns: boolean
@@ -1199,6 +1216,20 @@ isOneToOne: false
       referencedRelation: "games"
       referencedColumns: ["id"]
     }
+                  ]
+                },"whatsapp_auto_replies": {
+                  Row: {
+                    "last_replied_at": string,"phone": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "last_replied_at"?: string,"phone": string
+                  }
+                  Update: {
+                    "last_replied_at"?: string,"phone"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 }
           }

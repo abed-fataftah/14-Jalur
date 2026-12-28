@@ -24,3 +24,24 @@ export const markNoticesReadSchema = z.object({
 });
 
 export type MarkNoticesReadInput = z.input<typeof markNoticesReadSchema>;
+
+/** The Messages screen's two views: failed only (the default), or all (AC-21). */
+export const MESSAGES_FILTERS = ["failed", "all"] as const;
+
+export type MessagesFilter = (typeof MESSAGES_FILTERS)[number];
+
+/** Load the next page of the Messages screen, for "Show more". */
+export const showMoreMessagesSchema = z.object({
+  filter: z.enum(MESSAGES_FILTERS),
+  cursor: noticeCursorSchema,
+});
+
+export type ShowMoreMessagesInput = z.input<typeof showMoreMessagesSchema>;
+
+/** Send a failed notice again (AC-21). */
+export const retryNoticeSchema = z.object({
+  requestId: z.uuid(),
+  noticeId: z.uuid(),
+});
+
+export type RetryNoticeInput = z.input<typeof retryNoticeSchema>;

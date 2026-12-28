@@ -5,11 +5,22 @@ import { z } from "zod";
 import { getCaller } from "@/lib/auth/caller";
 import { fail, failFromDatabase, ok, type ActionResult } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { listMyNotices, type NoticePage } from "./queries";
+import { trackEvent } from "@/lib/track";
+import {
+  listMessages,
+  listMyNotices,
+  mayReadMessages,
+  type MessagePage,
+  type NoticePage,
+} from "./queries";
 import {
   markNoticesReadSchema,
+  retryNoticeSchema,
+  showMoreMessagesSchema,
   showMoreNoticesSchema,
   type MarkNoticesReadInput,
+  type RetryNoticeInput,
+  type ShowMoreMessagesInput,
   type ShowMoreNoticesInput,
 } from "./schemas";
 
@@ -53,4 +64,55 @@ export async function showMoreNotices(
     return fail("not_signed_in");
   }
   return ok(await listMyNotices(caller, parsed.data.cursor));
+}
+
+/** The next page of the owner's Messages screen, for "Show more" (AC-21). */
+export async function showMoreMessages(
+  input: ShowMoreMessagesInput,
+): Promise<ActionResult<MessagePage>> {
+  const parsed = showMoreMessagesSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+  const caller = await getCaller();
+  if (caller.kind !== "person") {
+    return fail("not_signed_in");
+  }
+  if (!mayReadMessages(caller)) {
+    return fail("not_allowed");
+  }
+  return ok(await listMessages(caller, parsed.data.filter, parsed.data.cursor));
+}
+
+const activityResultSchema = z.object({ activity_id: z.uuid() });
+
+/**
+ * Sends a failed notice again (AC-21): the owner, or a helper with the
+ * players power over its receiver. Postgres locks the row, so a double tap
+ * sends once and the second gets notice_not_failed. Recorded as
+ * notice_retried.
+ */
+export async function retryNotice(
+  input: RetryNoticeInput,
+): Promise<ActionResult<{ readonly activityId: string }>> {
+  const parsed = retryNoticeSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("retry_notice", {
+    request_id: parsed.data.requestId,
+    notice_id: parsed.data.noticeId,
+  });
+  if (error) {
+    const result = failFromDatabase(error, "retryNotice");
+    if (!result.ok) {
+      trackEvent("notice_retry_refused", { error: result.error });
+    }
+    return result;
+  }
+  trackEvent("notice_retried");
+  revalidatePath("/admin", "layout");
+  return ok({ activityId: activityResultSchema.parse(data).activity_id });
 }

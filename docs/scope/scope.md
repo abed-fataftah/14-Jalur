@@ -174,7 +174,7 @@ spec [0009](../specs/0009-notifications/index.md) · code in `src/features/notic
 - [x] Design it (spec): `/architect notifications`
 - [ ] Build it: `/develop notifications`
   - [x] Thread: booking received end to end, the notice row, the send job in log mode, the bell and the notices page (AC-1, AC-14, AC-16, AC-18, AC-24)
-  - [ ] Delivery and failure: retry pace, status and inbound webhooks, the owner Messages screen with Retry (AC-19, AC-20, AC-21, AC-22)
+  - [x] Delivery and failure: retry pace, status and inbound webhooks, the owner Messages screen with Retry (AC-19, AC-20, AC-21, AC-22)
   - [ ] Booking and game notices: admin moves and removes, game changed and cancelled, reminders, next game open, switches, routing (AC-2 to AC-6, AC-15, AC-17)
   - [ ] Payment notices: approved, rejected, hold expired, the chase and block warning, remind unpaid, notice settings (AC-7 to AC-13, AC-23)
   - [ ] Close the surface: purge, merge, errors, activity shapes, advisors, types, setup docs, privacy and accessibility (AC-25, AC-26, AC-27)

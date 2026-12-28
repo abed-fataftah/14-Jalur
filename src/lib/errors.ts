@@ -93,6 +93,9 @@ export const ERROR_MESSAGE_KEYS = {
   cash_already_handed_over: "errors.cash_already_handed_over",
   // Pay timing and limits (spec 0008, child 3).
   payment_overdue: "errors.payment_overdue",
+  // Notifications (spec 0009).
+  notice_not_found: "errors.notice_not_found",
+  notice_not_failed: "errors.notice_not_failed",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

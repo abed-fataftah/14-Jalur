@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { REJECT_REASONS, type RejectReason } from "@/features/payments/schemas";
 import { POWERS, type Power } from "@/lib/auth/roles";
+import { NOTICE_KINDS, type NoticeKind } from "@/lib/notify/kinds";
 
 /** The longest reason an undo may carry, after trimming. */
 export const MAX_REASON = 200;
@@ -348,6 +349,10 @@ const blockExemptChanged = z.object({
   after: z.object({ person_id: z.uuid(), on: z.boolean() }),
 });
 
+const noticeRetried = z.object({
+  after: z.object({ notice_id: z.uuid(), kind: z.enum(NOTICE_KINDS) }),
+});
+
 const paymentSettingsChanged = z.object({
   after: z.object({
     qr: z.enum(["kept", "set", "removed"]),
@@ -527,6 +532,11 @@ export type ActivityChange =
       readonly matchedCount: number;
     }
   | {
+      readonly action: "notice_retried";
+      readonly noticeId: string;
+      readonly kind: NoticeKind;
+    }
+  | {
       readonly action: "undo";
       /** The change this row undid, or undefined when it can't be shown. */
       readonly original: ActivityChange | undefined;
@@ -564,6 +574,7 @@ export const ACTIVITY_ACTIONS = [
   "booking_expired",
   "block_exempt_changed",
   "statement_imported",
+  "notice_retried",
   "undo",
 ] as const;
 
@@ -867,6 +878,16 @@ export function toActivityChange(
             action: "block_exempt_changed",
             personId: shape.data.after.person_id,
             on: shape.data.after.on,
+          }
+        : undefined;
+    }
+    case "notice_retried": {
+      const shape = noticeRetried.safeParse({ after });
+      return shape.success
+        ? {
+            action: "notice_retried",
+            noticeId: shape.data.after.notice_id,
+            kind: shape.data.after.kind,
           }
         : undefined;
     }

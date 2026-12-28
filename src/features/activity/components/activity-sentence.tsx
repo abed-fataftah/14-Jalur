@@ -240,6 +240,8 @@ export function useActivitySentence(currency: string): SentenceOf {
           new: change.newCount,
           matched: change.matchedCount,
         });
+      case "notice_retried":
+        return t("sentence.notice_retried", { name });
       case "undo":
         return t("undoOf", { sentence: sentence(change.original, people) });
     }

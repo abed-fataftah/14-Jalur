@@ -35,7 +35,10 @@ export type TrackEventName =
   | "cash_recorded"
   | "cash_handed_over"
   // Pay timing and limits (spec 0008, child 3).
-  | "block_exempt_changed";
+  | "block_exempt_changed"
+  // Notifications (spec 0009).
+  | "notice_retried"
+  | "notice_retry_refused";
 
 /** What an event may carry besides its name: codes, never personal data. */
 export type TrackEventDetail = Readonly<Record<string, string>>;

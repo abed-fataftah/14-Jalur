@@ -19,7 +19,9 @@
       "viewAsPlayer": "View as player",
       "later": "Players, payments and the club page are added with later features.",
       "activity": "Activity",
-      "payments": "Payments"
+      "payments": "Payments",
+      "messages": "Messages",
+      "failedCount": ", {count} failed"
     },
     "account": {
       "label": "Account",
@@ -244,7 +246,9 @@
     "received_by_not_allowed": "Only the owner or a helper with cash rights can hold the cash, and never the person paying.",
     "more_than_held": "That is more than they hold right now.",
     "cash_already_handed_over": "This cash was already handed to the owner. Undo the handover first, then try again.",
-    "payment_overdue": "You have a payment that is long overdue. Pay it to book again."
+    "payment_overdue": "You have a payment that is long overdue. Pay it to book again.",
+    "notice_not_found": "That message is no longer there. Reload the page to see the latest list.",
+    "notice_not_failed": "That message is already on its way again."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -803,7 +807,8 @@
         "credit": "{sentence}, {credit} became credit"
       },
       "cash_handed_over": "Recorded {amount} in cash handed over by {name}",
-      "statement_imported": "Imported a bank statement: {new, plural, =0 {no new lines} one {# new line} other {# new lines}}, {matched, plural, =0 {no receipts matched} one {# receipt matched} other {# receipts matched}}"
+      "statement_imported": "Imported a bank statement: {new, plural, =0 {no new lines} one {# new line} other {# new lines}}, {matched, plural, =0 {no receipts matched} one {# receipt matched} other {# receipts matched}}",
+      "notice_retried": "Sent a failed WhatsApp message to {name} again"
     },
     "confirm": {
       "title": "Undo this?",
@@ -1281,7 +1286,11 @@
     "spot": "spot {slot} ({role})",
     "spotAny": "spot {slot}",
     "payBy": "Pay by {time} or the spot is freed.",
-    "payLater": "Pay before or after the game, whichever suits you."
+    "payLater": "Pay before or after the game, whichever suits you.",
+    "autoReply": {
+      "known": "Hi, this is the 14 Jalur club number. It only sends updates, so replies here are not read. For anything else, message {ownerName} on {ownerPhone}.",
+      "unknown": "Hi, this number only sends updates for 14 Jalur, so replies here are not read. Please contact your club directly."
+    }
   },
   "notices": {
     "title": "Notices",
@@ -1317,5 +1326,57 @@
       },
       "whatsapp": "Each notice is also sent to your WhatsApp. Messages that are not urgent wait until morning."
     }
+  },
+  "messagesAdmin": {
+    "title": "Messages",
+    "intro": "The WhatsApp messages the app sends to players. A failed one did not reach the player. The notice still shows in their app, and you can send the WhatsApp again.",
+    "show": "Show",
+    "failed": "Failed",
+    "all": "All",
+    "emptyFailed": "No failed messages. Everything so far went out.",
+    "emptyAll": "No messages yet.",
+    "phoneEnding": "ending {last4}",
+    "noPhone": "no phone",
+    "forName": "for {name}",
+    "kind": {
+      "booking_received": "Booking received",
+      "booking_moved": "Spot moved",
+      "booking_removed": "Removed from a game",
+      "game_changed": "Game changed",
+      "game_cancelled": "Game cancelled",
+      "game_reminder": "Game reminder",
+      "next_game_open": "Next game open",
+      "receipt_approved": "Receipt approved",
+      "receipt_rejected": "Receipt rejected",
+      "hold_expired": "Spot freed, not paid in time",
+      "payment_overdue": "Payment overdue",
+      "block_warning": "Booking block warning",
+      "unpaid_reminder": "Payment reminder"
+    },
+    "status": {
+      "waiting": "Waiting",
+      "held": "Held until {time}",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Read",
+      "failed": "Failed",
+      "opted_out": "Switched off by the player"
+    },
+    "reason": {
+      "invalid_number": "The phone number is not a valid number. Check it on the player's card.",
+      "not_on_whatsapp": "This number is not on WhatsApp.",
+      "blocked_by_user": "WhatsApp did not deliver it. The player may have blocked or muted the club's messages.",
+      "template_rejected": "WhatsApp refused the message wording. The template needs approval again.",
+      "outside_allowed_countries": "The club's WhatsApp account cannot send to this country.",
+      "template_missing": "This kind of message has no approved WhatsApp template set up yet.",
+      "twilio_unavailable": "The WhatsApp service was down after five tries.",
+      "unknown": "The send failed for a reason WhatsApp did not give."
+    },
+    "retry": "Retry",
+    "retryFor": "Retry the message to {name}",
+    "retried": "Sent again. It goes out within a minute.",
+    "showMore": "Show more",
+    "loadingMore": "Loading",
+    "loadFailed": "Could not load more messages. Please try again."
   }
 }

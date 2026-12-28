@@ -52,3 +52,45 @@ Build step 1 (the thread: booking received end to end). Later steps add their ow
 - AC-26: person channel and mark read of another person's notice
 - AC-27: screens built so far (completed in build step 5)
 - Not yet built: AC-2 to AC-13, AC-17, AC-19 to AC-23, AC-25 (build steps 2 to 5)
+
+---
+
+Build step 2 (delivery and failure).
+
+## UI / manual
+- [ ] Make a notice fail (for example delete the `booking_received` template row, then book) → `/admin/messages` opens on Failed and lists it with the receiver's name, "ending 1234" (last 4 digits only), "Booking received", a red Failed badge, the time, and "This kind of message has no approved WhatsApp template set up yet." → AC-21, AC-26
+- [ ] The owner nav shows "Messages" with the failed count; a screen reader reads "Messages, 1 failed"; with no failed notices there is no count → AC-21
+- [ ] Switch to All → the address gets `?show=all` and the list shows sent, delivered and waiting notices too, but never `no_recipient`, `not_needed` or `replaced` ones; a held notice reads "Held until 8:00 AM" → AC-21, AC-15
+- [ ] Put the template back, press Retry → a "Sent again" toast, the row turns to Waiting, the nav count drops by one, and within a minute (log mode) the notice is `sent` → AC-21
+- [ ] Double tap Retry, or Retry the same row from two tabs → one send; the second tap gets "That message is already on its way again." → AC-21
+- [ ] As a helper with the `players` power → the screen opens and Retry works; as a helper without it, or a player → "Owners only" and no Messages count → AC-21
+- [ ] The activity feed shows "Sent a failed WhatsApp message to {name} again" under Players, with no Undo → AC-21
+- [ ] `/admin/messages` at 320, 390, 820 and 1366 → no sideways scroll on the page (the phone nav row scrolls inside itself), axe finds no WCAG AA violations, Retry and the Failed/All chips work by Tab and Enter → AC-27 (this screen)
+
+## Commands
+- [ ] A `send_notice` job that fails with a temporary error → `due_at` moves 1, 5, 15, then 60 minutes after each try; after the fifth try the notice is `failed` (`twilio_unavailable`) and the job is `done` → AC-19
+- [ ] A permanent error (Twilio 63003, 21211, 63016) → the notice is `failed` at once with `not_on_whatsapp`, `invalid_number`, `template_rejected` → AC-19
+- [ ] A `waiting` notice more than an hour past `send_after` with no `due` or `running` `send_notice` job → the next tick (`app.notice_sweep`) marks it `failed` with `unknown`; one with an open job, or under an hour late, is left alone → AC-19
+- [ ] POST `/api/twilio/status?notice=<id>` signed with `TWILIO_AUTH_TOKEN` over `NEXT_PUBLIC_SITE_URL` + path + query: `delivered` moves `sent` → `delivered`; then `sent` changes nothing; `read` moves to `read`; then `failed` or `delivered` changes nothing → AC-20
+- [ ] A status report for a `waiting` notice with no sid yet → the sid is filled and the status moves; the later `system_notice_sent` keeps it → AC-20
+- [ ] `undelivered` with `ErrorCode=63024` → `failed` with `not_on_whatsapp`; with no ErrorCode → `failed` with `unknown` → AC-20
+- [ ] A bad or missing signature, or `TWILIO_AUTH_TOKEN` unset → 403 and nothing changes; an unknown notice id with a good signature → 200, nothing changes → AC-20
+- [ ] POST `/api/twilio/inbound` signed, `From=whatsapp:<unknown number>` → TwiML with the general "please contact your club" text, no names or numbers; the same number again within 24 hours → empty `<Response/>`; a bad signature → 403 → AC-22
+- [ ] The same from an active member's phone → the reply names the club owner's display name and phone; no table holds the incoming text → AC-22
+- [ ] Two inbound posts from one number at the same moment → exactly one reply (one atomic upsert on `whatsapp_auto_replies`) → AC-22
+- [ ] `api.retry_notice` on a notice that is not failed → `notice_not_failed`; an id from another club → `notice_not_found`; repeating the same `request_id` → the same `activity_id` → AC-21
+- [ ] `pnpm vitest run tests/db/activity-record.test.ts` → `retry_notice` records exactly one `notice_retried` row → AC-21
+- [ ] `pnpm db:advisors` → "No issues found"
+
+## Value sourcing
+- [ ] Messages row last 4 digits come from `right(people.phone, 4)` of the receiver: change the receiver's phone → the row shows the new ending; a routed notice shows the responsible person's digits and "for {name}"
+- [ ] The per receiver filter is `app.has_power(actor, club, 'players', receiver)`: revoke the helper's `players` power → their list and count go to empty and 0 on the next load
+- [ ] Auto reply club and owner: an active member's club (else `DEFAULT_CLUB_ID`), and that club's active owner's `display_name` and `people.phone`: rename the owner → the next reply (after 24 hours, or with the row removed) uses the new name
+- [ ] Failure reason comes from `toNoticeFailure(ErrorCode)`: each code in the spec table maps to its reason, anything else to `unknown`
+
+## Acceptance-criteria coverage (step 2)
+- AC-19: retry pace, permanent errors, stuck sweep
+- AC-20: status order, early report, error mapping, signature, unknown id
+- AC-21: list, filter, nav count, per receiver power, Retry with lock, activity record
+- AC-22: one reply per 24 hours, known and unknown text, signature
+- Still to build: AC-2 to AC-13, AC-15 (full routing), AC-17, AC-23, AC-25 (build steps 3 to 5)

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "cn";
 import type { Viewer } from "@/lib/auth/viewer";
 import { AccountMenu } from "./account-menu";
+import type { NavCounts } from "./nav-links";
 import { TopNav } from "./top-nav";
 
 type AppHeaderProps = {
@@ -14,6 +15,8 @@ type AppHeaderProps = {
   readonly children?: ReactNode;
   /** The notices bell, drawn before the account control (player look). */
   readonly bell?: ReactNode;
+  /** Counts on the shell links, such as failed messages (owner look). */
+  readonly navCounts?: NavCounts;
 };
 
 const VIEW_AS_PLAYER_LINK =
@@ -26,7 +29,13 @@ const VIEW_AS_PLAYER_LINK =
  * row under 768, so a 320 wide screen never scrolls sideways), and View as
  * player from 1024.
  */
-export function AppHeader({ viewer, look, children, bell }: AppHeaderProps) {
+export function AppHeader({
+  viewer,
+  look,
+  children,
+  bell,
+  navCounts,
+}: AppHeaderProps) {
   const t = useTranslations();
   const owner = look === "owner";
 
@@ -66,6 +75,7 @@ export function AppHeader({ viewer, look, children, bell }: AppHeaderProps) {
         {children ?? (
           <TopNav
             set={look}
+            counts={navCounts}
             className={cn("hidden", owner ? "md:block lg:hidden" : "md:block")}
           />
         )}
@@ -90,7 +100,12 @@ export function AppHeader({ viewer, look, children, bell }: AppHeaderProps) {
       </div>
       {owner && children === undefined ? (
         <div className="flex h-[45px] items-center gap-6 border-b border-hairline px-(--j-gutter-phone) md:hidden">
-          <TopNav set="owner" />
+          {/* Five links can be wider than a phone: the row scrolls, never the page. */}
+          <TopNav
+            set="owner"
+            counts={navCounts}
+            className="relative min-w-0 overflow-x-auto"
+          />
           {viewer.kind !== "player" ? (
             // A visitor has no account menu, so View as player sits here.
             <Link href="/" className={cn(VIEW_AS_PLAYER_LINK, "ml-auto")}>

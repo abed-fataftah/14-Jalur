@@ -4,16 +4,24 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
-import { isCurrentPath, linksFor, type NavSet } from "./nav-links";
+import { NavCount } from "./nav-count";
+import {
+  isCurrentPath,
+  linksFor,
+  type NavCounts,
+  type NavSet,
+} from "./nav-links";
 
 type TopNavProps = {
   readonly set: NavSet;
   /** Tailwind classes that say at which widths the links show. */
   readonly className?: string;
+  /** Counts on the links, such as failed messages. */
+  readonly counts?: NavCounts;
 };
 
 /** The shell links as a row in the top bar. The current one is underlined in yellow. */
-export function TopNav({ set, className }: TopNavProps) {
+export function TopNav({ set, className, counts }: TopNavProps) {
   const t = useTranslations("shell");
   const pathname = usePathname();
   const links = linksFor(set);
@@ -36,6 +44,7 @@ export function TopNav({ set, className }: TopNavProps) {
                 )}
               >
                 {t(link.labelKey)}
+                <NavCount link={link} counts={counts} />
               </Link>
             </li>
           );

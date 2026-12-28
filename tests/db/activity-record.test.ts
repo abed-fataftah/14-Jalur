@@ -70,6 +70,7 @@ const RECORDED_WRAPPERS = [
   "record_cash",
   "record_handover",
   "reject_proof",
+  "retry_notice",
   "save_payment_settings",
   "send_proof",
   "set_block_exempt",
@@ -565,6 +566,25 @@ const SCENARIOS: Record<RecordedWrapper, () => Promise<Call>> = {
         on: true,
         note: "Pays at the end of the month",
       }),
+    );
+  },
+  retry_notice: async () => {
+    const { owner, bookingId } = await gameWithBooking();
+    const failed = await db.query<{ id: string }>(
+      `update public.notices
+          set whatsapp_status = 'failed', failure_reason = 'unknown'
+        where booking_id = $1 and kind = 'booking_received'
+        returning id`,
+      [bookingId],
+    );
+    const noticeId = failed.rows[0]?.id;
+    if (noticeId === undefined) {
+      throw new Error("no booking_received notice to retry");
+    }
+    return run((request_id) =>
+      owner.client
+        .schema("api")
+        .rpc("retry_notice", { request_id, notice_id: noticeId }),
     );
   },
 };

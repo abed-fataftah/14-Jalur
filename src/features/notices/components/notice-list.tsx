@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { dateWords } from "@/lib/game-time";
+import { noticeAboutName } from "@/lib/notify/kinds";
 import { markNoticesRead, showMoreNotices } from "../actions";
 import type { NoticeItem, NoticePage } from "../queries";
 import { useNoticeSentence } from "./notice-sentence";
@@ -86,10 +87,7 @@ export function NoticeList({ first, timeZone, currency }: NoticeListProps) {
             held === undefined ? undefined : t("held", { time: held }),
             notSent ? t("notSent") : undefined,
           ].filter((part) => part !== undefined);
-          const aboutName =
-            item.values?.kind === "booking_received"
-              ? item.values.values.about_name
-              : item.values?.aboutName;
+          const aboutName = noticeAboutName(item.values);
           return (
             <li
               key={item.id}

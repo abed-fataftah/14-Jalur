@@ -1290,6 +1290,12 @@
     "autoReply": {
       "known": "Hi, this is the 14 Jalur club number. It only sends updates, so replies here are not read. For anything else, message {ownerName} on {ownerPhone}.",
       "unknown": "Hi, this number only sends updates for 14 Jalur, so replies here are not read. Please contact your club directly."
+    },
+    "change": {
+      "kickoff": "kickoff {after} (was {before})",
+      "field": "field {after} (was {before})",
+      "price": "price {after} (was {before})",
+      "separator": ", "
     }
   },
   "notices": {
@@ -1312,6 +1318,30 @@
         "selfByAdmin": "An admin booked you on {spot} for {when} at {field}.",
         "other": "{name} is booked on {spot} for {when} at {field}."
       },
+      "booking_moved": {
+        "self": "An admin moved you from {from} to {to} for {when} at {field}.",
+        "other": "An admin moved {name} from {from} to {to} for {when} at {field}."
+      },
+      "booking_removed": {
+        "self": "An admin removed your booking for {when} at {field}.",
+        "other": "An admin removed the booking for {name} on {when} at {field}."
+      },
+      "game_changed": {
+        "self": "Your game on {when} has changed: {changes}.",
+        "other": "The game for {name} on {when} has changed: {changes}."
+      },
+      "game_cancelled": {
+        "self": "Your game on {when} at {field} is cancelled.",
+        "other": "The game for {name} on {when} at {field} is cancelled."
+      },
+      "game_reminder": {
+        "self": "Reminder: you play {when} at {field}, {spot}.",
+        "other": "Reminder: {name} plays {when} at {field}, {spot}."
+      },
+      "next_game_open": {
+        "self": "Next week's game is open: {when} at {field}, {price}. Book your spot.",
+        "other": "Next week's game is open for {name}: {when} at {field}, {price}."
+      },
       "toPay": "{amount} to pay.",
       "payBy": "Pay by {time} or the spot is freed.",
       "other": "An update about your games."
@@ -1325,6 +1355,16 @@
         "payments": "Payments: receipts approved or rejected, and money still owed."
       },
       "whatsapp": "Each notice is also sent to your WhatsApp. Messages that are not urgent wait until morning."
+    },
+    "switches": {
+      "title": "Notice settings",
+      "intro": "Choose which of these come to your WhatsApp. Every notice still shows here.",
+      "remindGames": "Game reminders",
+      "remindGamesHelp": "A message before each game you are booked on.",
+      "nextGame": "Next week's game is open",
+      "nextGameHelp": "A message when a weekly game you play in opens for booking.",
+      "always": "Bookings, game changes and payments always come by WhatsApp.",
+      "saved": "Notice settings saved."
     }
   },
   "messagesAdmin": {

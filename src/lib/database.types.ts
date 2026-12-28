@@ -111,6 +111,9 @@ export type Database = {
 "retry_notice":
 { Args: { "notice_id": string,"request_id": string }; Returns: Json
                            },
+"save_notice_switches":
+{ Args: { "notify_next_game": boolean,"remind_games": boolean }; Returns: Json
+                           },
 "save_payment_settings":
 { Args: { "bank_account_holder"?: string,"bank_account_no"?: string,"bank_name"?: string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names": (string)[],"qr_pending_upload_id"?: string,"remove_qr"?: boolean,"request_id": string }; Returns: Json
                            },
@@ -203,6 +206,9 @@ export type Database = {
                            },
 "system_notice_status":
 { Args: { "notice_id": string,"reason"?: string,"sid": string,"status": string }; Returns: undefined
+                           },
+"system_notice_switches":
+{ Args: { "club_id": string,"viewer_person_id": string }; Returns: Json
                            },
 "system_phone_free":
 { Args: { "phone": string }; Returns: boolean
@@ -635,14 +641,14 @@ isOneToOne: false
                   ]
                 },"clubs": {
                   Row: {
-                    "allowed_phone_countries": (string)[],"bank_account_holder": string | null,"bank_account_no": string | null,"bank_name": string | null,"created_at": string,"currency": string,"id": string,"name": string,"pay_block_days": number,"pay_due_days": number,"payee_names": (string)[],"payment_qr_path": string | null,"quiet_end": string,"quiet_start": string,"slug": string,"time_zone": string
+                    "allowed_phone_countries": (string)[],"bank_account_holder": string | null,"bank_account_no": string | null,"bank_name": string | null,"created_at": string,"currency": string,"game_reminder_hours": number,"id": string,"name": string,"pay_block_days": number,"pay_due_days": number,"payee_names": (string)[],"payment_qr_path": string | null,"quiet_end": string,"quiet_start": string,"slug": string,"time_zone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"name": string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"quiet_end"?: string,"quiet_start"?: string,"slug": string,"time_zone"?: string
+                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"created_at"?: string,"currency"?: string,"game_reminder_hours"?: number,"id"?: string,"name": string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"quiet_end"?: string,"quiet_start"?: string,"slug": string,"time_zone"?: string
                   }
                   Update: {
-                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"created_at"?: string,"currency"?: string,"id"?: string,"name"?: string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"quiet_end"?: string,"quiet_start"?: string,"slug"?: string,"time_zone"?: string
+                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"created_at"?: string,"currency"?: string,"game_reminder_hours"?: number,"id"?: string,"name"?: string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"quiet_end"?: string,"quiet_start"?: string,"slug"?: string,"time_zone"?: string
                   }
                   Relationships: [
                     

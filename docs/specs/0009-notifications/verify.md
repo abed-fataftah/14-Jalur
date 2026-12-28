@@ -94,3 +94,52 @@ Build step 2 (delivery and failure).
 - AC-21: list, filter, nav count, per receiver power, Retry with lock, activity record
 - AC-22: one reply per 24 hours, known and unknown text, signature
 - Still to build: AC-2 to AC-13, AC-15 (full routing), AC-17, AC-23, AC-25 (build steps 3 to 5)
+
+---
+
+Build step 3 (booking and game notices).
+
+## UI / manual
+- [ ] Owner moves a booked player to an empty spot on `/admin/games/<id>` → that player's `/notices` shows "An admin moved you from spot A to spot B (Role) for {day date, time} at {field}." once; the row links to `/g/<id>` → AC-2
+- [ ] Owner drops a player onto a spot another player holds (swap) → both players get a `booking_moved` notice naming their own old and new spot → AC-2
+- [ ] Owner removes a booking → the player sees "An admin removed your booking for …"; owner undoes that removal from the activity list → the player gets "An admin booked you on …" for the restored booking → AC-2
+- [ ] Owner undoes an admin move → the player gets a second `booking_moved` back to the first spot (its own key, the undo row's id) → AC-2
+- [ ] Player moving their own spot, or leaving the game → no new notice → AC-1
+- [ ] Owner changes a game's kickoff, then within 10 minutes its price → each booked player has one "Your game on {old kickoff} has changed: kickoff … (was …), price … (was …)." notice, held "WhatsApp at {time}" about 10 minutes after the first edit → AC-3
+- [ ] Owner edits kickoff and price back to the original before the 10 minutes pass → the notice leaves the list (`not_needed`), nothing is sent → AC-3
+- [ ] Owner edits only the game name or player limit → no notice → AC-3
+- [ ] Owner cancels a game → each booked player sees "Your game on … at … is cancelled."; every notice of that game still `waiting` (a gathering `game_changed`, a held `booking_received`) becomes `replaced` and leaves the list, a `hold_expired` stays → AC-4
+- [ ] `/notices` shows "Notice settings" with "Game reminders" and "Next week's game is open", both on for a new member → AC-17
+- [ ] Tab to "Game reminders", press Space → it turns off, a screen reader hears "Notice settings saved.", a reload keeps it off; a failed save puts the switch back and shows a toast → AC-17, AC-27
+- [ ] The switches section at 390, 768 and 1280 wide: labels and help text readable, each switch named by its label and described by its help text → AC-27
+
+## Commands
+- [ ] Game 20 hours out, a booking made 2 days ago: `select app.notice_sweep(now())` twice → exactly one `game_reminder` for that booking, key `game_reminder:<game>:<person>:<kickoff epoch>` → AC-5, AC-24
+- [ ] Same game, a booking made 1 hour ago → no `game_reminder` → AC-5
+- [ ] Move that game's kickoff 1 hour later, sweep again inside the new window → a second reminder with the new epoch; the first, if still `waiting`, becomes `not_needed` when its job runs → AC-5, AC-13
+- [ ] A held `game_reminder` whose booking ended, or whose game was cancelled or has kicked off → `not_needed` at send, not sent; a `game_changed` whose booking ended → `not_needed` → AC-3, AC-13
+- [ ] A weekly series whose last game (inside 56 days) had an active account member, a managed member with a responsible person, a guest, a blocked member, and a booking cancelled before kickoff: `app.open_series_games()` opens the next game → only the account and managed members get `next_game_open` (the managed one routed "for {name}"); running it again adds nothing → AC-6, AC-15, AC-24
+- [ ] A managed player with no phone whose responsible person has one, moved by an admin → the notice sits on the responsible person with `about_person_id` and "For {name}"; a name only walk up with no responsible person → `no_recipient`, not on `/admin/messages` → AC-15
+- [ ] With "Game reminders" off for the responsible person, sweep a reminder for their managed player → stored `opted_out`, shown in their app list, no `send_notice` job → AC-15, AC-17
+- [ ] `api.save_notice_switches(null, true)` → `invalid_input`; called by a signed out visitor → `not_signed_in` → AC-17
+- [ ] `pnpm db:advisors` → "No issues found"
+
+## Value sourcing
+- [ ] Urgent comes from kickoff in `games.starts_at`: move a booking on a game 6 hours out → `booking_moved` has `urgent = true` and `send_after` = now even at 23:00 club time; on a game 3 days out at 23:00 → held to 08:00 → AC-14
+- [ ] `game_changed` urgency uses the sooner of the old and new kickoff: move a game from 2 days out to 8 hours out → urgent, its job's `due_at` follows the new `send_after` → AC-3, AC-14
+- [ ] The gather start uses database `now()` plus 10 minutes, then quiet hours: an edit at 21:55 club time is held to 08:00, one at 14:00 goes about 14:10 → AC-3, AC-14
+- [ ] Reminder window comes from `clubs.game_reminder_hours`: set it to 2 → a booking on a game 20 hours out gets no reminder until 2 hours before kickoff → AC-5
+- [ ] Before and after come from the old row and the edit: edit kickoff (first edit) then field (second edit) → `before` holds the original kickoff and field, `after` the new ones; a kickoff written by a session in another time zone still compares equal → AC-3
+- [ ] Spot labels come from `spots.slot_no` and `spots.role`: move from an "any" spot to a defender spot → "from spot 3 to spot 5 (Defender)" → AC-2
+- [ ] `next_game_open` price comes from the new game's `games.price_sen` (the series price), shown by `formatMoney` with `clubs.currency` → AC-6
+
+## Acceptance-criteria coverage (step 3)
+- AC-2: admin move, swap, remove, and each booking undo
+- AC-3: gathering, back to before, other columns, ended booking at send
+- AC-4: cancel replaces waiting notices except `hold_expired`
+- AC-5: reminder window, inside window, moved kickoff, repeat sweeps
+- AC-6: audience by kind, status, 56 days and ended at kickoff
+- AC-13: `game_reminder` and `game_changed` checked again at send (payment kinds in step 4)
+- AC-15: routing and switches of the receiver
+- AC-17: both switches, saved on change, in app still shown
+- Still to build: AC-7 to AC-12, AC-13 (payment kinds), AC-23, AC-25 (build steps 4 and 5)

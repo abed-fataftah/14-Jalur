@@ -38,7 +38,8 @@ export type TrackEventName =
   | "block_exempt_changed"
   // Notifications (spec 0009).
   | "notice_retried"
-  | "notice_retry_refused";
+  | "notice_retry_refused"
+  | "notice_switches_saved";
 
 /** What an event may carry besides its name: codes, never personal data. */
 export type TrackEventDetail = Readonly<Record<string, string>>;

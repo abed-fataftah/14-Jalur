@@ -10,7 +10,8 @@ import {
   UserCheckIcon,
 } from "lucide-react";
 import { NoticeList } from "@/features/notices/components/notice-list";
-import { listMyNotices } from "@/features/notices/queries";
+import { NoticeSwitches } from "@/features/notices/components/notice-switches";
+import { listMyNotices, noticeSwitches } from "@/features/notices/queries";
 import { getCaller } from "@/lib/auth/caller";
 import { signInPath } from "@/lib/auth/safe-next";
 import { getClubSettings } from "@/lib/club";
@@ -27,15 +28,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Notices (spec 0009, AC-16): the caller's notices, newest first, each a
-// sentence that links to its game or pay screen. The notice switches
-// (AC-17) join this page in build step 3.
+// sentence that links to its game or pay screen, and the two notice
+// switches (AC-17).
 export default async function NoticesPage() {
   const caller = await getCaller();
   if (caller.kind !== "person") {
     redirect(signInPath("/notices"));
   }
-  const [first, t, { currency, timeZone }] = await Promise.all([
+  const [first, switches, t, { currency, timeZone }] = await Promise.all([
     listMyNotices(caller, undefined),
+    noticeSwitches(caller),
     getTranslations("notices"),
     getClubSettings(),
   ]);
@@ -64,34 +66,39 @@ export default async function NoticesPage() {
         <NoticeList first={first} timeZone={timeZone} currency={currency} />
       )}
 
-      <aside
-        aria-labelledby="notices-about"
-        className="flex flex-col gap-4 self-start rounded-lg border border-hairline bg-surface-1 p-5 md:p-6"
-      >
-        <h2 id="notices-about" className="type-h3">
-          {t("about.title")}
-        </h2>
-        <ul className="flex flex-col gap-3">
-          {ABOUT.map(({ key, Icon }) => (
-            <li key={key} className="flex items-start gap-3">
-              <Icon
-                aria-hidden="true"
-                className="mt-0.5 size-5 flex-none text-highlight"
-              />
-              <span className="text-text type-small">
-                {t(`about.items.${key}`)}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <p className="flex items-start gap-3 border-t border-hairline pt-4 text-text-muted type-small">
-          <MessageCircleIcon
-            aria-hidden="true"
-            className="mt-0.5 size-5 flex-none"
-          />
-          {t("about.whatsapp")}
-        </p>
-      </aside>
+      <div className="flex flex-col gap-6 self-start">
+        {switches === undefined ? undefined : (
+          <NoticeSwitches initial={switches} />
+        )}
+        <aside
+          aria-labelledby="notices-about"
+          className="flex flex-col gap-4 rounded-lg border border-hairline bg-surface-1 p-5 md:p-6"
+        >
+          <h2 id="notices-about" className="type-h3">
+            {t("about.title")}
+          </h2>
+          <ul className="flex flex-col gap-3">
+            {ABOUT.map(({ key, Icon }) => (
+              <li key={key} className="flex items-start gap-3">
+                <Icon
+                  aria-hidden="true"
+                  className="mt-0.5 size-5 flex-none text-highlight"
+                />
+                <span className="text-text type-small">
+                  {t(`about.items.${key}`)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="flex items-start gap-3 border-t border-hairline pt-4 text-text-muted type-small">
+            <MessageCircleIcon
+              aria-hidden="true"
+              className="mt-0.5 size-5 flex-none"
+            />
+            {t("about.whatsapp")}
+          </p>
+        </aside>
+      </div>
     </div>
   );
 }

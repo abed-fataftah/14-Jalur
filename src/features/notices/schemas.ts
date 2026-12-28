@@ -45,3 +45,14 @@ export const retryNoticeSchema = z.object({
 });
 
 export type RetryNoticeInput = z.input<typeof retryNoticeSchema>;
+
+/** The two notice switches a player can turn off (AC-17). */
+export const saveNoticeSwitchesSchema = z.object({
+  remindGames: z.boolean(),
+  notifyNextGame: z.boolean(),
+});
+
+export type SaveNoticeSwitchesInput = z.input<typeof saveNoticeSwitchesSchema>;
+
+/** The saved state of the two notice switches. */
+export type NoticeSwitches = z.output<typeof saveNoticeSwitchesSchema>;

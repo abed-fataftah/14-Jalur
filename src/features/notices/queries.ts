@@ -18,6 +18,7 @@ import {
   NOTICE_PAGE_SIZE,
   type MessagesFilter,
   type NoticeCursor,
+  type NoticeSwitches,
 } from "./schemas";
 
 /** One notice, ready for the list. */
@@ -256,4 +257,38 @@ export async function failedNoticeCount(caller: Caller): Promise<number> {
     throw new Error(`notices.failed_count_failed: ${error.code}`);
   }
   return z.number().int().nonnegative().parse(data);
+}
+
+const switchesRowSchema = z.object({
+  remind_games: z.boolean(),
+  notify_next_game: z.boolean(),
+});
+
+/**
+ * The caller's two notice switches (AC-17), from their member row. Undefined
+ * for anyone who is not a signed in member of the club.
+ */
+export async function noticeSwitches(
+  caller: Caller,
+): Promise<NoticeSwitches | undefined> {
+  if (caller.kind !== "person") {
+    return undefined;
+  }
+  const { data, error } = await createSupabaseAdminClient()
+    .schema("api")
+    .rpc("system_notice_switches", {
+      viewer_person_id: caller.personId,
+      club_id: caller.clubId,
+    });
+  if (error) {
+    throw new Error(`notices.switches_failed: ${error.code}`);
+  }
+  if (data === null) {
+    return undefined;
+  }
+  const row = switchesRowSchema.parse(data);
+  return {
+    remindGames: row.remind_games,
+    notifyNextGame: row.notify_next_game,
+  };
 }

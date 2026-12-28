@@ -16,10 +16,13 @@ import {
 import {
   markNoticesReadSchema,
   retryNoticeSchema,
+  saveNoticeSwitchesSchema,
   showMoreMessagesSchema,
   showMoreNoticesSchema,
   type MarkNoticesReadInput,
+  type NoticeSwitches,
   type RetryNoticeInput,
+  type SaveNoticeSwitchesInput,
   type ShowMoreMessagesInput,
   type ShowMoreNoticesInput,
 } from "./schemas";
@@ -115,4 +118,39 @@ export async function retryNotice(
   trackEvent("notice_retried");
   revalidatePath("/admin", "layout");
   return ok({ activityId: activityResultSchema.parse(data).activity_id });
+}
+
+const switchesResultSchema = z.object({
+  remind_games: z.boolean(),
+  notify_next_game: z.boolean(),
+});
+
+/**
+ * Saves the caller's two notice switches (AC-17): game reminders and "next
+ * week's game is open". A kind switched off still shows in the app and is
+ * not sent by WhatsApp. A setting, safe to repeat, not recorded.
+ */
+export async function saveNoticeSwitches(
+  input: SaveNoticeSwitchesInput,
+): Promise<ActionResult<NoticeSwitches>> {
+  const parsed = saveNoticeSwitchesSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("save_notice_switches", {
+    remind_games: parsed.data.remindGames,
+    notify_next_game: parsed.data.notifyNextGame,
+  });
+  if (error) {
+    return failFromDatabase(error, "saveNoticeSwitches");
+  }
+  trackEvent("notice_switches_saved");
+  revalidatePath("/notices");
+  const saved = switchesResultSchema.parse(data);
+  return ok({
+    remindGames: saved.remind_games,
+    notifyNextGame: saved.notify_next_game,
+  });
 }

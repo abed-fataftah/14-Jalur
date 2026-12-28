@@ -12,6 +12,13 @@ export type BookablePlayer = {
   /** The last 4 digits of their phone, to tell two of the same name apart. */
   readonly last4: string | undefined;
   readonly kind: "account" | "walk_up" | "managed";
+  /**
+   * Set when their payer is blocked for money long overdue (spec 0008,
+   * AC-39): what is owed and the day it became overdue. An admin booking
+   * still goes through.
+   */
+  readonly owes:
+    { readonly owedSen: number; readonly overdueSince: string } | undefined;
 };
 
 const KINDS: readonly BookablePlayer["kind"][] = [
@@ -35,16 +42,30 @@ export async function listBookablePlayers(
   if (!bookingsHolder(caller)) {
     return [];
   }
-  const { data, error } = await createSupabaseAdminClient()
-    .from("club_members")
-    .select("person_id, display_name, member_kind, people (phone)")
-    .eq("club_id", serverEnv().DEFAULT_CLUB_ID)
-    .eq("status", "active")
-    .in("member_kind", [...KINDS])
-    .order("display_name");
+  const admin = createSupabaseAdminClient();
+  const clubId = serverEnv().DEFAULT_CLUB_ID;
+  const [{ data, error }, blocked] = await Promise.all([
+    admin
+      .from("club_members")
+      .select("person_id, display_name, member_kind, people (phone)")
+      .eq("club_id", clubId)
+      .eq("status", "active")
+      .in("member_kind", [...KINDS])
+      .order("display_name"),
+    admin.schema("api").rpc("system_blocked_payers", { club_id: clubId }),
+  ]);
   if (error) {
     throw new Error(`booking.players_failed: ${error.code}`);
   }
+  if (blocked.error) {
+    throw new Error(`booking.blocked_failed: ${blocked.error.code}`);
+  }
+  const owes = new Map(
+    blocked.data.map((row) => [
+      row.person_id,
+      { owedSen: Number(row.owed_sen), overdueSince: row.overdue_since },
+    ]),
+  );
   return data.flatMap((row) => {
     const kind = KINDS.find((one) => one === row.member_kind);
     return kind === undefined
@@ -58,6 +79,7 @@ export async function listBookablePlayers(
                 ? undefined
                 : lastFour(row.people.phone),
             kind,
+            owes: owes.get(row.person_id),
           },
         ];
   });

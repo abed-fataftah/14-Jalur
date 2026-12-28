@@ -20,6 +20,12 @@ import {
   recordPayment,
   rid,
 } from "./fixtures";
+import {
+  sendProof,
+  sentProof,
+  uploadPicture,
+  uploadStatement,
+} from "./payments";
 
 // Spec 0007, build step 5: the guard against a write that forgets to record.
 // Every api write wrapper (every api function that takes a request_id) is
@@ -51,14 +57,25 @@ const RECORDED_WRAPPERS = [
   "admin_add_booking",
   "admin_move_booking",
   "admin_remove_booking",
+  "approve_proof",
   "book_spot",
   "cancel_game",
   "complete_sign_up",
   "create_game",
+  "import_statement",
   "leave_game",
   "merge_people",
   "move_my_booking",
   "move_phone",
+  "record_cash",
+  "record_handover",
+  "reject_proof",
+  "remind_unpaid",
+  "retry_notice",
+  "save_notice_settings",
+  "save_payment_settings",
+  "send_proof",
+  "set_block_exempt",
   "set_helper_powers",
   "set_role",
   "stop_series",
@@ -70,6 +87,7 @@ const RECORDED_WRAPPERS = [
   "undo_activity",
   "undo_merge",
   "update_game",
+  "withdraw_proof",
 ] as const;
 
 type RecordedWrapper = (typeof RECORDED_WRAPPERS)[number];
@@ -418,6 +436,176 @@ const SCENARIOS: Record<RecordedWrapper, () => Promise<Call>> = {
         request_id,
         payment_id: paymentId,
         reason: "wrong person",
+      }),
+    );
+  },
+  send_proof: async () => {
+    const { player, bookingId } = await gameWithBooking();
+    const requestId = rid();
+    const data = must(
+      await sendProof(
+        player.client,
+        [{ kind: "booking", booking_id: bookingId }],
+        {
+          requestId,
+        },
+      ),
+    );
+    return { requestId, data };
+  },
+  withdraw_proof: async () => {
+    const { player, bookingId } = await gameWithBooking();
+    const { proofId } = await sentProof(player.client, [
+      { kind: "booking", booking_id: bookingId },
+    ]);
+    return run((request_id) =>
+      player.client
+        .schema("api")
+        .rpc("withdraw_proof", { request_id, proof_id: proofId, version: 1 }),
+    );
+  },
+  approve_proof: async () => {
+    const { owner, player, bookingId } = await gameWithBooking();
+    const { proofId } = await sentProof(player.client, [
+      { kind: "booking", booking_id: bookingId },
+    ]);
+    return run((request_id) =>
+      owner.client.schema("api").rpc("approve_proof", {
+        request_id,
+        proof_id: proofId,
+        version: 1,
+        amount_sen: 1500,
+      }),
+    );
+  },
+  reject_proof: async () => {
+    const { owner, player, bookingId } = await gameWithBooking();
+    const { proofId } = await sentProof(player.client, [
+      { kind: "booking", booking_id: bookingId },
+    ]);
+    return run((request_id) =>
+      owner.client.schema("api").rpc("reject_proof", {
+        request_id,
+        proof_id: proofId,
+        version: 1,
+        reason: "unreadable",
+      }),
+    );
+  },
+  record_cash: async () => {
+    const { owner, player, bookingId } = await gameWithBooking();
+    return run((request_id) =>
+      owner.client.schema("api").rpc("record_cash", {
+        request_id,
+        payer_person_id: player.personId,
+        amount_sen: 1500,
+        booking_id: bookingId,
+      }),
+    );
+  },
+  record_handover: async () => {
+    const { clubId, owner } = await clubWithOwner();
+    const helper = await newPerson(clubId, { role: "helper" });
+    const player = await newPerson(clubId);
+    await db.query(
+      "insert into public.helper_powers (club_id, member_id, power) values ($1, $2, 'cash')",
+      [clubId, helper.memberId],
+    );
+    await recordPayment(clubId, player.personId, 700, {
+      method: "cash",
+      receivedByPersonId: helper.personId,
+    });
+    return run((request_id) =>
+      owner.client.schema("api").rpc("record_handover", {
+        request_id,
+        from_person_id: helper.personId,
+        amount_sen: 700,
+      }),
+    );
+  },
+  save_payment_settings: async () => {
+    const { owner } = await clubWithOwner();
+    const qr = await uploadPicture(owner.client, "club_qr");
+    return run((request_id) =>
+      owner.client.schema("api").rpc("save_payment_settings", {
+        request_id,
+        payee_names: ["14 JALUR FC"],
+        bank_name: "Maybank",
+        bank_account_no: "5140 1234 5678",
+        bank_account_holder: "14 Jalur FC",
+        qr_pending_upload_id: qr.pendingUploadId,
+      }),
+    );
+  },
+  import_statement: async () => {
+    const { owner } = await clubWithOwner();
+    const file = await uploadStatement(owner.client);
+    return run((request_id) =>
+      owner.client.schema("api").rpc("import_statement", {
+        request_id,
+        pending_upload_id: file.pendingUploadId,
+        bank: "maybank",
+        lines: [
+          {
+            line_no: 2,
+            posted_at: "2026-12-01T10:00:00+08:00",
+            amount_sen: 1500,
+            reference: "IBG123",
+            description: "Transfer from Ali",
+            balance_sen: null,
+          },
+        ],
+      }),
+    );
+  },
+  set_block_exempt: async () => {
+    const { clubId, owner } = await clubWithOwner();
+    const player = await newPerson(clubId);
+    return run((request_id) =>
+      owner.client.schema("api").rpc("set_block_exempt", {
+        request_id,
+        person_id: player.personId,
+        on: true,
+        note: "Pays at the end of the month",
+      }),
+    );
+  },
+  retry_notice: async () => {
+    const { owner, bookingId } = await gameWithBooking();
+    const failed = await db.query<{ id: string }>(
+      `update public.notices
+          set whatsapp_status = 'failed', failure_reason = 'unknown'
+        where booking_id = $1 and kind = 'booking_received'
+        returning id`,
+      [bookingId],
+    );
+    const noticeId = failed.rows[0]?.id;
+    if (noticeId === undefined) {
+      throw new Error("no booking_received notice to retry");
+    }
+    return run((request_id) =>
+      owner.client
+        .schema("api")
+        .rpc("retry_notice", { request_id, notice_id: noticeId }),
+    );
+  },
+  remind_unpaid: async () => {
+    const { owner, gameId } = await gameWithBooking();
+    return run((request_id) =>
+      owner.client
+        .schema("api")
+        .rpc("remind_unpaid", { request_id, game_id: gameId }),
+    );
+  },
+  save_notice_settings: async () => {
+    const { owner } = await clubWithOwner();
+    return run((request_id) =>
+      owner.client.schema("api").rpc("save_notice_settings", {
+        request_id,
+        game_reminder_hours: 12,
+        chase_every_days: 3,
+        quiet_start: "23:00",
+        quiet_end: "07:00",
       }),
     );
   },

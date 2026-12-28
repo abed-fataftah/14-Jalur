@@ -78,3 +78,16 @@ begin
   );
 end;
 $$;
+
+-- Notice templates (spec 0009): fake Twilio Content ids so every send path,
+-- log mode included, finds its template. Real ids are set by hand per
+-- environment (docs/setup/environments.md).
+insert into public.notice_templates (kind, locale, content_sid)
+select t.kind, 'en', 'HX' || md5('seed-template-' || t.kind)
+  from unnest(array[
+    'booking_received', 'booking_received_pay', 'booking_moved', 'booking_removed',
+    'game_changed', 'game_cancelled', 'game_reminder', 'next_game_open',
+    'receipt_approved', 'receipt_rejected', 'hold_expired', 'payment_overdue',
+    'block_warning', 'unpaid_reminder'
+  ]) as t(kind)
+on conflict (kind, locale) do nothing;

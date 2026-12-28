@@ -313,29 +313,45 @@ describe("the seed and the club row (AC-14, AC-18)", () => {
     const charges = must(
       await system
         .from("charge_states")
-        .select("person_id, payer_person_id, amount_sen, open_sen")
+        .select("charge_id, person_id, payer_person_id, amount_sen")
         .eq("club_id", SEED_CLUB_ID)
         .in("booking_id", seedBookingIds),
     );
     const payments = must(
       await system
         .from("payments")
-        .select("amount_sen, method")
+        .select("id, amount_sen, method")
         .eq("club_id", SEED_CLUB_ID)
         .in("payer_person_id", seedPersonIds)
         .eq("actor_kind", "system"),
     );
 
     expect(charges).toHaveLength(3);
-    expect(payments).toEqual([{ amount_sen: 2000, method: "transfer" }]);
+    expect(
+      payments.map(({ amount_sen, method }) => ({ amount_sen, method })),
+    ).toEqual([{ amount_sen: 2000, method: "transfer" }]);
     const guestCharge = charges.find(
       (row) => row.person_id === "00000000-0000-4000-8000-0000000000a3",
     );
     expect(guestCharge?.payer_person_id).toBe(
       "00000000-0000-4000-8000-0000000000a2",
     );
-    // Paid, part paid and unpaid: 0 + 1000 + 1500 still open.
-    const open = charges.map((row) => row.open_sen).sort((a, b) => a! - b!);
+    // Paid, part paid and unpaid: 0 + 1000 + 1500 left open by the seed
+    // payment. Counted from its own allocations, because a payment made by
+    // hand in the local app also pays the seed charges (oldest first).
+    const allocations = must(
+      await system
+        .from("allocations")
+        .select("charge_id, amount_sen")
+        .eq("payment_id", payments[0]!.id),
+    );
+    const paidBySeed = (chargeId: string | null) =>
+      allocations
+        .filter((row) => row.charge_id === chargeId)
+        .reduce((sum, row) => sum + row.amount_sen, 0);
+    const open = charges
+      .map((row) => row.amount_sen! - paidBySeed(row.charge_id))
+      .sort((a, b) => a - b);
     expect(open).toEqual([0, 1000, 1500]);
   });
 });

@@ -79,6 +79,25 @@ export const ERROR_MESSAGE_KEYS = {
   activity_already_undone: "errors.activity_already_undone",
   undo_changed_since: "errors.undo_changed_since",
   activity_is_final: "errors.activity_is_final",
+  // Payment proof and approval (spec 0008).
+  upload_not_found: "errors.upload_not_found",
+  invalid_targets: "errors.invalid_targets",
+  too_many_waiting: "errors.too_many_waiting",
+  proof_not_found: "errors.proof_not_found",
+  proof_changed: "errors.proof_changed",
+  invalid_reason: "errors.invalid_reason",
+  proof_rows_are_final: "errors.general",
+  // Cash and handovers (spec 0008, child 2).
+  received_by_not_allowed: "errors.received_by_not_allowed",
+  more_than_held: "errors.more_than_held",
+  cash_already_handed_over: "errors.cash_already_handed_over",
+  // Pay timing and limits (spec 0008, child 3).
+  payment_overdue: "errors.payment_overdue",
+  // Notifications (spec 0009).
+  notice_not_found: "errors.notice_not_found",
+  notice_not_failed: "errors.notice_not_failed",
+  already_reminded_today: "errors.already_reminded_today",
+  nothing_to_remind: "errors.nothing_to_remind",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

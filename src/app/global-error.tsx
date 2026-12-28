@@ -3,7 +3,7 @@
 import { useEffect, useTransition } from "react";
 import Link from "next/link";
 import { LoaderCircleIcon } from "lucide-react";
-import messages from "../../messages/en.json";
+import text from "./global-error-text.json";
 import { logScreenError } from "@/lib/screen-error";
 import { HTML_CLASS } from "./fonts";
 import "./globals.css";
@@ -11,7 +11,10 @@ import "./globals.css";
 /**
  * The last resort error screen, shown when the root layout itself fails. It
  * replaces the layout, so it brings its own <html>, fonts and dark theme, and
- * reads the English messages directly (there is no language provider here).
+ * reads its English text directly (there is no language provider here). The
+ * text is its own small copy of the support messages, kept equal by a unit
+ * test: Next.js loads this screen with every page, so importing the whole
+ * message file put every string of the app in the first load of "/" (AC-18).
  * It draws the same error screen as SupportScreen.
  */
 export default function GlobalErrorScreen({
@@ -21,7 +24,6 @@ export default function GlobalErrorScreen({
   error: unknown;
   retry: () => void;
 }) {
-  const t = messages.support;
   const [retrying, startRetry] = useTransition();
 
   useEffect(() => {
@@ -32,17 +34,17 @@ export default function GlobalErrorScreen({
     <html lang="en" className={HTML_CLASS}>
       <body className="flex min-h-full flex-col">
         <meta name="robots" content="noindex" />
-        <title>{t.error.title}</title>
+        <title>{text.title}</title>
         <main className="flex flex-1 flex-col justify-center px-5 py-6 md:items-center">
           <div className="flex w-full flex-col items-start gap-3.5 md:max-w-[440px] md:rounded-lg md:border md:border-hairline md:bg-surface-1 md:p-8">
             <div
               aria-hidden="true"
               className="flex h-[86px] w-16 items-center justify-center rounded-sm border-2 border-dashed border-(--j-kit-white) bg-(--j-spot-chip) text-[26px] font-semibold"
             >
-              {t.mark}
+              {text.mark}
             </div>
-            <h1 className="type-title">{t.error.title}</h1>
-            <p className="text-text-muted">{t.error.body}</p>
+            <h1 className="type-title">{text.title}</h1>
+            <p className="text-text-muted">{text.body}</p>
             <button
               type="button"
               aria-busy={retrying || undefined}
@@ -55,13 +57,13 @@ export default function GlobalErrorScreen({
                   className="size-5 animate-spin"
                 />
               ) : undefined}
-              {t.error.retry}
+              {text.retry}
             </button>
             <Link
               href="/"
               className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-highlight"
             >
-              {t.seeAllGames}
+              {text.seeAllGames}
             </Link>
           </div>
         </main>

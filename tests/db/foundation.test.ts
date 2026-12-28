@@ -41,12 +41,16 @@ describe("access", () => {
   });
 });
 
+// Claims take the oldest due jobs first. Other suites leave due send_notice
+// jobs behind, so these jobs are made the oldest to be in the claimed batch.
+const OLDEST_DUE = "2000-01-01T00:00:00Z";
+
 describe("jobs queue", () => {
   it("hands a due job to one claimer only, then records how it ended", async () => {
     const kind = `test_${crypto.randomUUID()}`;
     const inserted = await system
       .from("jobs")
-      .insert({ kind, runner: "app" })
+      .insert({ kind, runner: "app", due_at: OLDEST_DUE })
       .select("id")
       .single();
     expect(inserted.error).toBeNull();
@@ -84,7 +88,7 @@ describe("jobs queue", () => {
     const kind = `test_${crypto.randomUUID()}`;
     const inserted = await system
       .from("jobs")
-      .insert({ kind, runner: "app" })
+      .insert({ kind, runner: "app", due_at: OLDEST_DUE })
       .select("id")
       .single();
     const jobId = inserted.data!.id;

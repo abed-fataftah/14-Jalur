@@ -21,7 +21,28 @@ export type TrackEventName =
   | "booking_removed"
   // Activity record and undo (spec 0007, AC-16).
   | "activity_undone"
-  | "activity_undo_refused";
+  | "activity_undo_refused"
+  // Payment proof and approval (spec 0008).
+  | "proof_sent"
+  | "proof_send_failed"
+  | "proof_withdrawn"
+  | "proof_approved"
+  | "proof_rejected"
+  // Receipt reading and statement matching (spec 0008, child 4).
+  | "proofs_approved_all"
+  | "statement_imported"
+  | "payment_settings_saved"
+  | "cash_recorded"
+  | "cash_handed_over"
+  // Pay timing and limits (spec 0008, child 3).
+  | "block_exempt_changed"
+  // Notifications (spec 0009).
+  | "notice_retried"
+  | "notice_retry_refused"
+  | "notice_switches_saved"
+  | "unpaid_reminded"
+  | "unpaid_remind_refused"
+  | "notice_settings_saved";
 
 /** What an event may carry besides its name: codes, never personal data. */
 export type TrackEventDetail = Readonly<Record<string, string>>;

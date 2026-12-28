@@ -4,10 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
-import { isCurrentPath, OWNER_LINKS } from "./nav-links";
+import { NavCount } from "./nav-count";
+import { isCurrentPath, OWNER_LINKS, type NavCounts } from "./nav-links";
 
-/** The owner's sidebar from 1024 wide, 220 wide: Games and New game. */
-export function OwnerSidebar() {
+type OwnerSidebarProps = {
+  /** Counts on the links, such as failed messages. */
+  readonly counts?: NavCounts;
+};
+
+/** The owner's sidebar from 1024 wide, 220 wide, with the owner links. */
+export function OwnerSidebar({ counts }: OwnerSidebarProps) {
   const t = useTranslations("shell");
   const pathname = usePathname();
 
@@ -32,6 +38,7 @@ export function OwnerSidebar() {
                 )}
               >
                 {t(link.labelKey)}
+                <NavCount link={link} counts={counts} />
               </Link>
             </li>
           );

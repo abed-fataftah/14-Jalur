@@ -59,15 +59,21 @@ describe("senToRinggitText", () => {
 });
 
 describe("formatMoney", () => {
-  // Intl puts a no break space (\u00a0) between the code and the amount.
-  it("shows sen as ringgit", () => {
-    expect(formatMoney(1500, "MYR")).toBe("MYR\u00a015.00");
-    expect(formatMoney(5, "MYR")).toBe("MYR\u00a00.05");
-    expect(formatMoney(0, "MYR")).toBe("MYR\u00a00.00");
+  // Intl puts a no break space (\u00a0) between the symbol and the amount.
+  it("shows sen as ringgit with the RM symbol", () => {
+    expect(formatMoney(1500, "MYR")).toBe("RM\u00a015.00");
+    expect(formatMoney(5, "MYR")).toBe("RM\u00a00.05");
+    expect(formatMoney(0, "MYR")).toBe("RM\u00a00.00");
+    expect(formatMoney(1500, "MYR", "en")).toBe("RM\u00a015.00");
+  });
+
+  it("keeps a locale that already names a region, and other currencies as they are", () => {
+    expect(formatMoney(1500, "MYR", "en-GB")).toBe("MYR\u00a015.00");
+    expect(formatMoney(1500, "USD")).toBe("$15.00");
   });
 
   it("shows money owed as a negative amount", () => {
-    expect(formatMoney(-2050, "MYR")).toBe("-MYR\u00a020.50");
+    expect(formatMoney(-2050, "MYR")).toBe("-RM\u00a020.50");
   });
 
   it("refuses an amount that is not a whole number of sen", () => {

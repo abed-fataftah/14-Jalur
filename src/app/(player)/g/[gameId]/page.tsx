@@ -11,6 +11,10 @@ import { GameBooking } from "@/features/booking/components/game-booking";
 import { spotFromAddress } from "@/features/booking/schemas";
 import { getGame, type BookingGameView } from "@/features/games/queries";
 import { gameIdSchema } from "@/features/games/schemas";
+import { OweBanner } from "@/features/payments/components/owe-banner";
+import { PayStateChip } from "@/features/payments/components/pay-state-chip";
+import { HoldCountdown } from "@/features/payments/components/hold-countdown";
+import { getMyBookingPay, getMyPayStatus } from "@/features/payments/queries";
 import { holdsPower } from "@/lib/auth/admin-gate";
 import { getCaller } from "@/lib/auth/caller";
 import { getClubSettings } from "@/lib/club";
@@ -64,12 +68,32 @@ export default async function GamePage({
     notFound();
   }
 
-  const [caller, { timeZone, currency }, locale, t] = await Promise.all([
-    getCaller(),
-    getClubSettings(),
-    getLocale(),
-    getTranslations("game"),
+  const [caller, { timeZone, currency }, locale, t, tPay, tBlocked] =
+    await Promise.all([
+      getCaller(),
+      getClubSettings(),
+      getLocale(),
+      getTranslations("game"),
+      getTranslations("payments.spot"),
+      getTranslations("payments.blocked"),
+    ]);
+  // The money state of the caller's own booking (spec 0008, AC-8), its pay
+  // first hold (AC-32) and whether they may book themselves (AC-38).
+  const [myPay, payStatus] = await Promise.all([
+    getMyBookingPay(caller, game.id),
+    getMyPayStatus(caller),
   ]);
+  const myHold =
+    myPay === undefined
+      ? undefined
+      : payStatus.holds.find((hold) => hold.bookingId === myPay.bookingId);
+  // Shown before they drag: a blocked player sees why and can pay first.
+  const blockedLine =
+    payStatus.blocked && myPay === undefined && game.status === "open"
+      ? tBlocked("title", {
+          amount: formatMoney(payStatus.owedSen, currency, locale),
+        })
+      : undefined;
   const words = dateWords(game.startsAt, timeZone, locale);
   // Held keeper spots open to everyone at this time (AC-4), in club time.
   const keepersOpen =
@@ -145,6 +169,65 @@ export default async function GamePage({
             </a>
           )}
         </div>
+
+        <OweBanner caller={caller} />
+
+        {myPay === undefined || myPay.state === "free" ? undefined : (
+          <section
+            aria-labelledby="my-pay"
+            className="flex flex-col gap-3 rounded-md bg-surface-2 p-4"
+          >
+            <h2 id="my-pay" className="type-label">
+              {tPay("title")}
+            </h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <PayStateChip
+                state={myPay.state}
+                paidByName={myPay.paidByName}
+                rejectReason={myPay.rejectReason}
+              />
+              {myPay.owedSen > 0 ? (
+                <span className="tabular-nums">
+                  {tPay("owes", {
+                    amount: formatMoney(myPay.owedSen, currency, locale),
+                  })}
+                </span>
+              ) : undefined}
+            </div>
+            {myHold === undefined ? undefined : (
+              <HoldCountdown
+                key={`${myHold.holdUntil}:${myHold.secondsLeft}`}
+                secondsLeft={myHold.secondsLeft}
+              />
+            )}
+            {myPay.owedSen > 0 && myPay.state !== "proof_sent" ? (
+              <Link
+                href={`/pay?booking=${myPay.bookingId}`}
+                className={cn(
+                  buttonVariants({ variant: "secondary" }),
+                  "self-start",
+                )}
+              >
+                {myPay.state === "rejected" ? tPay("sendAgain") : tPay("pay")}
+              </Link>
+            ) : undefined}
+          </section>
+        )}
+
+        {blockedLine === undefined ? undefined : (
+          <section
+            aria-labelledby="pay-to-book"
+            className="flex flex-col gap-3 rounded-lg border border-warning bg-surface-1 p-4"
+          >
+            <h2 id="pay-to-book" className="font-semibold tabular-nums">
+              {blockedLine}
+            </h2>
+            <p className="text-text-muted type-small">{tBlocked("help")}</p>
+            <Link href="/pay" className={cn(buttonVariants(), "self-start")}>
+              {tBlocked("pay")}
+            </Link>
+          </section>
+        )}
 
         {readOnlyLine === undefined ? undefined : (
           <div className="flex flex-col items-start gap-2">

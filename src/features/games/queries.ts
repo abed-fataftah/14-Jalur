@@ -11,6 +11,7 @@ import {
   localParts,
   type AutoName,
 } from "@/lib/game-time";
+import type { PaymentTiming } from "@/features/games/schemas";
 import { lastFour } from "@/lib/phone";
 import type { SpotRole } from "@/lib/pitch/types";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -109,6 +110,10 @@ export type GameView = GameBase & {
   readonly keepersOpenHours: number;
   /** When held keeper spots open to everyone. Undefined when positions do not matter or the hours are 0. */
   readonly keepersOpenAt: string | undefined;
+  /** Pay later, or pay first with a hold (spec 0008, AC-30). */
+  readonly paymentTiming: PaymentTiming;
+  /** The hold length in minutes; undefined for pay later. */
+  readonly holdMinutes: number | undefined;
 };
 
 /** The player game page (spec 0006, AC-1): the view plus who plays and who is asking. */
@@ -160,11 +165,13 @@ type GameRow = {
   readonly price_sen: number;
   readonly positions_matter: boolean;
   readonly status: string;
+  readonly payment_timing: string;
+  readonly hold_minutes: number | null;
   readonly spots: readonly SpotRow[];
 };
 
 const GAME_COLUMNS =
-  "id, name, starts_at, duration_minutes, players_per_side, formation, player_limit, price_sen, positions_matter, status, spots (slot_no, role, status, bookings (id, person_id, status))";
+  "id, name, starts_at, duration_minutes, players_per_side, formation, player_limit, price_sen, positions_matter, status, payment_timing, hold_minutes, spots (slot_no, role, status, bookings (id, person_id, status))";
 
 /** The active booking on a spot, if any. Pure. */
 function holderOf(
@@ -335,6 +342,11 @@ function toView(
       row.positions_matter,
       row.keepers_open_hours,
     ),
+    paymentTiming: row.payment_timing === "first" ? "first" : "later",
+    holdMinutes:
+      row.payment_timing === "first"
+        ? (row.hold_minutes ?? undefined)
+        : undefined,
   };
 }
 

@@ -14,9 +14,11 @@ import {
 import { ActivitySection } from "@/features/activity/components/activity-section";
 import { OwnerGameBooking } from "@/features/booking/components/owner-game-booking";
 import { listBookablePlayers } from "@/features/booking/queries";
-import { getOwnerGame } from "@/features/games/queries";
+import { getGame, getOwnerGame } from "@/features/games/queries";
+import { GamePayBoard } from "@/features/payments/components/game-pay-board";
+import { RemindUnpaid } from "@/features/notices/components/remind-unpaid";
 import { gameIdSchema } from "@/features/games/schemas";
-import { adminGate } from "@/lib/auth/admin-gate";
+import { adminGate, holdsPower } from "@/lib/auth/admin-gate";
 import { getCaller } from "@/lib/auth/caller";
 import { toViewer } from "@/lib/auth/viewer";
 import { getClubSettings } from "@/lib/club";
@@ -41,7 +43,10 @@ export async function generateMetadata({
 // The owner game view (spec 0005 AC-14, spec 0006 AC-12 to AC-15;
 // pages/owner-game.md): the details, the live flat pitch, the booked count
 // and the full list. Booking tools for the bookings power, Edit and Cancel
-// for the games power.
+// for the games power. The paid and unpaid board (spec 0008, AC-17) for the
+// payments and cash powers; a helper with only those sees the game's name
+// and time with the board. Remind unpaid sits beside the board (spec 0009,
+// AC-12) for the owner and helpers with payments.
 export default async function OwnerGamePage({
   params,
 }: PageProps<"/admin/games/[gameId]">) {
@@ -50,6 +55,8 @@ export default async function OwnerGamePage({
   const gate = adminGate(caller, `/admin/games/${gameId}`, [
     "games",
     "bookings",
+    "payments",
+    "cash",
   ]);
   if (gate.kind === "signIn") {
     redirect(gate.to);
@@ -75,7 +82,40 @@ export default async function OwnerGamePage({
     getTranslations("game"),
   ]);
   if (game === undefined) {
-    notFound();
+    if (
+      !holdsPower(gate.caller, "payments") &&
+      !holdsPower(gate.caller, "cash")
+    ) {
+      notFound();
+    }
+    const plain = await getGame(gate.caller, gameId);
+    if (plain === undefined) {
+      notFound();
+    }
+    const plainWords = dateWords(plain.startsAt, timeZone, locale);
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
+          <h1 className="type-title text-balance md:type-display">
+            {plain.name}
+          </h1>
+          <p className="text-text-muted">
+            {tGame("when", {
+              weekday: plainWords.weekdayShort,
+              day: plainWords.day,
+              month: plainWords.monthShort,
+              time: plainWords.time,
+              minutes: plain.durationMinutes,
+            })}
+          </p>
+        </div>
+        <GamePayBoard
+          caller={gate.caller}
+          gameId={plain.id}
+          action={<RemindUnpaid caller={gate.caller} gameId={plain.id} />}
+        />
+      </div>
+    );
   }
 
   const [players, settings] = game.canBook
@@ -160,6 +200,7 @@ export default async function OwnerGamePage({
         game={game}
         players={players}
         allowedCountries={settings.allowedCountries}
+        currency={currency}
         dangerActions={
           game.canEdit ? (
             <OwnerGameDangerActions
@@ -171,6 +212,12 @@ export default async function OwnerGamePage({
             />
           ) : undefined
         }
+      />
+
+      <GamePayBoard
+        caller={gate.caller}
+        gameId={game.id}
+        action={<RemindUnpaid caller={gate.caller} gameId={game.id} />}
       />
 
       <ActivitySection

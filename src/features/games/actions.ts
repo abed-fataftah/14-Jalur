@@ -88,6 +88,8 @@ export async function createGame(
     repeat_weekly: game.repeatWeekly,
     field_cost_sen: game.fieldCostSen,
     name: game.name,
+    payment_timing: game.paymentTiming,
+    hold_minutes: game.holdMinutes,
   });
   if (error) {
     return failFromDatabase(error, "createGame");
@@ -139,6 +141,8 @@ export async function updateGame(
     repeat_weekly: game.repeatWeekly,
     field_cost_sen: game.fieldCostSen,
     name: game.name,
+    payment_timing: game.paymentTiming,
+    hold_minutes: game.holdMinutes,
   });
   if (error) {
     return failFromDatabase(error, "updateGame");

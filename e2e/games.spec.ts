@@ -217,7 +217,7 @@ test.describe("as the owner", () => {
       await expect(
         visitorPage.getByText(game.spotsLeftOf.replace("{limit}", "14")),
       ).toBeVisible();
-      await expect(visitorPage.getByText("MYR\u00a015.00")).toBeVisible();
+      await expect(visitorPage.getByText("RM\u00a015.00")).toBeVisible();
       await expect(visitorPage).toHaveTitle(new RegExp(`^${name} · `));
       await expect(
         visitorPage.getByRole("link", { name: game.manage }),

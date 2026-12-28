@@ -246,7 +246,7 @@ describe("money sentences, in the club currency (AC-4)", () => {
           [ali, sam],
         ),
       ),
-    ).toBe("Charged Sam MYR 10.00");
+    ).toBe("Charged Sam RM 10.00");
   });
 
   it("says a booking charge", () => {
@@ -259,7 +259,7 @@ describe("money sentences, in the club currency (AC-4)", () => {
           personId: ALI,
         }),
       ),
-    ).toBe("Charged Ali MYR 15.00 for a booking");
+    ).toBe("Charged Ali RM 15.00 for a booking");
   });
 
   it("names a reversal's person, or the first person on an older row", () => {
@@ -270,7 +270,7 @@ describe("money sentences, in the club currency (AC-4)", () => {
           sam,
         ]),
       ),
-    ).toBe("Reversed a charge of MYR 9.00 for Sam");
+    ).toBe("Reversed a charge of RM 9.00 for Sam");
     expect(
       plain(
         say(
@@ -278,14 +278,14 @@ describe("money sentences, in the club currency (AC-4)", () => {
           [ali, sam],
         ),
       ),
-    ).toBe("Reversed a charge of MYR 9.00 for Ali");
+    ).toBe("Reversed a charge of RM 9.00 for Ali");
   });
 
   it.each([
-    ["transfer", "Recorded a bank transfer of MYR 15.00 from Ali"],
-    ["qr", "Recorded a QR payment of MYR 15.00 from Ali"],
-    ["cash", "Recorded MYR 15.00 in cash from Ali"],
-    ["grant", "Gave Ali MYR 15.00 of credit"],
+    ["transfer", "Recorded a bank transfer of RM 15.00 from Ali"],
+    ["qr", "Recorded a QR payment of RM 15.00 from Ali"],
+    ["cash", "Recorded RM 15.00 in cash from Ali"],
+    ["grant", "Gave Ali RM 15.00 of credit"],
   ] as const)("says a %s payment in", (method, words) => {
     expect(
       plain(
@@ -309,12 +309,12 @@ describe("money sentences, in the club currency (AC-4)", () => {
           method: "cash",
         }),
       ),
-    ).toBe("Recorded a refund of MYR 5.00 to Ali");
+    ).toBe("Recorded a refund of RM 5.00 to Ali");
   });
 
   it("says a payment reversal", () => {
     expect(plain(say({ action: "payment_reversed", amountSen: 900 }))).toBe(
-      "Reversed a payment of MYR 9.00 for Ali",
+      "Reversed a payment of RM 9.00 for Ali",
     );
   });
 });

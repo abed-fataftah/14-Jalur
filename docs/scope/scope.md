@@ -21,9 +21,9 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 6 | Game creation | Slice 1 | done |
 | 7 | Pitch booking | Slice 1 | done |
 | 26 | Activity record & undo | Slice 2 | done |
-| 8 | Payment proof & approval | Slice 2 | planned |
-| 9 | Notifications | Slice 3 | planned |
-| 10 | Waitlist & auto fill | Slice 4 | planned |
+| 8 | Payment proof & approval | Slice 2 | in-progress |
+| 9 | Notifications | Slice 3 | in-progress |
+| 10 | Waitlist & auto fill | Slice 4 | in-progress |
 | 11 | Cancel rules, no shows & credits | Slice 4 | planned |
 | 12 | Guests & plus ones | Slice 4 | planned |
 | 13 | Admin home & player management | Slice 5 | planned |
@@ -152,24 +152,50 @@ spec [0007](../specs/0007-activity-record-undo/index.md) · code in `src/feature
 - [x] Verify it: `/check verify activity record & undo`
 - [x] Test it: `/test activity record & undo`
 
-### 8. Payment proof & approval · needs a decision
+### 8. Payment proof & approval · in-progress
 Players pay by transfer or QR and upload the receipt, before the game or after it. The owner approves with one tap when the amount matches, or marks cash by hand. Each game day has its own paid and unpaid board, and money still owed after a game stays on the player's balance until it is settled. Ends the chasing and the scrolling through chats for screenshots.
 **Done when:** each booking shows a clear state (unpaid, proof sent, rejected, paid), a player can pay before or after the game, the owner can choose per game whether a spot needs payment up front (an unpaid spot then frees after a time limit) or can be paid later, each game day shows who paid and who did not, unpaid amounts from past games show as a balance on the player and in one owed list for the owner, and receipts are visible only to the owner, that player, and helpers the owner allows to handle payments. Amounts: every approval records the amount really received beside the expected amount, anything short stays owed, and anything over becomes credit. One receipt can go to "my balance" or cover several named bookings or people (oldest debt is paid first, and covered players see who paid). A rejected receipt carries a reason from a short fixed list, the player is told and can upload again. Sending a receipt stops the pay first timer, and only a rejection starts it again. Credit is used automatically, oldest charge first, and shows as "paid (credit)". The club's payment QR shows on the booking, so a player can scan it or save the picture and pay on the spot. Booking and paying take as few taps as possible: booking is one drag with no payment step in the way (unless the owner set that game to pay first), and the pay screen shows the amount owed, the QR with a save button, and one "I've paid" step where the player adds the receipt picture (always required, it replaces sending the receipt by chat). The app does the checking so the owner does not open each one: it reads the reference ID, date, time, amount and beneficiary name from the picture (the fields a Malaysian QR receipt carries), checks that the beneficiary is the club's account, and compares the amount with what the player owes, receipts that match land in one pile the owner approves in a single tap, and only the odd ones (wrong amount, unreadable, old date) need a look. A bank reference number used twice is flagged like a reused picture. A QR payment has no reference box, so nothing extra is asked of the player: the payment is tied to the person by who uploaded the receipt, and to the bank statement by the transaction number, amount and time printed on the receipt. Only a plain bank transfer, which does have a reference box, suggests the player's name to type there. The owner can upload his bank statement and the app marks which receipts really arrived and which have no money behind them. The payment step is built so that paying inside the app (on the deferred list) can replace it later if the owner wants. For social games payment is due within a set number of days after the game (3 to start), then reminders start, and after a longer limit (10 days to start) the player cannot book again until they pay, unless an admin gives that player an exception that lets them keep booking. The owner can change both numbers. Team fees have no pay limit and no block (feature 22). Every cash entry records who received it, and the owner sees cash held by each helper until it is handed over. The approval screen shows the player's last few receipts and warns when a picture was already used, and one queue lets the owner work through receipts from all games on a phone. An upload shows as sent only after it has saved.
-- [ ] Design it (spec): `/architect payment proof & approval`
+spec [0008](../specs/0008-payment-proof-approval/index.md) · code in `src/features/payments/`
+- [x] Design it (spec): `/architect payment proof & approval`
+- [x] Build it: `/develop payment proof & approval`
+  - [x] Receipts and approval: send a receipt, the queue, approve and reject, the board, the owed list, money pages, QR settings, undo (child 0001, AC-1 to AC-22)
+  - [x] Cash and handovers: mark cash, cash held per helper, handover to the owner (child 0002, AC-23 to AC-29)
+  - [x] Pay timing and limits: pay first holds, due and block limits, the admin exception (child 0003, AC-30 to AC-40)
+  - [x] Receipt reading and statement: Claude reads receipts, checks and the matches pile, Approve all, Maybank statement matching (child 0004, AC-41 to AC-52)
+- [ ] Verify it: `/check verify payment proof & approval`
+- [ ] Test it: `/test payment proof & approval`
 
 ## Slice 3: Notifications
 
-### 9. Notifications · needs a decision
+### 9. Notifications · in-progress
 The app tells players what the owner used to type by hand: booking received, payment approved, game reminder, game changed or cancelled, payment still missing. Sent to the chat app players already use, and shown inside the app.
 **Done when:** each of those events sends one message to the right player without the owner doing anything, the same notice shows in the app, a failed send is visible to the owner, and a player can turn off reminders. Reminders for an unpaid social game start once the pay limit passes (3 days after the game to start) and repeat until it is paid, with a clear warning before the booking block (10 days to start). Team fees send no chasing reminders. The owner can remind everyone on a game's unpaid list with one tap. As later features land, the list grows to cover: receipt rejected, waitlist offer, moved to the waitlist or removed by an admin, team fee or fine charged, lineup published, "please answer your availability", and "next week's game is open" (players can opt in or out of that last one, and it is how a newcomer comes back). News about a guest's game goes to the host.
-- [ ] Design it (spec): `/architect notifications`
+spec [0009](../specs/0009-notifications/index.md) · code in `src/features/notices/`, `src/lib/notify/`, `supabase/migrations/20261228120000_notices.sql` · start the WhatsApp sender and template approval now
+- [x] Design it (spec): `/architect notifications`
+- [x] Build it: `/develop notifications`
+  - [x] Thread: booking received end to end, the notice row, the send job in log mode, the bell and the notices page (AC-1, AC-14, AC-16, AC-18, AC-24)
+  - [x] Delivery and failure: retry pace, status and inbound webhooks, the owner Messages screen with Retry (AC-19, AC-20, AC-21, AC-22)
+  - [x] Booking and game notices: admin moves and removes, game changed and cancelled, reminders, next game open, switches, routing (AC-2 to AC-6, AC-15, AC-17)
+  - [x] Payment notices: approved, rejected, hold expired, the chase and block warning, remind unpaid, notice settings (AC-7 to AC-13, AC-23)
+  - [x] Close the surface: purge, merge, errors, activity shapes, advisors, types, setup docs, privacy and accessibility (AC-25, AC-26, AC-27)
+- [ ] Verify it: `/check verify notifications`
+- [ ] Test it: `/test notifications`
 
 ## Slice 4: Game rules
 
-### 10. Waitlist & auto fill · needs a decision
+### 10. Waitlist & auto fill · in-progress
 When a game is full, players join a queue. When a spot opens, the next person gets an offer with a time limit. Stops games running short after late dropouts.
 **Done when:** a player can join and leave the queue, a freed spot is offered in queue order, an ignored offer passes to the next person, and the owner can see and reorder the queue. The waitlist sits on the same pitch screen, so a player drags (or taps) their card onto an empty position or onto the waitlist. Also: the offer timer pauses during quiet hours the owner sets, inside the last hours before kickoff (the owner sets how many) a freed spot goes to the whole waitlist at once and the first to tap gets it, an offer accepted after the cancel cutoff says plainly that the late rules apply, raising the player limit sends offers automatically, and there is one clear rule for a waiting player who has guests.
-- [ ] Design it (spec): `/architect waitlist & auto fill`
+spec [0010](../specs/0010-waitlist-auto-fill/index.md)
+- [x] Design it (spec): `/architect waitlist & auto fill`
+- [ ] Build it: `/develop waitlist & auto fill`
+  - [ ] Join, get an offer and take it in the app, end to end (AC-1, AC-2, AC-5, AC-6, AC-8, AC-16)
+  - [ ] Every way a spot opens, passing on, the rush window and the news messages (AC-4, AC-7, AC-9 to AC-11, AC-22, AC-23)
+  - [ ] Yes and No buttons in WhatsApp (AC-12 to AC-15)
+  - [ ] Owner queue tools and settings (AC-17 to AC-21, AC-24, AC-25)
+  - [ ] Close the surface: drag and keyboard, sign in return, merge, accessibility (AC-3, AC-26 to AC-28)
+- [ ] Verify it: `/check verify waitlist & auto fill`
+- [ ] Test it: `/test waitlist & auto fill`
 
 ### 11. Cancel rules, no shows & credits · needs a decision
 A cancel cutoff per game, a record of no shows and late payers, and credit carried to a later game when the owner allows it (also when rain or the field cancels the game).

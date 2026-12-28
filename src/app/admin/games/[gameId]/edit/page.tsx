@@ -4,7 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { SupportScreen } from "@/components/shell/support-screen";
 import { GameForm } from "@/features/games/components/game-form";
 import { getGameForEdit, listFields } from "@/features/games/queries";
-import { gameIdSchema } from "@/features/games/schemas";
+import { DEFAULT_HOLD_MINUTES, gameIdSchema } from "@/features/games/schemas";
 import { adminGate } from "@/lib/auth/admin-gate";
 import { getCaller } from "@/lib/auth/caller";
 import { toViewer } from "@/lib/auth/viewer";
@@ -89,6 +89,8 @@ export default async function EditGamePage({
         positionsMatter: game.positionsMatter,
         keepersOpenHours: game.keepersOpenHours,
         repeatWeekly: game.series?.running === true,
+        paymentTiming: game.paymentTiming,
+        holdMinutes: game.holdMinutes ?? DEFAULT_HOLD_MINUTES,
       }}
     />
   );

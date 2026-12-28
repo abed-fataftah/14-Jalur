@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { REJECT_REASONS, type RejectReason } from "@/features/payments/schemas";
 import { POWERS, type Power } from "@/lib/auth/roles";
+import { NOTICE_KINDS, type NoticeKind } from "@/lib/notify/kinds";
 
 /** The longest reason an undo may carry, after trimming. */
 export const MAX_REASON = 200;
@@ -139,6 +141,8 @@ export const GAME_COLUMNS = [
   "positions_matter",
   "name",
   "keepers_open_hours",
+  "payment_timing",
+  "hold_minutes",
 ] as const;
 
 export type GameColumn = (typeof GAME_COLUMNS)[number];
@@ -297,6 +301,112 @@ const paymentReversed = z.object({
   }),
 });
 
+// Payment proof and approval (spec 0008). The sender rides along so the
+// sentence names them; the row's people also hold who the receipt covers.
+const proofSent = z.object({
+  after: z.object({
+    proof_id: z.uuid(),
+    method: z.enum(["qr", "transfer"]),
+    claimed_amount_sen: sen,
+    target_count: z.number().int().min(1),
+    sender_person_id: z.uuid().optional(),
+  }),
+});
+
+const proofWithdrawn = z.object({
+  after: z.object({ proof_id: z.uuid(), status: z.literal("withdrawn") }),
+});
+
+const proofApproved = z.object({
+  after: z.object({
+    proof_id: z.uuid(),
+    amount_sen: sen,
+    credit_sen: sen,
+    charge_ids: z.array(z.uuid()),
+    sender_person_id: z.uuid().optional(),
+  }),
+});
+
+const proofRejected = z.object({
+  after: z.object({
+    proof_id: z.uuid(),
+    reason: z.enum(REJECT_REASONS),
+    sender_person_id: z.uuid().optional(),
+  }),
+});
+
+// Pay timing and limits (spec 0008, child 3).
+const bookingExpired = z.object({
+  before: z.object({ slot_no: slot }),
+  after: z.object({
+    status: z.literal("expired"),
+    reversed_charge_id: z.uuid().optional(),
+    amount_sen: sen.optional(),
+  }),
+});
+
+const blockExemptChanged = z.object({
+  after: z.object({ person_id: z.uuid(), on: z.boolean() }),
+});
+
+const noticeRetried = z.object({
+  after: z.object({ notice_id: z.uuid(), kind: z.enum(NOTICE_KINDS) }),
+});
+
+const unpaidReminded = z.object({
+  after: z.object({ count: z.number().int().positive() }),
+});
+
+const noticeSettings = z.object({
+  game_reminder_hours: z.number().int().min(1).max(72),
+  chase_every_days: z.number().int().min(1).max(7),
+  quiet_start: z.string().regex(/^[0-2][0-9]:[0-5][0-9]$/),
+  quiet_end: z.string().regex(/^[0-2][0-9]:[0-5][0-9]$/),
+});
+
+const noticeSettingsChanged = z.object({
+  before: noticeSettings,
+  after: noticeSettings,
+});
+
+const paymentSettingsChanged = z.object({
+  after: z.object({
+    qr: z.enum(["kept", "set", "removed"]),
+    payee_count: z.number().int().min(0),
+    bank_set: z.boolean(),
+  }),
+});
+
+// Cash and handovers (spec 0008, child 2).
+const cashRecorded = z.object({
+  after: z.object({
+    amount_sen: sen,
+    credit_sen: sen,
+    charge_ids: z.array(z.uuid()),
+    payer_person_id: z.uuid(),
+    received_by_person_id: z.uuid(),
+    withdrawn_proof_id: z.uuid().optional(),
+  }),
+});
+
+const cashHandedOver = z.object({
+  after: z.object({
+    handover_id: z.uuid(),
+    from_person_id: z.uuid(),
+    amount_sen: sen,
+  }),
+});
+
+// Bank statements (spec 0008, child 4).
+const statementImported = z.object({
+  after: z.object({
+    statement_id: z.uuid(),
+    new_count: z.number().int().min(0),
+    skipped_count: z.number().int().min(0),
+    matched_count: z.number().int().min(0),
+  }),
+});
+
 /** A change the record can put into words. */
 export type ActivityChange =
   | {
@@ -390,6 +500,61 @@ export type ActivityChange =
       readonly amountSen: number;
     }
   | {
+      readonly action: "proof_sent";
+      readonly amountSen: number;
+      readonly method: "qr" | "transfer";
+      /** Whose money it is; undefined when the row did not keep it. */
+      readonly senderPersonId: string | undefined;
+    }
+  | { readonly action: "proof_withdrawn" }
+  | {
+      readonly action: "proof_approved";
+      readonly amountSen: number;
+      readonly creditSen: number;
+      readonly senderPersonId: string | undefined;
+    }
+  | {
+      readonly action: "proof_rejected";
+      readonly reason: RejectReason;
+      readonly senderPersonId: string | undefined;
+    }
+  | {
+      readonly action: "payment_settings_changed";
+      readonly qr: "kept" | "set" | "removed";
+    }
+  | {
+      readonly action: "cash_recorded";
+      readonly amountSen: number;
+      readonly creditSen: number;
+      readonly payerPersonId: string;
+      readonly receivedByPersonId: string;
+      /** Set when the cash closed a waiting receipt ("Paid cash instead"). */
+      readonly withdrewProof: boolean;
+    }
+  | { readonly action: "booking_expired"; readonly slotNo: number }
+  | {
+      readonly action: "block_exempt_changed";
+      readonly personId: string;
+      readonly on: boolean;
+    }
+  | {
+      readonly action: "cash_handed_over";
+      readonly amountSen: number;
+      readonly fromPersonId: string;
+    }
+  | {
+      readonly action: "statement_imported";
+      readonly newCount: number;
+      readonly matchedCount: number;
+    }
+  | {
+      readonly action: "notice_retried";
+      readonly noticeId: string;
+      readonly kind: NoticeKind;
+    }
+  | { readonly action: "unpaid_reminded"; readonly count: number }
+  | { readonly action: "notice_settings_changed" }
+  | {
       readonly action: "undo";
       /** The change this row undid, or undefined when it can't be shown. */
       readonly original: ActivityChange | undefined;
@@ -417,6 +582,19 @@ export const ACTIVITY_ACTIONS = [
   "people_merged",
   "merge_undone",
   "member_joined",
+  "proof_sent",
+  "proof_withdrawn",
+  "proof_approved",
+  "proof_rejected",
+  "payment_settings_changed",
+  "cash_recorded",
+  "cash_handed_over",
+  "booking_expired",
+  "block_exempt_changed",
+  "statement_imported",
+  "notice_retried",
+  "unpaid_reminded",
+  "notice_settings_changed",
   "undo",
 ] as const;
 
@@ -426,6 +604,9 @@ export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
 export const MONEY_ACTIONS: readonly ActivityAction[] = [
   "charge_added",
   "payment_recorded",
+  "proof_approved",
+  "cash_recorded",
+  "cash_handed_over",
 ];
 
 /**
@@ -629,6 +810,117 @@ export function toActivityChange(
           }
         : undefined;
     }
+    case "proof_sent": {
+      const shape = proofSent.safeParse({ after });
+      return shape.success
+        ? {
+            action: "proof_sent",
+            amountSen: shape.data.after.claimed_amount_sen,
+            method: shape.data.after.method,
+            senderPersonId: shape.data.after.sender_person_id,
+          }
+        : undefined;
+    }
+    case "proof_withdrawn":
+      return proofWithdrawn.safeParse({ after }).success
+        ? { action: "proof_withdrawn" }
+        : undefined;
+    case "proof_approved": {
+      const shape = proofApproved.safeParse({ after });
+      return shape.success
+        ? {
+            action: "proof_approved",
+            amountSen: shape.data.after.amount_sen,
+            creditSen: shape.data.after.credit_sen,
+            senderPersonId: shape.data.after.sender_person_id,
+          }
+        : undefined;
+    }
+    case "proof_rejected": {
+      const shape = proofRejected.safeParse({ after });
+      return shape.success
+        ? {
+            action: "proof_rejected",
+            reason: shape.data.after.reason,
+            senderPersonId: shape.data.after.sender_person_id,
+          }
+        : undefined;
+    }
+    case "payment_settings_changed": {
+      const shape = paymentSettingsChanged.safeParse({ after });
+      return shape.success
+        ? { action: "payment_settings_changed", qr: shape.data.after.qr }
+        : undefined;
+    }
+    case "cash_recorded": {
+      const shape = cashRecorded.safeParse({ after });
+      return shape.success
+        ? {
+            action: "cash_recorded",
+            amountSen: shape.data.after.amount_sen,
+            creditSen: shape.data.after.credit_sen,
+            payerPersonId: shape.data.after.payer_person_id,
+            receivedByPersonId: shape.data.after.received_by_person_id,
+            withdrewProof: shape.data.after.withdrawn_proof_id !== undefined,
+          }
+        : undefined;
+    }
+    case "cash_handed_over": {
+      const shape = cashHandedOver.safeParse({ after });
+      return shape.success
+        ? {
+            action: "cash_handed_over",
+            amountSen: shape.data.after.amount_sen,
+            fromPersonId: shape.data.after.from_person_id,
+          }
+        : undefined;
+    }
+    case "statement_imported": {
+      const shape = statementImported.safeParse({ after });
+      return shape.success
+        ? {
+            action: "statement_imported",
+            newCount: shape.data.after.new_count,
+            matchedCount: shape.data.after.matched_count,
+          }
+        : undefined;
+    }
+    case "booking_expired": {
+      const shape = bookingExpired.safeParse({ before, after });
+      return shape.success
+        ? { action: "booking_expired", slotNo: shape.data.before.slot_no }
+        : undefined;
+    }
+    case "block_exempt_changed": {
+      const shape = blockExemptChanged.safeParse({ after });
+      return shape.success
+        ? {
+            action: "block_exempt_changed",
+            personId: shape.data.after.person_id,
+            on: shape.data.after.on,
+          }
+        : undefined;
+    }
+    case "notice_retried": {
+      const shape = noticeRetried.safeParse({ after });
+      return shape.success
+        ? {
+            action: "notice_retried",
+            noticeId: shape.data.after.notice_id,
+            kind: shape.data.after.kind,
+          }
+        : undefined;
+    }
+    case "unpaid_reminded": {
+      const shape = unpaidReminded.safeParse({ after });
+      return shape.success
+        ? { action: "unpaid_reminded", count: shape.data.after.count }
+        : undefined;
+    }
+    case "notice_settings_changed":
+      return noticeSettingsChanged.safeParse({ before, after }).success
+        ? { action: "notice_settings_changed" }
+        : undefined;
     case "undo":
       return {
         action: "undo",

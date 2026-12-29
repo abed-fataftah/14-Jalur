@@ -311,6 +311,10 @@ export const updateGameSchema = z.object({
   expectedVersion: z.number().int().min(1),
   applyTo: z.enum(["this", "series"]),
   form: z.unknown(),
+  // Spec 0011 AC-18: the new price for everyone booked, not only new bookings.
+  repriceBooked: z.boolean().optional(),
+  // Spec 0011 AC-20: the last to book, as the fewer spots dialog named them.
+  moveBookingIds: z.array(z.uuid()).max(200).optional(),
 });
 
 export const cancelGameSchema = z.object({

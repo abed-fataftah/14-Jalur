@@ -120,6 +120,9 @@ export type Database = {
 "record_handover":
 { Args: { "amount_sen": number,"from_person_id": string,"note"?: string,"request_id": string }; Returns: Json
                            },
+"record_refund":
+{ Args: { "amount_sen": number,"method": string,"note"?: string,"paid_by_person_id"?: string,"payer_person_id": string,"request_id": string }; Returns: Json
+                           },
 "reject_proof":
 { Args: { "proof_id": string,"reason": string,"request_id": string,"version": number }; Returns: Json
                            },
@@ -289,7 +292,7 @@ export type Database = {
 { Args: { "merge_id": string,"request_id": string }; Returns: Json
                            },
 "update_game":
-{ Args: { "apply_to": string,"cancel_hours"?: number,"duration_minutes": number,"expected_version": number,"field_cost_sen"?: number,"field_id": string,"formation": string,"game_id": string,"hold_minutes"?: number,"keepers_open_hours": number,"local_date": string,"local_start": string,"name"?: string,"payment_timing"?: string,"player_limit": number,"players_per_side": number,"positions_matter": boolean,"price_sen": number,"repeat_weekly": boolean,"request_id": string }; Returns: Json
+{ Args: { "apply_to": string,"cancel_hours"?: number,"duration_minutes": number,"expected_version": number,"field_cost_sen"?: number,"field_id": string,"formation": string,"game_id": string,"hold_minutes"?: number,"keepers_open_hours": number,"local_date": string,"local_start": string,"move_booking_ids"?: (string)[],"name"?: string,"payment_timing"?: string,"player_limit": number,"players_per_side": number,"positions_matter": boolean,"price_sen": number,"repeat_weekly": boolean,"reprice_booked"?: boolean,"request_id": string }; Returns: Json
                            },
 "withdraw_proof":
 { Args: { "proof_id": string,"request_id": string,"version": number }; Returns: Json

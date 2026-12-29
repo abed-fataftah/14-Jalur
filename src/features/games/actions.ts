@@ -105,7 +105,9 @@ export async function createGame(
 /**
  * Saves an edit of an open game before kickoff. Refused with game_changed
  * when someone saved since the form loaded. "series" also writes the new
- * details to the running weekly series.
+ * details to the running weekly series. repriceBooked gives a new price to
+ * everyone booked; moveBookingIds names the last to book when there are
+ * fewer spots than people (booked_changed when that is no longer them).
  */
 export async function updateGame(
   input: UpdateGameInput,
@@ -145,6 +147,11 @@ export async function updateGame(
     payment_timing: game.paymentTiming,
     hold_minutes: game.holdMinutes,
     cancel_hours: game.cancelHours,
+    reprice_booked: parsed.data.repriceBooked ?? false,
+    move_booking_ids:
+      parsed.data.moveBookingIds === undefined
+        ? undefined
+        : [...parsed.data.moveBookingIds],
   });
   if (error) {
     return failFromDatabase(error, "updateGame");
@@ -156,8 +163,8 @@ export async function updateGame(
 }
 
 /**
- * Cancels an open game before kickoff. Bookings and charges stay as they
- * are (feature 11 settles them). With stopSeries, the weekly game stops too.
+ * Cancels an open game before kickoff. Bookings stay as a record; every
+ * booking charge is reversed and paid money becomes credit (spec 0011). With stopSeries, the weekly game stops too.
  */
 export async function cancelGame(
   input: CancelGameInput,

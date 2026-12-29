@@ -200,6 +200,34 @@ export const recordCashSchema = z
 
 export type RecordCashInput = z.input<typeof recordCashSchema>;
 
+/** The longest note a refund carries (spec 0011, AC-22). */
+export const MAX_REFUND_NOTE = 200;
+
+/** How money went back to a player (AC-22). */
+export const REFUND_METHODS = ["transfer", "cash"] as const;
+
+export type RefundMethod = (typeof REFUND_METHODS)[number];
+
+/**
+ * "Refund" (spec 0011, AC-22, AC-23): money sent back from the player's
+ * credit, by transfer or cash. A cash refund may name who handed it over
+ * (the owner may pick a cash holder); left out, it is the caller.
+ */
+export const recordRefundSchema = z
+  .object({
+    requestId: z.uuid(),
+    payerPersonId: z.uuid(),
+    method: z.enum(REFUND_METHODS),
+    amountSen,
+    paidByPersonId: z.uuid().optional(),
+    note: optionalText(MAX_REFUND_NOTE),
+  })
+  .refine(
+    (value) => value.method === "cash" || value.paidByPersonId === undefined,
+  );
+
+export type RecordRefundInput = z.input<typeof recordRefundSchema>;
+
 /** The longest note a booking exception carries (AC-40). */
 export const MAX_EXEMPT_NOTE = 200;
 

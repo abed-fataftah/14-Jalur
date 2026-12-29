@@ -33,6 +33,7 @@ import {
   payPreviewSchema,
   proofIdSchema,
   recordCashSchema,
+  recordRefundSchema,
   recordHandoverSchema,
   rejectProofSchema,
   savePaymentSettingsSchema,
@@ -47,6 +48,7 @@ import {
   type PayPreviewInput,
   type ProofIdInput,
   type RecordCashInput,
+  type RecordRefundInput,
   type RecordHandoverInput,
   type RejectProofInput,
   type SavePaymentSettingsInput,
@@ -635,6 +637,62 @@ export async function recordCash(
     creditSen: result.credit_sen,
     payerName: result.payer_name,
     receivedByName: result.received_by_name,
+    activityId: result.activity_id,
+  });
+}
+
+const refundResultSchema = z.object({
+  payment_id: z.uuid(),
+  credit_sen: z.coerce.number().int(),
+  refundable_sen: z.coerce.number().int(),
+  activity_id: z.uuid(),
+});
+
+/** What a refund left behind, for the result sentence (spec 0011, AC-22). */
+export type RefundRecorded = {
+  readonly paymentId: string;
+  readonly creditSen: number;
+  readonly refundableSen: number;
+  readonly activityId: string;
+};
+
+/**
+ * "Refund" (spec 0011, AC-22, AC-23): money sent back to a player from their
+ * credit, by transfer or cash. Never more than their real money (a grant is
+ * never paid out), never on the caller's own money. A cash refund lowers
+ * the cash its giver holds. Postgres checks every rule.
+ */
+export async function recordRefund(
+  input: RecordRefundInput,
+): Promise<ActionResult<RefundRecorded>> {
+  const parsed = recordRefundSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+  if (!(await signedIn())) {
+    return fail("not_signed_in");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("record_refund", {
+    request_id: parsed.data.requestId,
+    payer_person_id: parsed.data.payerPersonId,
+    method: parsed.data.method,
+    amount_sen: parsed.data.amountSen,
+    paid_by_person_id: parsed.data.paidByPersonId,
+    note: parsed.data.note,
+  });
+  if (error) {
+    return failFromDatabase(error, "recordRefund");
+  }
+
+  const result = refundResultSchema.parse(data);
+  trackEvent("refund_recorded", { method: parsed.data.method });
+  refreshMoneyPages();
+  return ok({
+    paymentId: result.payment_id,
+    creditSen: result.credit_sen,
+    refundableSen: result.refundable_sen,
     activityId: result.activity_id,
   });
 }

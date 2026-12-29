@@ -112,7 +112,12 @@ export default async function OwnerGamePage({
         <GamePayBoard
           caller={gate.caller}
           gameId={plain.id}
-          action={<RemindUnpaid caller={gate.caller} gameId={plain.id} />}
+          cancelled={plain.status === "cancelled"}
+          action={
+            plain.status === "cancelled" ? undefined : (
+              <RemindUnpaid caller={gate.caller} gameId={plain.id} />
+            )
+          }
         />
       </div>
     );
@@ -218,7 +223,12 @@ export default async function OwnerGamePage({
       <GamePayBoard
         caller={gate.caller}
         gameId={game.id}
-        action={<RemindUnpaid caller={gate.caller} gameId={game.id} />}
+        cancelled={cancelled}
+        action={
+          cancelled ? undefined : (
+            <RemindUnpaid caller={gate.caller} gameId={game.id} />
+          )
+        }
       />
 
       <ActivitySection

@@ -9,6 +9,7 @@ import { coverParam } from "../lib/states";
 import type { Money } from "../queries";
 import type { ProofStatus } from "../schemas";
 import { CashButton } from "./cash-button";
+import { RefundButton } from "./refund-button";
 import { PaymentsLive } from "./use-payments-live";
 import { WithdrawButton } from "./withdraw-button";
 
@@ -33,6 +34,8 @@ const STATUS_VARIANT: Readonly<
  * a Pay button each, receipts newest first (Withdraw while waiting, Send
  * again when rejected), and payments other people made for them. The same
  * view serves the player at /me/money and an admin with payments over them.
+ * Credit never expires; when some of it is real money the view says how to
+ * get it back, and an admin sees Refund (spec 0011, AC-22, AC-24).
  */
 export async function MoneyView({
   money,
@@ -60,6 +63,10 @@ export async function MoneyView({
     });
   };
   // An admin pays and sends again as the player (AC-6).
+  // Refund (spec 0011, AC-22): only real money, by a method the viewer holds.
+  const canRefund =
+    money.refundableSen > 0 &&
+    (money.canRefund.transfer || money.canRefund.cash);
   const asPlayer = money.isSelf ? "" : `person=${money.personId}`;
   const payHref = (query: string) => {
     const parts = [asPlayer, query].filter((part) => part !== "");
@@ -84,8 +91,11 @@ export async function MoneyView({
           </dd>
         </div>
       </dl>
+      {money.isSelf && money.refundableSen > 0 ? (
+        <p className="-mt-5 text-text-muted md:max-w-xl">{t("creditNote")}</p>
+      ) : undefined}
 
-      {money.owedSen > 0 || money.canRecordCash ? (
+      {money.owedSen > 0 || money.canRecordCash || canRefund ? (
         <div className="flex flex-wrap gap-3">
           {money.owedSen > 0 ? (
             <Link href={payHref("")} className={cn(buttonVariants())}>
@@ -100,6 +110,16 @@ export async function MoneyView({
               payerPersonId={money.personId}
               payerName={money.name}
               owedSen={money.owedSen}
+              currency={currency}
+            />
+          ) : undefined}
+          {canRefund ? (
+            <RefundButton
+              payerPersonId={money.personId}
+              payerName={money.name}
+              refundableSen={money.refundableSen}
+              hasGrant={money.creditSen > money.refundableSen}
+              methods={money.canRefund}
               currency={currency}
             />
           ) : undefined}

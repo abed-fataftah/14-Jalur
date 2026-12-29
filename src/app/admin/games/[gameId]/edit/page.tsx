@@ -68,6 +68,8 @@ export default async function EditGamePage({
         version: game.version,
         bookedCount: game.bookedCount,
         seriesRunning: game.series?.running === true,
+        booked: game.booked,
+        cutoffPassed: game.cutoffPassed,
       }}
       fields={options}
       today={localParts(new Date(), timeZone).date}

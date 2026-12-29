@@ -130,11 +130,21 @@ export function useActivitySentence(currency: string): SentenceOf {
           change.moved === 0
             ? ""
             : t("sentence.game_updated.moved", { count: change.moved });
+        const repriced =
+          change.repriced === undefined
+            ? ""
+            : t("sentence.game_updated.repriced", { count: change.repriced });
+        const toWaitlist =
+          change.toWaitlist === 0
+            ? ""
+            : t("sentence.game_updated.toWaitlist", {
+                count: change.toWaitlist,
+              });
         const series =
           change.series === undefined
             ? ""
             : t(`sentence.game_updated.series.${change.series}`);
-        return `${lead}${moved}${series}`;
+        return `${lead}${repriced}${moved}${toWaitlist}${series}`;
       }
       case "game_cancelled":
         return t(

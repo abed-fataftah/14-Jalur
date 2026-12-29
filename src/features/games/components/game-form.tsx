@@ -34,11 +34,12 @@ import {
 } from "@/lib/game-time";
 import { CANCEL_HOURS } from "@/features/cancellations/schemas";
 import type { ErrorName } from "@/lib/errors";
+import { ringgitToSen } from "@/lib/money";
 import { FORMATION_PRESETS, type PlayersPerSide } from "@/lib/pitch/formations";
 import { spotRoles } from "@/lib/pitch/roles";
 import type { PitchSpot, SpotRole } from "@/lib/pitch/types";
 import { createGame, updateGame } from "../actions";
-import type { FieldOption } from "../queries";
+import type { BookedForEdit, FieldOption } from "../queries";
 import {
   FORM_ORDER,
   HOLD_MINUTES,
@@ -63,7 +64,21 @@ export type GameFormMode =
       readonly version: number;
       readonly bookedCount: number;
       readonly seriesRunning: boolean;
+      /** Active bookings in booking order (spec 0011, AC-20). */
+      readonly booked: readonly BookedForEdit[];
+      /** The cutoff has passed, so people moved out may be on their way. */
+      readonly cutoffPassed: boolean;
     };
+
+/** What Save asks before it saves an edit, in this order (spec 0011). */
+type Ask = "apply" | "price" | "spots";
+
+/** The answers given so far; undefined is not asked yet. */
+type SaveChoices = {
+  readonly applyTo?: "this" | "series";
+  readonly repriceBooked?: boolean;
+  readonly moveBookingIds?: readonly string[];
+};
 
 type GameFormProps = {
   readonly mode: GameFormMode;
@@ -76,6 +91,21 @@ type GameFormProps = {
 };
 
 type TopError = "save" | "changed" | undefined;
+
+/** The last to book, who lose their spot when there are fewer spots than people. Pure. */
+export function moversFor(
+  booked: readonly BookedForEdit[],
+  playerLimit: number,
+): readonly BookedForEdit[] {
+  return booked.length > playerLimit ? booked.slice(playerLimit) : [];
+}
+
+/** The typed price changed, read as money rather than as text. Pure. */
+export function priceChanged(before: string, after: string): boolean {
+  const a = ringgitToSen(before);
+  const b = ringgitToSen(after);
+  return a.ok && b.ok ? a.sen !== b.sen : before !== after;
+}
 
 function presetsFor(perSide: number, current: string): readonly string[] {
   const presets =
@@ -176,9 +206,14 @@ export function GameForm({
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [addFieldOpen, setAddFieldOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
-  const [applyOpen, setApplyOpen] = useState(false);
+  const [asking, setAsking] = useState<Ask | undefined>(undefined);
+  const [made, setMade] = useState<SaveChoices>({});
+  const [bookedChanged, setBookedChanged] = useState(false);
+  const [payerNames, setPayerNames] = useState<string | undefined>(undefined);
 
   const bookedCount = mode.kind === "edit" ? mode.bookedCount : 0;
+  const movers =
+    mode.kind === "edit" ? moversFor(mode.booked, values.playerLimit) : [];
   const formatLocked = bookedCount > 0;
   const dirty = !sameValues(values, initial);
 
@@ -225,10 +260,10 @@ export function GameForm({
     target?.focus();
   };
 
-  const save = async (applyTo: "this" | "series") => {
-    setApplyOpen(false);
+  const save = async (choices: SaveChoices) => {
     setSaving(true);
     setTop(undefined);
+    setPayerNames(undefined);
     const result =
       mode.kind === "new"
         ? await createGame({ requestId, form: values })
@@ -236,10 +271,16 @@ export function GameForm({
             requestId,
             gameId: mode.gameId,
             expectedVersion: mode.version,
-            applyTo,
+            applyTo: choices.applyTo ?? "this",
             form: values,
+            repriceBooked: choices.repriceBooked ?? false,
+            moveBookingIds:
+              choices.moveBookingIds === undefined
+                ? undefined
+                : [...choices.moveBookingIds],
           });
     setSaving(false);
+    setAsking(undefined);
 
     if (result.ok) {
       setDone(true);
@@ -258,6 +299,22 @@ export function GameForm({
       setChecked(true);
       setErrors(result.fields);
       focusFirst(result.fields);
+      return;
+    }
+    // The people to move changed since the dialog opened (AC-20): show the
+    // names as they are now and ask again.
+    if (
+      result.error === "booked_changed" ||
+      result.error === "spots_below_booked"
+    ) {
+      setBookedChanged(true);
+      setMade({ ...choices, moveBookingIds: undefined });
+      setAsking("spots");
+      router.refresh();
+      return;
+    }
+    if (result.error === "payer_not_a_member" && result.detail !== undefined) {
+      setPayerNames(result.detail);
       return;
     }
     const placed = placeServerError(result.error, bookedCount);
@@ -280,16 +337,44 @@ export function GameForm({
       return;
     }
     setErrors({});
+    setBookedChanged(false);
+    proceed({});
+  };
+
+  // Asks what is still open, one dialog at a time, then saves.
+  const proceed = (choices: SaveChoices) => {
+    setMade(choices);
+    const next = nextAsk(choices);
+    if (next !== undefined) {
+      setAsking(next);
+      return;
+    }
+    void save(choices);
+  };
+
+  const nextAsk = (choices: SaveChoices): Ask | undefined => {
+    if (mode.kind !== "edit") {
+      return undefined;
+    }
     if (
-      mode.kind === "edit" &&
+      choices.applyTo === undefined &&
       mode.seriesRunning &&
       values.repeatWeekly &&
       detailsChanged(values, initial)
     ) {
-      setApplyOpen(true);
-      return;
+      return "apply";
     }
-    void save("this");
+    if (
+      choices.repriceBooked === undefined &&
+      bookedCount > 0 &&
+      priceChanged(initial.price, values.price)
+    ) {
+      return "price";
+    }
+    if (choices.moveBookingIds === undefined && movers.length > 0) {
+      return "spots";
+    }
+    return undefined;
   };
 
   const leave = () => {
@@ -698,7 +783,7 @@ export function GameForm({
                 id={idOf("playerLimit")}
                 type="number"
                 inputMode="numeric"
-                min={Math.max(2 * values.playersPerSide, bookedCount)}
+                min={2 * values.playersPerSide}
                 max={3 * values.playersPerSide}
                 step={1}
                 value={
@@ -998,6 +1083,11 @@ export function GameForm({
             {top === "save" ? (
               <p className="text-danger">{t("err.save")}</p>
             ) : undefined}
+            {payerNames === undefined ? undefined : (
+              <p className="text-danger">
+                {t("payerNotMember", { names: payerNames })}
+              </p>
+            )}
             {top === "changed" ? (
               <>
                 <p className="text-danger">{t("err.changed")}</p>
@@ -1075,8 +1165,8 @@ export function GameForm({
       />
 
       <ConfirmDialog
-        open={applyOpen}
-        onOpenChange={setApplyOpen}
+        open={asking === "apply"}
+        onOpenChange={(open) => setAsking(open ? "apply" : undefined)}
         title={t("applyTo.title")}
         body={t("applyTo.body")}
         safeLabel={t("cancel")}
@@ -1085,14 +1175,81 @@ export function GameForm({
           {
             label: t("applyTo.this"),
             variant: "secondary",
-            onPick: () => void save("this"),
+            onPick: () => proceed({ ...made, applyTo: "this" }),
           },
           {
             label: t("applyTo.series"),
             variant: "secondary",
-            onPick: () => void save("series"),
+            onPick: () => proceed({ ...made, applyTo: "series" }),
           },
         ]}
+      />
+
+      <ConfirmDialog
+        open={asking === "price"}
+        onOpenChange={(open) => setAsking(open ? "price" : undefined)}
+        title={t("priceDialog.title")}
+        body={t("priceDialog.body", { count: bookedCount })}
+        safeLabel={t("cancel")}
+        busy={saving}
+        extra={
+          <p className="text-text-muted type-small">
+            {t("priceDialog.everyoneHint")}
+          </p>
+        }
+        choices={[
+          {
+            label: t("priceDialog.newOnly"),
+            variant: "secondary",
+            onPick: () => proceed({ ...made, repriceBooked: false }),
+          },
+          {
+            label: t("priceDialog.everyone"),
+            variant: "secondary",
+            onPick: () => proceed({ ...made, repriceBooked: true }),
+          },
+        ]}
+      />
+
+      <ConfirmDialog
+        open={asking === "spots"}
+        onOpenChange={(open) => setAsking(open ? "spots" : undefined)}
+        title={t("spotsDialog.title", { count: movers.length })}
+        body={t("spotsDialog.body")}
+        safeLabel={t("cancel")}
+        busy={saving}
+        extra={
+          <div className="flex flex-col gap-2">
+            {bookedChanged ? (
+              <p role="alert" className="text-danger">
+                {t("spotsDialog.changed")}
+              </p>
+            ) : undefined}
+            <ul className="list-disc ps-6">
+              {movers.map((mover) => (
+                <li key={mover.bookingId}>{mover.name}</li>
+              ))}
+            </ul>
+            {mode.kind === "edit" && mode.cutoffPassed ? (
+              <p className="font-semibold">{t("spotsDialog.onTheirWay")}</p>
+            ) : undefined}
+          </div>
+        }
+        choices={
+          movers.length === 0
+            ? []
+            : [
+                {
+                  label: t("spotsDialog.confirm"),
+                  variant: "danger",
+                  onPick: () =>
+                    proceed({
+                      ...made,
+                      moveBookingIds: movers.map((mover) => mover.bookingId),
+                    }),
+                },
+              ]
+        }
       />
     </div>
   );

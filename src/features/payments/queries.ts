@@ -776,6 +776,9 @@ const moneySchema = z.object({
   can_record_cash: z.boolean(),
   owed_sen: sen,
   credit_sen: sen,
+  refundable_sen: sen,
+  can_refund_transfer: z.boolean(),
+  can_refund_cash: z.boolean(),
   open_charges: z.array(
     z.object({
       charge_id: z.uuid(),
@@ -864,6 +867,10 @@ export type Money = {
   readonly canRecordCash: boolean;
   readonly owedSen: number;
   readonly creditSen: number;
+  /** Credit that is real money, not a grant: what a refund may pay back (spec 0011, AC-22). */
+  readonly refundableSen: number;
+  /** The refund methods the viewer may record for this person (AC-22). */
+  readonly canRefund: { readonly transfer: boolean; readonly cash: boolean };
   readonly openCharges: readonly OpenCharge[];
   readonly proofs: readonly MoneyProof[];
   readonly paidForMe: readonly PaidForMe[];
@@ -894,6 +901,11 @@ export async function getMoney(
       canRecordCash: parsed.can_record_cash,
       owedSen: parsed.owed_sen,
       creditSen: parsed.credit_sen,
+      refundableSen: parsed.refundable_sen,
+      canRefund: {
+        transfer: parsed.can_refund_transfer,
+        cash: parsed.can_refund_cash,
+      },
       openCharges: parsed.open_charges.map((row) => ({
         chargeId: row.charge_id,
         bookingId: row.booking_id,

@@ -19,7 +19,7 @@ export const ERROR_MESSAGE_KEYS = {
   not_a_member: "errors.not_a_member",
   invalid_amount: "errors.general",
   reason_required: "errors.reason_required",
-  not_enough_credit: "errors.general",
+  not_enough_credit: "errors.not_enough_credit",
   charge_not_found: "errors.general",
   charge_already_reversed: "errors.general",
   payment_not_found: "errors.general",
@@ -106,6 +106,7 @@ export const ERROR_MESSAGE_KEYS = {
   spot_gone: "errors.spot_gone",
   // Cancel rules, no shows and credits (spec 0011).
   cutoff_passed: "errors.cutoff_passed",
+  booked_changed: "errors.booked_changed",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

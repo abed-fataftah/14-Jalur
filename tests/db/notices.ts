@@ -162,6 +162,10 @@ type GameEdit = {
   readonly priceSen?: number;
   readonly name?: string;
   readonly playerLimit?: number;
+  /** Spec 0011 AC-18: a new price for everyone booked. On by default when the price is given. */
+  readonly repriceBooked?: boolean;
+  /** Spec 0011 AC-20: the bookings the fewer spots dialog named. */
+  readonly moveBookingIds?: readonly string[];
 };
 
 /** Edits a game through api.update_game, keeping whatever is not given. */
@@ -195,6 +199,11 @@ export async function editGame(
       name: edit.name ?? game.name ?? undefined,
       payment_timing: game.payment_timing,
       hold_minutes: game.hold_minutes ?? undefined,
+      reprice_booked: edit.repriceBooked ?? edit.priceSen !== undefined,
+      move_booking_ids:
+        edit.moveBookingIds === undefined
+          ? undefined
+          : [...edit.moveBookingIds],
     }),
   ) as { activity_id: string | null };
   return saved.activity_id;

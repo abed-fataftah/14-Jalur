@@ -17,6 +17,11 @@ type GamePayBoardProps = {
   readonly gameId: string;
   /** Shown beside the title, such as Remind unpaid (spec 0009). */
   readonly action?: ReactNode;
+  /**
+   * The game is cancelled: every charge was reversed, so the board lists
+   * the people with a link to each one's money (spec 0011, AC-15).
+   */
+  readonly cancelled?: boolean;
 };
 
 /** The rows that get "Paid cash" (AC-23). */
@@ -41,6 +46,7 @@ export async function GamePayBoard({
   caller,
   gameId,
   action,
+  cancelled = false,
 }: GamePayBoardProps) {
   const board = await getGameBoard(caller, gameId);
   if (!board.ok || caller.kind !== "person") {
@@ -61,6 +67,40 @@ export async function GamePayBoard({
   const dropped = board.data.rows.filter(
     (row) => row.droppedLateAt !== undefined,
   );
+  if (cancelled) {
+    return (
+      <section aria-labelledby="pay-board" className="flex flex-col gap-4">
+        <PaymentsLive clubId={caller.clubId} />
+        <h2 id="pay-board" className="type-h2">
+          {t("title")}
+        </h2>
+        <p className="text-text-muted">{t("cancelledHelp")}</p>
+        {board.data.rows.length === 0 ? (
+          <p className="text-text-muted">{t("empty")}</p>
+        ) : (
+          <ul className="flex flex-col">
+            {board.data.rows.map((row) => (
+              <li
+                key={row.bookingId}
+                className="flex min-h-12 flex-wrap items-center justify-between gap-x-4 border-b border-hairline py-2"
+              >
+                <span className="font-semibold">{row.name}</span>
+                {row.memberId === undefined ? undefined : (
+                  <Link
+                    href={`/admin/players/${row.memberId}/money`}
+                    className={ACTION}
+                  >
+                    {t("moneyOf", { name: row.name })}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    );
+  }
+
   const renderRow = (row: BoardRow) => (
     <li
       key={row.bookingId}

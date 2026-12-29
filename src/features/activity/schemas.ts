@@ -185,6 +185,12 @@ const gameUpdated = z.object({
       )
       .optional(),
     series: z.enum(SERIES_CHANGES).optional(),
+    // Spec 0011 AC-18, AC-20: the new price for everyone booked, and the
+    // last to book moved to the waitlist.
+    repriced: z.number().int().nonnegative().optional(),
+    to_waitlist: z
+      .array(z.object({ booking_id: z.uuid(), person_id: z.uuid() }))
+      .optional(),
   }),
 });
 
@@ -192,6 +198,8 @@ const gameCancelled = z.object({
   after: z.object({
     status: z.literal("cancelled"),
     series_stopped: z.boolean(),
+    // Spec 0011 AC-15: how many booking charges the cancel reversed.
+    reversed_count: z.number().int().nonnegative().optional(),
   }),
 });
 
@@ -481,6 +489,10 @@ export type ActivityChange =
       /** How many bookings the reshape moved. */
       readonly moved: number;
       readonly series: (typeof SERIES_CHANGES)[number] | undefined;
+      /** Set when the new price went to everyone booked: how many charges changed. */
+      readonly repriced: number | undefined;
+      /** How many of the last to book went to the waitlist. */
+      readonly toWaitlist: number;
     }
   | {
       readonly action: "game_cancelled";
@@ -811,6 +823,8 @@ export function toActivityChange(
             ),
             moved: shape.data.after.moved?.length ?? 0,
             series: shape.data.after.series,
+            repriced: shape.data.after.repriced,
+            toWaitlist: shape.data.after.to_waitlist?.length ?? 0,
           }
         : undefined;
     }

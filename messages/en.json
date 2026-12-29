@@ -265,7 +265,9 @@
     "already_waiting": "Already on the waitlist for this game.",
     "not_waiting": "Not on the waitlist any more.",
     "spot_gone": "That spot just went.",
-    "cutoff_passed": "Your free time to leave just ended. Check what you would owe, then decide."
+    "cutoff_passed": "Your free time to leave just ended. Check what you would owe, then decide.",
+    "booked_changed": "Who is booked changed while you looked. Check the names again.",
+    "not_enough_credit": "That is more than the money they can get back."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -618,6 +620,21 @@
       "this": "Only this game",
       "series": "This and every later week"
     },
+    "priceDialog": {
+      "title": "New price for people already booked?",
+      "body": "{count, plural, one {# player is} other {# players are}} booked at the old price. Pick who pays the new one.",
+      "newOnly": "New bookings only",
+      "everyone": "Everyone booked",
+      "everyoneHint": "A higher price is extra they owe. A lower one becomes their credit."
+    },
+    "spotsDialog": {
+      "title": "Move {count, plural, one {# player} other {# players}} to the waitlist?",
+      "body": "There are fewer spots than people booked. The last to book lose their spot, pay nothing for it, and go to the top of the waitlist:",
+      "onTheirWay": "They may already be on their way.",
+      "changed": "Who is booked changed. These are the people now.",
+      "confirm": "Move them and save"
+    },
+    "payerNotMember": "The person who pays for {names} is not in the club, so the new price can not go to everyone booked.",
     "addFieldDialog": {
       "title": "Add a field",
       "name": "Field name",
@@ -764,6 +781,8 @@
         "edited": "Edited the game",
         "changed": "Changed {list}",
         "moved": ", moved {count, plural, one {# player} other {# players}}",
+        "repriced": " for everyone booked",
+        "toWaitlist": ", moved {count, plural, one {# player} other {# players}} to the waitlist",
         "series": {
           "started": " and started a weekly series",
           "stopped": " and stopped the weekly series",
@@ -1180,7 +1199,9 @@
       "cashWith": "Cash with {name}",
       "droppedTitle": "Dropped late",
       "droppedHelp": "They left after their free time. Each one owes under the late rule until it is paid or someone refills their spot.",
-      "refilledBy": "Refilled by {name}, owes nothing"
+      "refilledBy": "Refilled by {name}, owes nothing",
+      "cancelledHelp": "The game is cancelled. Every charge was taken back and money already paid became credit of whoever paid it.",
+      "moneyOf": "{name}'s money"
     },
     "money": {
       "title": "My money",
@@ -1190,6 +1211,7 @@
       "backToOwed": "Back to Owed",
       "owed": "You owe",
       "credit": "Credit",
+      "creditNote": "It pays for your next games. Want it back? Ask the club.",
       "payAll": "Pay what I owe",
       "addReceiptFor": "Add receipt for {name}",
       "openTitle": "To pay",
@@ -1263,6 +1285,24 @@
       "changed": "This receipt changed meanwhile. Look again before you save.",
       "instead": "Paid cash instead",
       "insteadHint": "Records the cash for what this receipt covers, and closes the receipt."
+    },
+    "refund": {
+      "button": "Refund",
+      "title": "Money back to {name}",
+      "canGet": "{name} can get back up to {amount}.",
+      "grantNote": "Credit given by hand is not paid out.",
+      "method": "How it went back",
+      "transfer": "Bank transfer",
+      "cash": "Cash",
+      "paidBy": "Who handed over the cash",
+      "me": "Me ({name})",
+      "amount": "Amount sent back",
+      "amountInvalid": "Enter an amount above 0, up to {max}.",
+      "note": "Note (optional)",
+      "save": "Save refund",
+      "saving": "Saving…",
+      "saved": "{amount} sent back to {name} saved",
+      "savedCredit": "{amount} sent back to {name} saved. {credit} credit is left"
     },
     "handover": {
       "button": "Received from {name}",

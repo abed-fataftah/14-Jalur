@@ -162,6 +162,19 @@ export type GameForEdit = GameView & {
   readonly localStart: string;
   readonly series:
     { readonly id: string; readonly running: boolean } | undefined;
+  /**
+   * The active bookings in booking order (spec 0011, AC-20): the fewer spots
+   * dialog names the last of them.
+   */
+  readonly booked: readonly BookedForEdit[];
+  /** The game's cutoff has passed: people moved out may be on their way (AC-20). */
+  readonly cutoffPassed: boolean;
+};
+
+/** One active booking as the edit form names it. */
+export type BookedForEdit = {
+  readonly bookingId: string;
+  readonly name: string;
 };
 
 export type FieldOption = { readonly id: string; readonly name: string };
@@ -519,9 +532,10 @@ export async function getGameForEdit(
   if (caller.kind !== "person" || !holdsPower(caller, "games")) {
     return undefined;
   }
-  const [{ name, timeZone }, row] = await Promise.all([
+  const [{ name, timeZone }, row, booked] = await Promise.all([
     namer(),
     readGame(gameId),
+    readBookedInOrder(gameId),
   ]);
   if (row === undefined) {
     return undefined;
@@ -542,7 +556,38 @@ export async function getGameForEdit(
             id: row.series_id,
             running: row.game_series?.stopped_at === null,
           },
+    booked,
+    cutoffPassed:
+      new Date(row.starts_at).getTime() - row.cancel_hours * 3_600_000 <=
+      Date.now(),
   };
+}
+
+/** The game's active bookings by created_at then id, with the club's name for each. */
+async function readBookedInOrder(
+  gameId: string,
+): Promise<readonly BookedForEdit[]> {
+  const { data, error } = await createSupabaseAdminClient()
+    .from("bookings")
+    .select(
+      "id, created_at, people!bookings_person_id_fkey (full_name, club_members (club_id, display_name))",
+    )
+    .eq("game_id", gameId)
+    .eq("status", "active")
+    .order("created_at")
+    .order("id");
+  if (error) {
+    throw new Error(`games.booked_read_failed: ${error.code}`);
+  }
+  const clubId = serverEnv().DEFAULT_CLUB_ID;
+  return data.map((row) => ({
+    bookingId: row.id,
+    name:
+      row.people.club_members.find((member) => member.club_id === clubId)
+        ?.display_name ??
+      row.people.full_name ??
+      "",
+  }));
 }
 
 /** The club's active fields by name, for the game form. Admins with the games power only. */

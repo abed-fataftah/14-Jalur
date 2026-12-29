@@ -141,6 +141,8 @@ describe("toActivityChange, live rows (AC-4, AC-15)", () => {
       columns: ["price_sen", "starts_at", "player_limit"],
       moved: 2,
       series: "rewritten",
+      repriced: undefined,
+      toWaitlist: 0,
     });
   });
 
@@ -150,6 +152,8 @@ describe("toActivityChange, live rows (AC-4, AC-15)", () => {
       columns: [],
       moved: 0,
       series: undefined,
+      repriced: undefined,
+      toWaitlist: 0,
     });
   });
 

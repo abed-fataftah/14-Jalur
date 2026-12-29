@@ -129,6 +129,8 @@ describe("game sentences (AC-4)", () => {
         columns: ["price_sen", "player_limit"],
         moved: 2,
         series: "rewritten",
+        repriced: undefined,
+        toWaitlist: 0,
       }),
     ).toBe(
       "Changed the price and the player limit, moved 2 players and changed the weekly series",
@@ -142,6 +144,8 @@ describe("game sentences (AC-4)", () => {
         columns: ["player_limit"],
         moved: 1,
         series: undefined,
+        repriced: undefined,
+        toWaitlist: 0,
       }),
     ).toBe("Changed the player limit, moved 1 player");
   });
@@ -153,6 +157,8 @@ describe("game sentences (AC-4)", () => {
         columns: [],
         moved: 0,
         series: undefined,
+        repriced: undefined,
+        toWaitlist: 0,
       }),
     ).toBe("Edited the game");
   });
@@ -164,6 +170,8 @@ describe("game sentences (AC-4)", () => {
         columns: ["price_sen", "starts_at", "formation"],
         moved: 0,
         series: "started",
+        repriced: undefined,
+        toWaitlist: 0,
       }),
     ).toBe(
       "Changed the price, the start time, and the formation and started a weekly series",

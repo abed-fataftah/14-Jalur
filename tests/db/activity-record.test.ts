@@ -69,6 +69,7 @@ const RECORDED_WRAPPERS = [
   "move_phone",
   "record_cash",
   "record_handover",
+  "record_refund",
   "reject_proof",
   "remind_unpaid",
   "retry_notice",
@@ -571,6 +572,19 @@ const SCENARIOS: Record<RecordedWrapper, () => Promise<Call>> = {
         request_id,
         from_person_id: helper.personId,
         amount_sen: 700,
+      }),
+    );
+  },
+  record_refund: async () => {
+    const { clubId, owner } = await clubWithOwner();
+    const player = await newPerson(clubId);
+    await recordPayment(clubId, player.personId, 1200);
+    return run((request_id) =>
+      owner.client.schema("api").rpc("record_refund", {
+        request_id,
+        payer_person_id: player.personId,
+        method: "transfer",
+        amount_sen: 1200,
       }),
     );
   },

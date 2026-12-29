@@ -705,7 +705,7 @@
       "noShow": "No show",
       "noShowLabel": "Mark {name} as a no show",
       "clearNoShow": "Clear no show",
-      "clearNoShowLabel": "Clear the no show mark for {name}"
+      "clearNoShowLabel": "Clear no show for {name}"
     },
     "add": {
       "title": "Add a player",

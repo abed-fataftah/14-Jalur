@@ -126,13 +126,22 @@ export async function moveSpot(
   });
 }
 
+/** A leave's result: whether it was a late drop and what is still owed (spec 0011). */
+export type GameLeft = {
+  readonly late: boolean;
+  readonly owesSen: number;
+};
+
 /**
- * The caller leaves a game before kickoff (AC-6). The booking charge is
- * reversed in the same save, and the spot opens.
+ * The caller leaves a game before kickoff (AC-6). In free time the booking
+ * charge is reversed in the same save. After it the leave needs acceptLate
+ * and is a late drop: the charge stays under the club's rule, and a leave
+ * without it is refused with cutoff_passed (spec 0011, AC-4). Either way
+ * the spot opens.
  */
 export async function leaveGame(
   input: LeaveGameInput,
-): Promise<ActionResult<undefined>> {
+): Promise<ActionResult<GameLeft>> {
   const parsed = leaveGameSchema.safeParse(input);
   if (!parsed.success) {
     return fail("invalid_input");
@@ -142,17 +151,19 @@ export async function leaveGame(
   }
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("leave_game", {
+  const { data, error } = await supabase.rpc("leave_game", {
     request_id: parsed.data.requestId,
     game_id: parsed.data.gameId,
+    accept_late: parsed.data.acceptLate ?? false,
   });
   if (error) {
     return failFromDatabase(error, "leaveGame");
   }
 
-  trackEvent("booking_left");
+  const late = text(data, "late") === "true";
+  trackEvent(late ? "late_drop" : "booking_left");
   refreshGamePages(parsed.data.gameId);
-  return ok(undefined);
+  return ok({ late, owesSen: whole(data, "owes_sen") });
 }
 
 /** An admin add's result: the booking, the person booked, and whether they were already known. */
@@ -306,6 +317,7 @@ export async function removeBooking(
   const { data, error } = await supabase.rpc("admin_remove_booking", {
     request_id: parsed.data.requestId,
     booking_id: parsed.data.bookingId,
+    dropped_late: parsed.data.droppedLate ?? false,
   });
   if (error) {
     return failFromDatabase(error, "removeBooking");

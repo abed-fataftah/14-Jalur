@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -24,6 +25,8 @@ type ConfirmSheetProps = {
   readonly busy: boolean;
   /** danger (the default): red text on the confirm. plain: a swap or another safe change. */
   readonly tone?: "danger" | "plain";
+  /** More content under the text, such as a switch. */
+  readonly extra?: ReactNode;
 };
 
 /**
@@ -41,6 +44,7 @@ export function ConfirmSheet({
   onConfirm,
   busy,
   tone = "danger",
+  extra,
 }: ConfirmSheetProps) {
   const wide = useMediaQuery("(min-width: 768px)");
 
@@ -60,6 +64,7 @@ export function ConfirmSheet({
           },
         ]}
         busy={busy}
+        extra={extra}
       />
     );
   }
@@ -71,6 +76,7 @@ export function ConfirmSheet({
           <DrawerTitle>{title}</DrawerTitle>
           <DrawerDescription>{body}</DrawerDescription>
         </DrawerHeader>
+        {extra === undefined ? undefined : <div className="px-4">{extra}</div>}
         <DrawerFooter>
           <Button
             type="button"

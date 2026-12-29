@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { SupportScreen } from "@/components/shell/support-screen";
+import { CancelSettingsForm } from "@/features/cancellations/components/cancel-settings-form";
+import { cancelSettings } from "@/features/cancellations/queries";
 import { PaymentSettingsForm } from "@/features/payments/components/payment-settings-form";
 import { PaymentsTabs } from "@/features/payments/components/payments-tabs";
 import { getPaymentSettings } from "@/features/payments/queries";
@@ -20,22 +22,25 @@ export async function generateMetadata(): Promise<Metadata> {
 
 // Payment settings (spec 0008, AC-21), owner only: the club QR, payee names
 // and bank details, then the notice settings (spec 0009, AC-23) and the
-// waitlist settings (spec 0010, AC-25). A helper or player sees "Owners only".
+// waitlist settings (spec 0010, AC-25) and the cancel rules (spec 0011,
+// AC-32). A helper or player sees "Owners only".
 export default async function PaymentSettingsPage() {
   const caller = await getCaller();
   if (caller.kind !== "person") {
     redirect(signInPath("/admin/settings/payments"));
   }
-  const [settings, notices, waitlist, t] = await Promise.all([
+  const [settings, notices, waitlist, cancel, t] = await Promise.all([
     getPaymentSettings(caller),
     noticeSettings(caller),
     waitlistSettings(caller),
+    cancelSettings(caller),
     getTranslations("payments.settings"),
   ]);
   if (
     settings === undefined ||
     notices === undefined ||
-    waitlist === undefined
+    waitlist === undefined ||
+    cancel === undefined
   ) {
     return (
       <SupportScreen
@@ -56,6 +61,7 @@ export default async function PaymentSettingsPage() {
       <PaymentSettingsForm initial={settings} />
       <NoticeSettingsForm initial={notices} />
       <WaitlistSettingsForm initial={waitlist} />
+      <CancelSettingsForm initial={cancel} />
     </div>
   );
 }

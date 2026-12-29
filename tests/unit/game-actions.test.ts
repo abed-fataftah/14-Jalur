@@ -43,6 +43,7 @@ const FORM = {
   repeatWeekly: true,
   paymentTiming: "first",
   holdMinutes: 120,
+  cancelHours: 24,
 };
 
 beforeEach(() => {
@@ -78,6 +79,7 @@ describe("createGame", () => {
       name: "Friday futsal",
       payment_timing: "first",
       hold_minutes: 120,
+      cancel_hours: 24,
     });
     expect(trackEvent).toHaveBeenCalledWith("game_created");
     expect(revalidatePath).toHaveBeenCalledWith("/");

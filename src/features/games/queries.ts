@@ -11,6 +11,10 @@ import {
   localParts,
   type AutoName,
 } from "@/lib/game-time";
+import {
+  getLeaveTerms,
+  type LeaveTerms,
+} from "@/features/cancellations/queries";
 import type { PaymentTiming } from "@/features/games/schemas";
 import {
   getWaitlist,
@@ -127,6 +131,8 @@ export type GameView = GameBase & {
   readonly paymentTiming: PaymentTiming;
   /** The hold length in minutes; undefined for pay later. */
   readonly holdMinutes: number | undefined;
+  /** Hours before kickoff when free leaving ends (spec 0011, AC-1). */
+  readonly cancelHours: number;
 };
 
 /** The player game page (spec 0006, AC-1): the view plus who plays and who is asking. */
@@ -141,6 +147,8 @@ export type BookingGameView = GameView & {
   readonly viewer: GameViewer | undefined;
   /** The waitlist as this caller may see it (spec 0010, AC-27). */
   readonly waitlist: WaitlistView;
+  /** Free leaving and late drops as this caller may see them (spec 0011). */
+  readonly leave: LeaveTerms | undefined;
 };
 
 /** A game as the edit form and the owner view need it (AC-6, AC-14). */
@@ -166,6 +174,8 @@ type SpotRow = {
     readonly id: string;
     readonly person_id: string;
     readonly status: string;
+    readonly free_until: string;
+    readonly hold_until: string | null;
   }[];
   readonly waitlist_offers: readonly { readonly status: string }[];
 };
@@ -187,16 +197,26 @@ type GameRow = {
 };
 
 const GAME_COLUMNS =
-  "id, name, starts_at, duration_minutes, players_per_side, formation, player_limit, price_sen, positions_matter, status, payment_timing, hold_minutes, spots (slot_no, role, status, bookings (id, person_id, status), waitlist_offers (status))";
+  "id, name, starts_at, duration_minutes, players_per_side, formation, player_limit, price_sen, positions_matter, status, payment_timing, hold_minutes, spots (slot_no, role, status, bookings (id, person_id, status, free_until, hold_until), waitlist_offers (status))";
 
 /** The active booking on a spot, if any. Pure. */
-function holderOf(
-  spot: SpotRow,
-): { readonly personId: string; readonly bookingId: string } | undefined {
+function holderOf(spot: SpotRow):
+  | {
+      readonly personId: string;
+      readonly bookingId: string;
+      readonly freeUntil: string;
+      readonly holdUntil: string | undefined;
+    }
+  | undefined {
   const booking = spot.bookings.find((row) => row.status === "active");
   return booking === undefined
     ? undefined
-    : { personId: booking.person_id, bookingId: booking.id };
+    : {
+        personId: booking.person_id,
+        bookingId: booking.id,
+        freeUntil: booking.free_until,
+        holdUntil: booking.hold_until ?? undefined,
+      };
 }
 
 /** When held keeper spots open: the start minus the keeper hours. Pure. */
@@ -330,7 +350,7 @@ async function readGame(gameId: string) {
   const { data, error } = await createSupabaseAdminClient()
     .from("games")
     .select(
-      `${GAME_COLUMNS}, club_id, keepers_open_hours, version, field_id, field_cost_sen, series_id, fields (name, address, map_url), game_series (stopped_at)`,
+      `${GAME_COLUMNS}, club_id, keepers_open_hours, cancel_hours, version, field_id, field_cost_sen, series_id, fields (name, address, map_url), game_series (stopped_at)`,
     )
     .eq("id", gameId)
     .eq("spots.bookings.status", "active")
@@ -363,6 +383,7 @@ function toView(
     })),
     bookedCount: open.filter(isTaken).length,
     keepersOpenHours: row.keepers_open_hours,
+    cancelHours: row.cancel_hours,
     keepersOpenAt: keepersOpenAt(
       row.starts_at,
       row.positions_matter,
@@ -406,10 +427,11 @@ export async function getGame(
   caller: Caller,
   gameId: string,
 ): Promise<BookingGameView | undefined> {
-  const [{ name }, row, waitlist] = await Promise.all([
+  const [{ name }, row, waitlist, leave] = await Promise.all([
     namer(),
     readGame(gameId),
     getWaitlist(caller, gameId),
+    getLeaveTerms(caller, gameId),
   ]);
   if (row === undefined) {
     return undefined;
@@ -480,6 +502,7 @@ export async function getGame(
             active: member.status === "active",
           },
     waitlist,
+    leave,
   };
 }
 
@@ -551,6 +574,11 @@ export type OwnerBooking = {
   readonly walkUp: boolean;
   /** The last 4 digits of the person's phone, when they have one. */
   readonly last4: string | undefined;
+  /**
+   * Their free time is over and no pay first hold is running, so Remove
+   * offers "They dropped late" (spec 0011, AC-8). Postgres checks again.
+   */
+  readonly mayMarkLate: boolean;
 };
 
 /** The owner game view (spec 0006, AC-12): the game, who is in, and which tools show. */
@@ -616,6 +644,7 @@ export async function getOwnerGame(
       name: member?.name ?? "",
       walkUp: member?.walkUp === true,
       last4: member?.phone === undefined ? undefined : lastFour(member.phone),
+      mayMarkLate: mayMarkLate(holder, row.starts_at, new Date()),
     };
   });
   const names = new Map(bookings.map((booking) => [booking.slotNo, booking]));
@@ -646,6 +675,27 @@ export async function getOwnerGame(
     canEdit,
     ended: gameEnd(row.starts_at, row.duration_minutes) <= new Date(),
   };
+}
+
+/**
+ * Before kickoff, with free time over and no hold still running: a removal
+ * may be a late drop (spec 0011, AC-8). Pure.
+ */
+export function mayMarkLate(
+  booking: {
+    readonly freeUntil: string;
+    readonly holdUntil: string | undefined;
+  },
+  startsAt: string,
+  now: Date,
+): boolean {
+  const at = now.getTime();
+  return (
+    at < new Date(startsAt).getTime() &&
+    at >= new Date(booking.freeUntil).getTime() &&
+    (booking.holdUntil === undefined ||
+      new Date(booking.holdUntil).getTime() <= at)
+  );
 }
 
 /** Name, kind and phone of members in the club, for the owner view. */

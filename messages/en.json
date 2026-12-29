@@ -264,7 +264,8 @@
     "spot_free": "A spot is free now. Pick it on the pitch.",
     "already_waiting": "Already on the waitlist for this game.",
     "not_waiting": "Not on the waitlist any more.",
-    "spot_gone": "That spot just went."
+    "spot_gone": "That spot just went.",
+    "cutoff_passed": "Your free time to leave just ended. Check what you would owe, then decide."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -515,7 +516,24 @@
     "playerCard": "{name}'s card",
     "cardHint": "Drag your card onto an open spot. Or press Space to pick it up, the arrow keys to choose a spot, and Space again to drop it.",
     "dragToMove": "Drag your card to move to another spot.",
-    "keepersWhen": "{weekday} {time}"
+    "keepersWhen": "{weekday} {time}",
+    "freeWhen": "{weekday} {day} {month}, {time}",
+    "freeUntil": "Free to leave until {when}",
+    "freeAfterBooking": "Free to leave for 30 minutes after you book",
+    "cantCome": "I can't come",
+    "cantComeShort": "Can't come",
+    "leaveConfirmBodyUntil": "You can leave free until {when}. Your spot opens for someone else.",
+    "lateTitle": "Can't come?",
+    "lateOwes": {
+      "free_if_refilled": "You owe {amount} unless someone books after you.",
+      "full": "You still owe {amount}.",
+      "part": "You owe {amount}, {percent}% of your price."
+    },
+    "lateNothing": "This game is free, so you owe nothing.",
+    "lateSpotGoes": "Your spot goes to the next player on the waitlist.",
+    "lateConfirm": "I can't come",
+    "leftLate": "You dropped out. You owe {amount}.",
+    "leftLateFree": "You dropped out."
   },
   "gameForm": {
     "new": "New game",
@@ -585,7 +603,8 @@
       "startStep": "Pick a start from 6:00 to 23:45, on the quarter hour.",
       "maxMoney": "Type an amount from 0 to 9999.99, like 15 or 12.50.",
       "nameLong": "Keep the name to 60 letters or fewer.",
-      "keeperHours": "Pick a whole number of hours from {min} to {max}."
+      "keeperHours": "Pick a whole number of hours from {min} to {max}.",
+      "cancelHours": "Use {min} to {max} hours."
     },
     "leave": {
       "title": "Leave without saving?",
@@ -610,7 +629,10 @@
       "cancel": "Cancel",
       "added": "Field added",
       "mapUrlInvalid": "Paste a link that starts with https://"
-    }
+    },
+    "cancelHours": "Free to leave until, in hours before kickoff",
+    "cancelHoursHelp": "After this a player who drops out owes under the club's late rule. 0 means free until kickoff. A shorter time never takes free time away from people already booked.",
+    "cancelHoursAt": "That is {weekday} {day} {month}, {time}"
   },
   "ownerGame": {
     "booked": "{n} of {limit} booked",
@@ -688,7 +710,9 @@
       "title": "Remove {name}?",
       "body": "Their spot opens for someone else.",
       "confirm": "Remove",
-      "done": "{name} removed"
+      "done": "{name} removed",
+      "droppedLate": "They dropped late",
+      "droppedLateHelp": "Their free time is over. They owe under the club's late rule, and their spot goes to the waitlist."
     },
     "swap": {
       "title": "Swap {a} and {b}?",
@@ -721,7 +745,9 @@
         "removed": "Removed {name} from spot {slot}",
         "cancelled": "{name} left spot {slot}",
         "removedGame": "Removed {name} from the game",
-        "cancelledGame": "{name} left the game"
+        "cancelledGame": "{name} left the game",
+        "cancelledLate": "{name} dropped out of spot {slot} late and owes {amount}",
+        "removedLate": "Removed {name} from spot {slot} as a late drop, owing {amount}"
       },
       "booking_placed": {
         "member": "Booked {name} on spot {slot}",
@@ -756,7 +782,8 @@
           "name": "the name",
           "keepers_open_hours": "when keeper spots open",
           "payment_timing": "when players pay",
-          "hold_minutes": "the time to pay"
+          "hold_minutes": "the time to pay",
+          "cancel_hours": "when free leaving ends"
         }
       },
       "game_cancelled": {
@@ -835,7 +862,18 @@
       },
       "waitlist_moved": "Moved {name} on the waitlist from number {from} to number {to}",
       "waitlist_removed": "Removed {name} from the waitlist",
-      "waitlist_settings_changed": "Set waitlist offers to {minutes, plural, one {# minute} other {# minutes}}, and told everyone at once from {hours, plural, one {# hour} other {# hours}} before kickoff"
+      "waitlist_settings_changed": "Set waitlist offers to {minutes, plural, one {# minute} other {# minutes}}, and told everyone at once from {hours, plural, one {# hour} other {# hours}} before kickoff",
+      "booking_expired_late": "Spot {slot} freed late: {name} did not pay in time and owes {amount}",
+      "late_drop_refilled": {
+        "refilled": "{name} no longer owes {amount}: someone took a spot after their late drop",
+        "cameBack": "{name} booked again, so their late drop of {amount} is gone"
+      },
+      "cancel_settings_changed": "Set free leaving to {hours, plural, one {# hour} other {# hours}} before kickoff, and late drops to {rule}",
+      "lateRule": {
+        "free_if_refilled": "owe until someone books after them",
+        "full": "always owe",
+        "part": "owe {percent}%"
+      }
     },
     "confirm": {
       "title": "Undo this?",
@@ -933,7 +971,8 @@
       "title": "Your payment",
       "owes": "{amount} to pay",
       "pay": "Pay",
-      "sendAgain": "Send again"
+      "sendAgain": "Send again",
+      "droppedLate": "You dropped out late"
     },
     "tabs": {
       "label": "Payments",
@@ -1138,7 +1177,10 @@
       },
       "openReceipt": "Open {name}'s receipt",
       "addReceipt": "Add receipt for {name}",
-      "cashWith": "Cash with {name}"
+      "cashWith": "Cash with {name}",
+      "droppedTitle": "Dropped late",
+      "droppedHelp": "They left after their free time. Each one owes under the late rule until it is paid or someone refills their spot.",
+      "refilledBy": "Refilled by {name}, owes nothing"
     },
     "money": {
       "title": "My money",
@@ -1629,6 +1671,37 @@
       "save": "Save waitlist settings",
       "saving": "Saving",
       "saved": "Waitlist settings saved."
+    }
+  },
+  "cancellations": {
+    "settings": {
+      "title": "Cancel rules",
+      "intro": "How late players can leave for free, and what they owe when they drop out after that. A change applies to games made after it and to later drop outs.",
+      "hours": "Free to leave until, in hours before kickoff",
+      "hoursHelp": "New games start with this. 0 means players can leave free until kickoff. Each game can change it.",
+      "rule": "When someone drops out late",
+      "rules": {
+        "free_if_refilled": {
+          "name": "They owe until someone books after them",
+          "help": "Once a new player books and keeps the spot past their own free time, the late player owes nothing."
+        },
+        "full": {
+          "name": "They always owe the full price",
+          "help": "The charge stays, even if the spot fills again."
+        },
+        "part": {
+          "name": "They owe part of the price",
+          "help": "The charge shrinks to the percent below, rounded to the nearest 10 sen."
+        }
+      },
+      "percent": "Percent they owe",
+      "percentHelp": "From 1 to 99.",
+      "handOver": "Players can give their spot to a friend",
+      "handOverHelp": "The friend takes the spot and the price. Leaving free still ends at the same time.",
+      "invalid": "Free leaving takes {minHours} to {maxHours} hours, and the percent {minPercent} to {maxPercent}.",
+      "save": "Save cancel rules",
+      "saving": "Saving…",
+      "saved": "Cancel rules saved."
     }
   }
 }

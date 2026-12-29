@@ -582,6 +582,8 @@ const boardRowSchema = z.object({
   waiting_proof_id: optionalId,
   can_add_receipt: z.boolean(),
   hold_until: optionalText,
+  dropped_late_at: optionalText,
+  refilled_by_name: optionalText,
 });
 
 const boardSchema = z.object({
@@ -617,6 +619,10 @@ export type BoardRow = {
   readonly cashWithName: string | undefined;
   /** "Paid cash" shows: cash over the payer (AC-23). */
   readonly canRecordCash: boolean;
+  /** When the player dropped late: the booking ended, its charge stays (spec 0011, AC-9). */
+  readonly droppedLateAt: string | undefined;
+  /** Who refilled the late drop, so it no longer owes (AC-6). */
+  readonly refilledByName: string | undefined;
 };
 
 /** A game's paid and unpaid board with its counts and totals. */
@@ -668,6 +674,8 @@ export async function getGameBoard(
         payerPersonId: row.payer_person_id,
         cashWithName: row.cash_with_name,
         canRecordCash: row.can_record_cash,
+        droppedLateAt: row.dropped_late_at,
+        refilledByName: row.refilled_by_name,
       })),
       counts: {
         paid: parsed.paid,
@@ -1023,9 +1031,14 @@ export type MyBookingPay = {
   readonly owedSen: number;
   readonly paidByName: string | undefined;
   readonly rejectReason: RejectReason | undefined;
+  /** The booking ended in a late drop and still has its charge (spec 0011, AC-9). */
+  readonly droppedLate: boolean;
 };
 
-/** The money state of the caller's own booking in a game, or undefined. */
+/**
+ * The money state of the caller's own booking in a game: the active one,
+ * else a late drop that still has its charge. Undefined when neither.
+ */
 export async function getMyBookingPay(
   caller: Caller,
   gameId: string,
@@ -1050,6 +1063,7 @@ export async function getMyBookingPay(
     owedSen: Number(row.owed_sen),
     paidByName: row.paid_by_name ?? undefined,
     rejectReason: reason.parse(row.reject_reason),
+    droppedLate: row.dropped_late === true,
   };
 }
 

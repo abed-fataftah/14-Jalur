@@ -90,6 +90,7 @@ export async function createGame(
     name: game.name,
     payment_timing: game.paymentTiming,
     hold_minutes: game.holdMinutes,
+    cancel_hours: game.cancelHours,
   });
   if (error) {
     return failFromDatabase(error, "createGame");
@@ -143,6 +144,7 @@ export async function updateGame(
     name: game.name,
     payment_timing: game.paymentTiming,
     hold_minutes: game.holdMinutes,
+    cancel_hours: game.cancelHours,
   });
   if (error) {
     return failFromDatabase(error, "updateGame");

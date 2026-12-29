@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
 import { cn } from "cn";
 import {
   AlertDialog,
@@ -28,6 +28,8 @@ type ConfirmDialogProps = {
   readonly safeLabel: string;
   readonly choices: readonly ConfirmChoice[];
   readonly busy: boolean;
+  /** More content under the text, such as a switch. */
+  readonly extra?: ReactNode;
 };
 
 /**
@@ -43,6 +45,7 @@ export function ConfirmDialog({
   safeLabel,
   choices,
   busy,
+  extra,
 }: ConfirmDialogProps) {
   const safeRef = useRef<HTMLButtonElement>(null);
 
@@ -56,6 +59,7 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{body}</AlertDialogDescription>
         </AlertDialogHeader>
+        {extra}
         <AlertDialogFooter className="sm:flex-wrap">
           <AlertDialogCancel ref={safeRef} disabled={busy}>
             {safeLabel}

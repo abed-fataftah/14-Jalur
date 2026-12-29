@@ -104,6 +104,8 @@ export const ERROR_MESSAGE_KEYS = {
   already_waiting: "errors.already_waiting",
   not_waiting: "errors.not_waiting",
   spot_gone: "errors.spot_gone",
+  // Cancel rules, no shows and credits (spec 0011).
+  cutoff_passed: "errors.cutoff_passed",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

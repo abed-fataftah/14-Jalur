@@ -30,6 +30,7 @@ const VALID: GameFormValues = {
   repeatWeekly: false,
   paymentTiming: "later",
   holdMinutes: 60,
+  cancelHours: 24,
 };
 
 function errorsOf(changes: Partial<GameFormValues>) {
@@ -59,6 +60,7 @@ describe("checkGameForm: a valid form", () => {
         repeatWeekly: false,
         paymentTiming: "later",
         holdMinutes: undefined,
+        cancelHours: 24,
       },
     });
   });
@@ -211,6 +213,7 @@ describe("FORM_ORDER (AC-16)", () => {
       "fieldCost",
       "keepersOpenHours",
       "holdMinutes",
+      "cancelHours",
     ]);
   });
 });

@@ -13,6 +13,7 @@ import { StatusChip } from "@/components/status-chip";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Switch } from "@/components/ui/switch";
 import type { OwnerBooking, OwnerGameView } from "@/features/games/queries";
 import type { ActionResult } from "@/lib/errors";
 import {
@@ -88,6 +89,8 @@ export function OwnerGameBooking({
   const [addWaitingOpen, setAddWaitingOpen] = useState(false);
   const [override, setOverride] = useState<Override | undefined>(undefined);
   const [removing, setRemoving] = useState<OwnerBooking | undefined>(undefined);
+  // "They dropped late" in the Remove dialog: off each time it opens (spec 0011, AC-8).
+  const [removeLate, setRemoveLate] = useState(false);
   const [swap, setSwap] = useState<Swap | undefined>(undefined);
   const [announcement, setAnnouncement] = useState("");
   const [, startTransition] = useTransition();
@@ -228,13 +231,14 @@ export function OwnerGameBooking({
     });
   };
 
-  const remove = (booking: OwnerBooking) => {
+  const remove = (booking: OwnerBooking, droppedLate: boolean) => {
     setSaving({ bookingId: booking.bookingId, slotNo: undefined });
     startTransition(async () => {
       const result = await removeBooking({
         requestId: crypto.randomUUID(),
         gameId: game.id,
         bookingId: booking.bookingId,
+        droppedLate,
       }).catch(() => undefined);
       // After the await: commit with the refreshed page the action brings.
       startTransition(() => {
@@ -529,7 +533,10 @@ export function OwnerGameBooking({
                   tools={writable}
                   busy={saving !== undefined}
                   onMove={() => setMoving(booking)}
-                  onRemove={() => setRemoving(booking)}
+                  onRemove={() => {
+                    setRemoveLate(false);
+                    setRemoving(booking);
+                  }}
                 />
               ))}
             </ol>
@@ -703,10 +710,28 @@ export function OwnerGameBooking({
         confirmLabel={t("ownerGame.remove.confirm")}
         onConfirm={() => {
           if (removing !== undefined) {
-            remove(removing);
+            remove(removing, removing.mayMarkLate && removeLate);
           }
         }}
         busy={saving !== undefined}
+        extra={
+          removing?.mayMarkLate === true ? (
+            <label className="flex min-h-11 items-center justify-between gap-4 py-2">
+              <span className="flex flex-col gap-1">
+                <span className="font-semibold">
+                  {t("ownerGame.remove.droppedLate")}
+                </span>
+                <span className="text-text-muted type-small">
+                  {t("ownerGame.remove.droppedLateHelp")}
+                </span>
+              </span>
+              <Switch
+                checked={removeLate}
+                onCheckedChange={(checked) => setRemoveLate(checked)}
+              />
+            </label>
+          ) : undefined
+        }
       />
 
       <ConfirmSheet

@@ -117,6 +117,10 @@ const bookingEndedAfter = z.object({
   status: z.enum(["removed", "cancelled"]),
   reversed_charge_id: z.uuid().optional(),
   amount_sen: sen.optional(),
+  // A late drop (spec 0011, AC-4, AC-8): what is still owed.
+  late: z.boolean().optional(),
+  by_admin: z.boolean().optional(),
+  owes_sen: sen.optional(),
 });
 
 const bookingEnded = z.object({
@@ -144,6 +148,7 @@ export const GAME_COLUMNS = [
   "keepers_open_hours",
   "payment_timing",
   "hold_minutes",
+  "cancel_hours",
 ] as const;
 
 export type GameColumn = (typeof GAME_COLUMNS)[number];
@@ -343,7 +348,29 @@ const bookingExpired = z.object({
     status: z.literal("expired"),
     reversed_charge_id: z.uuid().optional(),
     amount_sen: sen.optional(),
+    late: z.boolean().optional(),
+    owes_sen: sen.optional(),
   }),
+});
+
+const lateDropRefilled = z.object({
+  after: z.object({
+    by_booking_id: z.uuid(),
+    amount_sen: sen,
+    came_back: z.boolean().optional(),
+  }),
+});
+
+const cancelSettings = z.object({
+  cancel_hours: z.number().int().min(0).max(168),
+  late_rule: z.enum(["free_if_refilled", "full", "part"]),
+  late_part_percent: z.number().int().min(1).max(99),
+  hand_over_on: z.boolean(),
+});
+
+const cancelSettingsChanged = z.object({
+  before: cancelSettings,
+  after: cancelSettings,
 });
 
 const blockExemptChanged = z.object({
@@ -511,6 +538,10 @@ export type ActivityChange =
       /** The spot it ended on; undefined on an imported row. */
       readonly slotNo: number | undefined;
       readonly status: "removed" | "cancelled";
+      /** What a late drop left owed (spec 0011); undefined when it was free. */
+      readonly lateOwesSen?: number | undefined;
+      /** An admin marked the late drop (AC-8). */
+      readonly lateByAdmin?: boolean | undefined;
     }
   | {
       readonly action: "charge_added";
@@ -567,7 +598,25 @@ export type ActivityChange =
       /** Set when the cash closed a waiting receipt ("Paid cash instead"). */
       readonly withdrewProof: boolean;
     }
-  | { readonly action: "booking_expired"; readonly slotNo: number }
+  | {
+      readonly action: "booking_expired";
+      readonly slotNo: number;
+      /** What a late expiry left owed (spec 0011, AC-3); undefined when free. */
+      readonly lateOwesSen?: number | undefined;
+    }
+  | {
+      readonly action: "late_drop_refilled";
+      readonly amountSen: number;
+      /** They booked again themselves (AC-7), not someone new (AC-6). */
+      readonly cameBack: boolean;
+    }
+  | {
+      readonly action: "cancel_settings_changed";
+      readonly cancelHours: number;
+      readonly lateRule: "free_if_refilled" | "full" | "part";
+      readonly latePartPercent: number;
+      readonly handOverOn: boolean;
+    }
   | {
       readonly action: "block_exempt_changed";
       readonly personId: string;
@@ -653,6 +702,8 @@ export const ACTIVITY_ACTIONS = [
   "waitlist_moved",
   "waitlist_removed",
   "waitlist_settings_changed",
+  "late_drop_refilled",
+  "cancel_settings_changed",
   "undo",
 ] as const;
 
@@ -732,6 +783,13 @@ export function toActivityChange(
             action: "booking_ended",
             slotNo: shape.data.before.slot_no,
             status: shape.data.after.status,
+            // Only a late drop carries what is owed and who marked it.
+            ...(shape.data.after.late === true
+              ? {
+                  lateOwesSen: shape.data.after.owes_sen ?? 0,
+                  lateByAdmin: shape.data.after.by_admin === true,
+                }
+              : {}),
           }
         : undefined;
     }
@@ -947,7 +1005,35 @@ export function toActivityChange(
     case "booking_expired": {
       const shape = bookingExpired.safeParse({ before, after });
       return shape.success
-        ? { action: "booking_expired", slotNo: shape.data.before.slot_no }
+        ? {
+            action: "booking_expired",
+            slotNo: shape.data.before.slot_no,
+            ...(shape.data.after.late === true
+              ? { lateOwesSen: shape.data.after.owes_sen ?? 0 }
+              : {}),
+          }
+        : undefined;
+    }
+    case "late_drop_refilled": {
+      const shape = lateDropRefilled.safeParse({ after });
+      return shape.success
+        ? {
+            action: "late_drop_refilled",
+            amountSen: shape.data.after.amount_sen,
+            cameBack: shape.data.after.came_back === true,
+          }
+        : undefined;
+    }
+    case "cancel_settings_changed": {
+      const shape = cancelSettingsChanged.safeParse({ before, after });
+      return shape.success
+        ? {
+            action: "cancel_settings_changed",
+            cancelHours: shape.data.after.cancel_hours,
+            lateRule: shape.data.after.late_rule,
+            latePartPercent: shape.data.after.late_part_percent,
+            handOverOn: shape.data.after.hand_over_on,
+          }
         : undefined;
     }
     case "block_exempt_changed": {

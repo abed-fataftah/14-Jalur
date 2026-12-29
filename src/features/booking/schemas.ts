@@ -19,10 +19,14 @@ export const moveSpotSchema = z.object({
   slotNo,
 });
 
-/** Leave a game before kickoff (AC-6). */
+/**
+ * Leave a game before kickoff (AC-6). After free time the "I can't come"
+ * dialog sends acceptLate, which makes it a late drop (spec 0011, AC-4).
+ */
 export const leaveGameSchema = z.object({
   requestId: z.uuid(),
   gameId: z.uuid(),
+  acceptLate: z.boolean().optional(),
 });
 
 /** A phone as the owner types it: a country and the number after its code. */
@@ -72,6 +76,8 @@ export const removeBookingSchema = z.object({
   requestId: z.uuid(),
   gameId: z.uuid(),
   bookingId: z.uuid(),
+  /** "They dropped late": the removal is a late drop (spec 0011, AC-8). */
+  droppedLate: z.boolean().optional(),
 });
 
 /**

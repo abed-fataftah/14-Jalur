@@ -211,10 +211,11 @@ describe("leaveGame (AC-6)", () => {
 
     const result = await leaveGame({ requestId: REQUEST_ID, gameId: GAME_ID });
 
-    expect(result).toEqual({ ok: true, data: undefined });
+    expect(result).toEqual({ ok: true, data: { late: false, owesSen: 0 } });
     expect(rpc).toHaveBeenCalledWith("leave_game", {
       request_id: REQUEST_ID,
       game_id: GAME_ID,
+      accept_late: false,
     });
     expect(trackEvent).toHaveBeenCalledWith("booking_left");
     expect(revalidatePath).toHaveBeenCalledWith(`/g/${GAME_ID}`);
@@ -506,6 +507,7 @@ describe("removeBooking (AC-15)", () => {
     expect(rpc).toHaveBeenCalledWith("admin_remove_booking", {
       request_id: REQUEST_ID,
       booking_id: BOOKING_ID,
+      dropped_late: false,
     });
     expect(trackEvent).toHaveBeenCalledWith("booking_removed");
     expect(revalidatePath).toHaveBeenCalledWith(`/admin/games/${GAME_ID}`);

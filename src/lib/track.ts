@@ -47,7 +47,10 @@ export type TrackEventName =
   | "waitlist_joined"
   | "waitlist_left"
   | "waitlist_offer_taken"
-  | "waitlist_answered";
+  | "waitlist_answered"
+  // Cancel rules, no shows and credits (spec 0011).
+  | "late_drop"
+  | "cancel_settings_saved";
 
 /** What an event may carry besides its name: codes, never personal data. */
 export type TrackEventDetail = Readonly<Record<string, string>>;

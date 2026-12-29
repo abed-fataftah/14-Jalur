@@ -1,7 +1,7 @@
 # 0011. Cancel rules, no shows and credits
 
 **Date**: 2026-12-29
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 

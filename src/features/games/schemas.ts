@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CANCEL_HOURS } from "@/features/cancellations/schemas";
 import { ringgitToSen } from "@/lib/money";
 import { parseFormation } from "@/lib/pitch/formations";
 
@@ -35,7 +36,8 @@ export type GameFormField =
   | "price"
   | "fieldCost"
   | "keepersOpenHours"
-  | "holdMinutes";
+  | "holdMinutes"
+  | "cancelHours";
 
 /** A message key under one field, with the values it needs. */
 export type FieldError = {
@@ -46,6 +48,7 @@ export type FieldError = {
     | "gameForm.err.spotRange"
     | "gameForm.err.nameLong"
     | "gameForm.err.keeperHours"
+    | "gameForm.err.cancelHours"
     | "gameForm.err.past"
     | "gameForm.err.spotsLow"
     | "errors.invalid_formation"
@@ -91,6 +94,8 @@ export const gameFormSchema = z
     paymentTiming: z.enum(PAYMENT_TIMINGS),
     /** The hold length; kept while pay later is chosen, sent only for pay first. */
     holdMinutes: z.number(),
+    /** Hours before kickoff when free leaving ends (spec 0011, AC-1). */
+    cancelHours: z.number(),
   })
   .superRefine((form, ctx) => {
     const issue = (
@@ -166,6 +171,16 @@ export const gameFormSchema = z
     if (!HOLD_MINUTES.some((minutes) => minutes === form.holdMinutes)) {
       issue("holdMinutes", "errors.invalid_input");
     }
+    if (
+      !Number.isInteger(form.cancelHours) ||
+      form.cancelHours < CANCEL_HOURS.min ||
+      form.cancelHours > CANCEL_HOURS.max
+    ) {
+      issue("cancelHours", "gameForm.err.cancelHours", {
+        min: CANCEL_HOURS.min,
+        max: CANCEL_HOURS.max,
+      });
+    }
   });
 
 export type GameFormValues = z.infer<typeof gameFormSchema>;
@@ -188,6 +203,7 @@ export type GameDetails = {
   readonly paymentTiming: PaymentTiming;
   /** Set exactly when paymentTiming is "first". */
   readonly holdMinutes: number | undefined;
+  readonly cancelHours: number;
 };
 
 export type GameFormCheck =
@@ -207,6 +223,7 @@ const FIELDS: readonly GameFormField[] = [
   "fieldCost",
   "keepersOpenHours",
   "holdMinutes",
+  "cancelHours",
 ];
 
 function asField(value: unknown): GameFormField | undefined {
@@ -275,6 +292,7 @@ export function checkGameForm(input: unknown): GameFormCheck {
       paymentTiming: form.paymentTiming,
       holdMinutes:
         form.paymentTiming === "first" ? form.holdMinutes : undefined,
+      cancelHours: form.cancelHours,
     },
   };
 }

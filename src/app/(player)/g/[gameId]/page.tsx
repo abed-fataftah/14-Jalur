@@ -7,7 +7,10 @@ import { cn } from "cn";
 import { StatusChip } from "@/components/status-chip";
 import { buttonVariants } from "@/components/ui/button";
 import { CountChange } from "@/features/booking/components/count-change";
-import { GameBooking } from "@/features/booking/components/game-booking";
+import {
+  GameBooking,
+  type LeaveWords,
+} from "@/features/booking/components/game-booking";
 import { spotFromAddress } from "@/features/booking/schemas";
 import { getGame, type BookingGameView } from "@/features/games/queries";
 import { gameIdSchema } from "@/features/games/schemas";
@@ -18,7 +21,7 @@ import { getMyBookingPay, getMyPayStatus } from "@/features/payments/queries";
 import { holdsPower } from "@/lib/auth/admin-gate";
 import { getCaller } from "@/lib/auth/caller";
 import { getClubSettings } from "@/lib/club";
-import { dateWords } from "@/lib/game-time";
+import { dateWords, type DateWords } from "@/lib/game-time";
 import { formatMoney } from "@/lib/money";
 
 /** The game behind an address, or undefined when the id is not a valid id or there is no game. */
@@ -121,6 +124,11 @@ export default async function GamePage({
     offer === undefined
       ? undefined
       : dateWords(offer.expiresAt, timeZone, locale);
+  const leaveWords = leaveWordsFor(game, {
+    when: (at) => t("freeWhen", whenParts(dateWords(at, timeZone, locale))),
+    money: (sen) => formatMoney(sen, currency, locale),
+    t,
+  });
   const started = game.started;
   const cancelled = game.status === "cancelled";
   const readOnlyLine = cancelled
@@ -185,7 +193,7 @@ export default async function GamePage({
             className="flex flex-col gap-3 rounded-md bg-surface-2 p-4"
           >
             <h2 id="my-pay" className="type-label">
-              {tPay("title")}
+              {myPay.droppedLate ? tPay("droppedLate") : tPay("title")}
             </h2>
             <div className="flex flex-wrap items-center gap-3">
               <PayStateChip
@@ -321,6 +329,73 @@ export default async function GamePage({
             ? undefined
             : formatMoney(owedSen, currency, locale),
       }}
+      leaveWords={leaveWords}
     />
   );
+}
+
+function whenParts(words: DateWords) {
+  return {
+    weekday: words.weekdayShort,
+    day: words.day,
+    month: words.monthShort,
+    time: words.time,
+  };
+}
+
+type LeaveTools = {
+  readonly when: (at: string) => string;
+  readonly money: (sen: number) => string;
+  readonly t: Awaited<ReturnType<typeof getTranslations<"game">>>;
+};
+
+/**
+ * The leaving lines for this caller (spec 0011, AC-2, AC-4): the exact free
+ * until time before booking and on the booking, left out once it has passed
+ * and on a free game, and what a late drop would owe under the club's rule.
+ */
+function leaveWordsFor(
+  game: BookingGameView,
+  { when, money, t }: LeaveTools,
+): LeaveWords {
+  const terms = game.leave;
+  const mine = terms?.mine;
+  const now = Date.now();
+  const ahead = (at: string): boolean => new Date(at).getTime() > now;
+  const ifBooked = terms?.freeUntilIfBooked;
+  const beforeBooking =
+    terms === undefined || game.priceSen === 0
+      ? undefined
+      : ifBooked === undefined
+        ? t("freeAfterBooking")
+        : ahead(ifBooked)
+          ? t("freeUntil", { when: when(ifBooked) })
+          : undefined;
+  const onBooking =
+    mine === undefined ||
+    mine.chargedSen === 0 ||
+    mine.late ||
+    !ahead(mine.freeUntil)
+      ? undefined
+      : t("freeUntil", { when: when(mine.freeUntil) });
+  const owes = mine?.lateOwesSen ?? 0;
+  const oweLine =
+    owes === 0 || terms === undefined
+      ? t("lateNothing")
+      : t(`lateOwes.${terms.lateRule}`, {
+          amount: money(owes),
+          percent: terms.latePartPercent,
+        });
+  return {
+    beforeBooking,
+    onBooking,
+    late: mine?.late === true,
+    freeBody:
+      onBooking === undefined || mine === undefined
+        ? t("leaveConfirmBody")
+        : t("leaveConfirmBodyUntil", { when: when(mine.freeUntil) }),
+    lateBody: `${oweLine} ${t("lateSpotGoes")}`,
+    leftLate:
+      owes === 0 ? t("leftLateFree") : t("leftLate", { amount: money(owes) }),
+  };
 }

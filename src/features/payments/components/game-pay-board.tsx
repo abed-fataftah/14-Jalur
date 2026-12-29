@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ReceiptIcon, UploadIcon } from "lucide-react";
-import { getGameBoard } from "@/features/payments/queries";
+import { getGameBoard, type BoardRow } from "@/features/payments/queries";
 import type { PayState } from "@/features/payments/schemas";
 import type { Caller } from "@/lib/auth/caller";
 import { getClubSettings } from "@/lib/club";
@@ -54,6 +54,90 @@ export async function GamePayBoard({
   ]);
   const money = (sen: number) => formatMoney(sen, currency, locale);
   const { counts } = board.data;
+  // Booked players, then the late drops of this game (spec 0011, AC-9).
+  const booked = board.data.rows.filter(
+    (row) => row.droppedLateAt === undefined,
+  );
+  const dropped = board.data.rows.filter(
+    (row) => row.droppedLateAt !== undefined,
+  );
+  const renderRow = (row: BoardRow) => (
+    <li
+      key={row.bookingId}
+      className="flex flex-col gap-2 border-b border-hairline py-3 md:flex-row md:items-center md:gap-4"
+    >
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="font-semibold">{row.name}</span>
+          <span className="text-text-muted type-small">
+            {t("slot", { slot: row.slotNo })}
+          </span>
+          {row.refilledByName === undefined ? (
+            <PayStateChip
+              state={row.state}
+              paidByName={row.paidByName}
+              rejectReason={row.rejectReason}
+            />
+          ) : (
+            <span className="text-text-muted type-small">
+              {t("refilledBy", { name: row.refilledByName })}
+            </span>
+          )}
+        </span>
+        <span className="text-text-muted tabular-nums type-small">
+          {[
+            row.owedSen > 0
+              ? t("owes", { amount: money(row.owedSen) })
+              : undefined,
+            row.cashWithName === undefined
+              ? row.method === undefined
+                ? undefined
+                : t(`method.${row.method}`)
+              : t("cashWith", { name: row.cashWithName }),
+          ]
+            .filter((part) => part !== undefined)
+            .join(" · ")}
+        </span>
+        {row.holdUntil === undefined ? undefined : (
+          <span className="text-warning tabular-nums type-small">
+            {tHold("boardEnds", {
+              time: dateWords(row.holdUntil, timeZone, locale).time,
+            })}
+          </span>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-x-4">
+        {row.waitingProofId === undefined ? undefined : (
+          <Link
+            href={`/admin/payments?proof=${row.waitingProofId}`}
+            className={ACTION}
+          >
+            <ReceiptIcon aria-hidden="true" className="size-4" />
+            {t("openReceipt", { name: row.name })}
+          </Link>
+        )}
+        {row.canAddReceipt && row.owedSen > 0 ? (
+          <Link
+            href={`/pay?person=${row.personId}&booking=${row.bookingId}`}
+            className={ACTION}
+          >
+            <UploadIcon aria-hidden="true" className="size-4" />
+            {t("addReceipt", { name: row.name })}
+          </Link>
+        ) : undefined}
+        {row.canRecordCash && CASH_STATES.has(row.state) ? (
+          <CashButton
+            look="link"
+            payerPersonId={row.payerPersonId}
+            payerName={row.name}
+            bookingId={row.bookingId}
+            owedSen={row.owedSen}
+            currency={currency}
+          />
+        ) : undefined}
+      </div>
+    </li>
+  );
 
   return (
     <section aria-labelledby="pay-board" className="flex flex-col gap-4">
@@ -100,82 +184,18 @@ export async function GamePayBoard({
         </div>
       </dl>
 
-      {board.data.rows.length === 0 ? (
+      {booked.length === 0 ? (
         <p className="text-text-muted">{t("empty")}</p>
       ) : (
-        <ul className="flex flex-col">
-          {board.data.rows.map((row) => (
-            <li
-              key={row.bookingId}
-              className="flex flex-col gap-2 border-b border-hairline py-3 md:flex-row md:items-center md:gap-4"
-            >
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="font-semibold">{row.name}</span>
-                  <span className="text-text-muted type-small">
-                    {t("slot", { slot: row.slotNo })}
-                  </span>
-                  <PayStateChip
-                    state={row.state}
-                    paidByName={row.paidByName}
-                    rejectReason={row.rejectReason}
-                  />
-                </span>
-                <span className="text-text-muted tabular-nums type-small">
-                  {[
-                    row.owedSen > 0
-                      ? t("owes", { amount: money(row.owedSen) })
-                      : undefined,
-                    row.cashWithName === undefined
-                      ? row.method === undefined
-                        ? undefined
-                        : t(`method.${row.method}`)
-                      : t("cashWith", { name: row.cashWithName }),
-                  ]
-                    .filter((part) => part !== undefined)
-                    .join(" · ")}
-                </span>
-                {row.holdUntil === undefined ? undefined : (
-                  <span className="text-warning tabular-nums type-small">
-                    {tHold("boardEnds", {
-                      time: dateWords(row.holdUntil, timeZone, locale).time,
-                    })}
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-x-4">
-                {row.waitingProofId === undefined ? undefined : (
-                  <Link
-                    href={`/admin/payments?proof=${row.waitingProofId}`}
-                    className={ACTION}
-                  >
-                    <ReceiptIcon aria-hidden="true" className="size-4" />
-                    {t("openReceipt", { name: row.name })}
-                  </Link>
-                )}
-                {row.canAddReceipt && row.owedSen > 0 ? (
-                  <Link
-                    href={`/pay?person=${row.personId}&booking=${row.bookingId}`}
-                    className={ACTION}
-                  >
-                    <UploadIcon aria-hidden="true" className="size-4" />
-                    {t("addReceipt", { name: row.name })}
-                  </Link>
-                ) : undefined}
-                {row.canRecordCash && CASH_STATES.has(row.state) ? (
-                  <CashButton
-                    look="link"
-                    payerPersonId={row.payerPersonId}
-                    payerName={row.name}
-                    bookingId={row.bookingId}
-                    owedSen={row.owedSen}
-                    currency={currency}
-                  />
-                ) : undefined}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <ul className="flex flex-col">{booked.map(renderRow)}</ul>
+      )}
+
+      {dropped.length === 0 ? undefined : (
+        <div className="flex flex-col gap-2">
+          <h3 className="type-h3">{t("droppedTitle")}</h3>
+          <p className="text-text-muted type-small">{t("droppedHelp")}</p>
+          <ul className="flex flex-col">{dropped.map(renderRow)}</ul>
+        </div>
       )}
     </section>
   );

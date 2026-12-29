@@ -26,7 +26,13 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { START_TIMES, calendarWords, clockText } from "@/lib/game-time";
+import {
+  START_TIMES,
+  calendarWords,
+  clockText,
+  dateWords,
+} from "@/lib/game-time";
+import { CANCEL_HOURS } from "@/features/cancellations/schemas";
 import type { ErrorName } from "@/lib/errors";
 import { FORMATION_PRESETS, type PlayersPerSide } from "@/lib/pitch/formations";
 import { spotRoles } from "@/lib/pitch/roles";
@@ -153,6 +159,14 @@ export function GameForm({
   const idOf = (field: GameFormField | string): string => `${prefix}-${field}`;
 
   const [values, setValues] = useState<GameFormValues>(initial);
+  // The exact moment free leaving ends, worked out in club time from the
+  // date and start typed (spec 0011, AC-1). Undefined while either is unset.
+  const cancelAt = cutoffWords(
+    values.localDate,
+    values.localStart,
+    values.cancelHours,
+    locale,
+  );
   const [fields, setFields] = useState(startFields);
   const [errors, setErrors] = useState<GameFormErrors>({});
   const [checked, setChecked] = useState(false);
@@ -853,6 +867,54 @@ export function GameForm({
               </div>
             ) : undefined}
 
+            {/* Free leaving ends this many hours before kickoff (spec 0011, AC-1) */}
+            <div className="flex flex-col gap-2">
+              <label htmlFor={idOf("cancelHours")} className="type-label">
+                {t("cancelHours")}
+              </label>
+              <div className="flex flex-wrap items-center gap-3">
+                <Input
+                  id={idOf("cancelHours")}
+                  type="number"
+                  inputMode="numeric"
+                  min={CANCEL_HOURS.min}
+                  max={CANCEL_HOURS.max}
+                  step={1}
+                  value={
+                    Number.isNaN(values.cancelHours)
+                      ? ""
+                      : String(values.cancelHours)
+                  }
+                  onChange={(event) =>
+                    change({
+                      cancelHours:
+                        event.target.value === ""
+                          ? Number.NaN
+                          : Number(event.target.value),
+                    })
+                  }
+                  className="max-w-40"
+                  aria-invalid={invalid("cancelHours")}
+                  aria-describedby={described(
+                    "cancelHours",
+                    `${idOf("cancelHours")}-help`,
+                  )}
+                />
+                {cancelAt === undefined ? undefined : (
+                  <span className="tabular-nums" aria-live="polite">
+                    {t("cancelHoursAt", cancelAt)}
+                  </span>
+                )}
+              </div>
+              <p
+                id={`${idOf("cancelHours")}-help`}
+                className="text-text-muted type-small"
+              >
+                {t("cancelHoursHelp")}
+              </p>
+              {errorLine("cancelHours")}
+            </div>
+
             {/* Switches, with the keeper hours under positions matter */}
             {(
               [
@@ -1034,4 +1096,44 @@ export function GameForm({
       />
     </div>
   );
+}
+
+/**
+ * The weekday, day, month and time free leaving ends: the typed club date
+ * and start minus the hours, read as club time. Undefined when the date,
+ * start or hours are not usable. Pure.
+ */
+function cutoffWords(
+  localDate: string,
+  localStart: string,
+  hours: number,
+  locale: string,
+):
+  | {
+      readonly weekday: string;
+      readonly day: string;
+      readonly month: string;
+      readonly time: string;
+    }
+  | undefined {
+  const start = new Date(`${localDate}T${localStart}:00Z`);
+  if (
+    Number.isNaN(start.getTime()) ||
+    !Number.isInteger(hours) ||
+    hours < CANCEL_HOURS.min ||
+    hours > CANCEL_HOURS.max
+  ) {
+    return undefined;
+  }
+  const words = dateWords(
+    new Date(start.getTime() - hours * 3_600_000),
+    "UTC",
+    locale,
+  );
+  return {
+    weekday: words.weekdayShort,
+    day: words.day,
+    month: words.monthShort,
+    time: words.time,
+  };
 }

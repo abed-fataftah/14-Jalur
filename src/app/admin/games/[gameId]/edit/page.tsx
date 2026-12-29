@@ -91,6 +91,7 @@ export default async function EditGamePage({
         repeatWeekly: game.series?.running === true,
         paymentTiming: game.paymentTiming,
         holdMinutes: game.holdMinutes ?? DEFAULT_HOLD_MINUTES,
+        cancelHours: game.cancelHours,
       }}
     />
   );

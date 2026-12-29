@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { SupportScreen } from "@/components/shell/support-screen";
+import { clubCancelHours } from "@/features/cancellations/queries";
 import { GameForm } from "@/features/games/components/game-form";
 import { listFields } from "@/features/games/queries";
 import { DEFAULT_HOLD_MINUTES, KEEPER_HOURS } from "@/features/games/schemas";
@@ -35,9 +36,11 @@ export default async function NewGamePage() {
     );
   }
 
-  const [fields, { timeZone }] = await Promise.all([
+  // A new game starts with the club's free leaving hours (spec 0011, AC-1).
+  const [fields, { timeZone }, cancelHours] = await Promise.all([
     listFields(gate.caller),
     getClubSettings(),
+    clubCancelHours(gate.caller.clubId),
   ]);
   const [onlyField] = fields.length === 1 ? fields : [];
 
@@ -63,6 +66,7 @@ export default async function NewGamePage() {
         repeatWeekly: false,
         paymentTiming: "later",
         holdMinutes: DEFAULT_HOLD_MINUTES,
+        cancelHours,
       }}
     />
   );

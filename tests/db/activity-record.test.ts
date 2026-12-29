@@ -78,6 +78,8 @@ const RECORDED_WRAPPERS = [
   "join_waitlist",
   "leave_waitlist",
   "save_waitlist_settings",
+  // Cancel rules, no shows and credits (spec 0011).
+  "save_cancel_settings",
   "system_answer_waitlist",
   "save_notice_settings",
   "save_payment_settings",
@@ -712,6 +714,18 @@ const SCENARIOS: Record<RecordedWrapper, () => Promise<Call>> = {
         request_id,
         offer_minutes: 30,
         rush_hours: 4,
+      }),
+    );
+  },
+  save_cancel_settings: async () => {
+    const { owner } = await clubWithOwner();
+    return run((request_id) =>
+      owner.client.schema("api").rpc("save_cancel_settings", {
+        request_id,
+        cancel_hours: 12,
+        late_rule: "part",
+        late_part_percent: 40,
+        hand_over_on: true,
       }),
     );
   },

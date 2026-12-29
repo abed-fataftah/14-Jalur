@@ -62,6 +62,18 @@ export function useActivitySentence(currency: string): SentenceOf {
         });
       }
       case "booking_ended":
+        if (change.lateOwesSen !== undefined && change.slotNo !== undefined) {
+          return t(
+            change.lateByAdmin === true
+              ? "sentence.booking_ended.removedLate"
+              : "sentence.booking_ended.cancelledLate",
+            {
+              name,
+              slot: change.slotNo,
+              amount: money(change.lateOwesSen),
+            },
+          );
+        }
         // An imported row did not keep the spot.
         return change.slotNo === undefined
           ? t(`sentence.booking_ended.${change.status}Game`, { name })
@@ -229,7 +241,13 @@ export function useActivitySentence(currency: string): SentenceOf {
           amount: money(change.amountSen),
         });
       case "booking_expired":
-        return t("sentence.booking_expired", { name, slot: change.slotNo });
+        return change.lateOwesSen === undefined
+          ? t("sentence.booking_expired", { name, slot: change.slotNo })
+          : t("sentence.booking_expired_late", {
+              name,
+              slot: change.slotNo,
+              amount: money(change.lateOwesSen),
+            });
       case "block_exempt_changed":
         return t(
           change.on
@@ -264,6 +282,20 @@ export function useActivitySentence(currency: string): SentenceOf {
         return t("sentence.waitlist_settings_changed", {
           minutes: change.offerMinutes,
           hours: change.rushHours,
+        });
+      case "late_drop_refilled":
+        return t(
+          change.cameBack
+            ? "sentence.late_drop_refilled.cameBack"
+            : "sentence.late_drop_refilled.refilled",
+          { name, amount: money(change.amountSen) },
+        );
+      case "cancel_settings_changed":
+        return t("sentence.cancel_settings_changed", {
+          hours: change.cancelHours,
+          rule: t(`sentence.lateRule.${change.lateRule}`, {
+            percent: change.latePartPercent,
+          }),
         });
       case "undo":
         return t("undoOf", { sentence: sentence(change.original, people) });

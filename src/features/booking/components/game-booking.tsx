@@ -57,6 +57,8 @@ type Attempt = {
   /** The target spot. Undefined for "Book a spot" (AC-3), leave, join and pass. */
   readonly slotNo: number | undefined;
   readonly status: "saving" | "failed";
+  /** A leave after free time: the player confirmed the late dialog (spec 0011, AC-4). */
+  readonly acceptLate?: boolean;
 };
 
 /** What the screen says while a write is on its way. */
@@ -78,6 +80,22 @@ export type WaitlistWords = {
   readonly owed: string | undefined;
 };
 
+/** Free leaving and late drops in words, made on the server in club time (spec 0011). */
+export type LeaveWords = {
+  /** "Free to leave until …" by the main button before booking; undefined when it does not apply. */
+  readonly beforeBooking: string | undefined;
+  /** The same on your booking while free time lasts. */
+  readonly onBooking: string | undefined;
+  /** Leaving now is a late drop: the button reads "I can't come". */
+  readonly late: boolean;
+  /** The free leave dialog's text. */
+  readonly freeBody: string;
+  /** The late dialog's text: what they will owe under the club's rule. */
+  readonly lateBody: string;
+  /** Said after a late drop. */
+  readonly leftLate: string;
+};
+
 /** The key your own card keeps while it moves, so it glides to the new spot. */
 const OWN_CARD = "me";
 
@@ -92,6 +110,7 @@ type GameBookingProps = {
   /** A visitor pressed Join the waitlist before sign in (spec 0010, AC-3). */
   readonly returnWait: boolean;
   readonly waitlistWords: WaitlistWords;
+  readonly leaveWords: LeaveWords;
 };
 
 /**
@@ -109,6 +128,7 @@ export function GameBooking({
   returnSpot,
   returnWait,
   waitlistWords,
+  leaveWords,
 }: GameBookingProps) {
   const t = useTranslations();
   const router = useRouter();
@@ -125,6 +145,9 @@ export function GameBooking({
   const [attempt, setAttempt] = useState<Attempt | undefined>(undefined);
   const [moving, setMoving] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  // Free time ended while the leave dialog was open (cutoff_passed): show the
+  // late dialog until the fresh page says so too.
+  const [lateSeen, setLateSeen] = useState(false);
   const [viewedSlot, setViewedSlot] = useState<number | undefined>(undefined);
   const [sweepSlot, setSweepSlot] = useState<number | undefined>(undefined);
   const [announcement, setAnnouncement] = useState("");
@@ -147,6 +170,7 @@ export function GameBooking({
   const waiting = waitlist.myRank !== undefined;
   const full = game.spotsLeft === 0;
   const position: SpotRole | undefined = viewer?.favouritePosition;
+  const late = leaveWords.late || lateSeen;
   const ownRole = position === "any" ? undefined : position;
 
   // Fresh data after a live signal: say what changed, unless it was our own write.
@@ -271,7 +295,8 @@ export function GameBooking({
       setSeen((current) => ({ ...current, own: true }));
       if (next.kind === "leave") {
         setLeaveOpen(false);
-        say(t("game.left"));
+        const left = result.data as { readonly late?: boolean } | undefined;
+        say(left?.late === true ? leaveWords.leftLate : t("game.left"));
         return;
       }
       if (next.kind === "join") {
@@ -299,6 +324,13 @@ export function GameBooking({
       router.push(next.kind === "join" ? waitHref : signInHref(next.slotNo));
       return;
     }
+    if (result.error === "cutoff_passed") {
+      // The dialog stays open and turns into the late one (spec 0011, AC-4).
+      setLateSeen(true);
+      say(t(result.messageKey));
+      router.refresh();
+      return;
+    }
     setLeaveOpen(false);
     const tookOffer = offer !== undefined && next.slotNo === offer.slotNo;
     const message =
@@ -321,7 +353,7 @@ export function GameBooking({
       const own = { requestId: next.requestId, gameId: game.id };
       const call: Promise<ActionResult<unknown>> =
         next.kind === "leave"
-          ? leaveGame(own)
+          ? leaveGame({ ...own, acceptLate: next.acceptLate === true })
           : next.kind === "join"
             ? joinWaitlist(own)
             : next.kind === "pass"
@@ -359,6 +391,20 @@ export function GameBooking({
       trackEvent("booking_started");
     }
     send({ kind, requestId: crypto.randomUUID(), slotNo, status: "saving" });
+  };
+
+  /** Leave, free or late, as the dialog the player confirmed said. */
+  const startLeave = (acceptLate: boolean) => {
+    if (saving) {
+      return;
+    }
+    send({
+      kind: "leave",
+      requestId: crypto.randomUUID(),
+      slotNo: undefined,
+      status: "saving",
+      acceptLate,
+    });
   };
 
   const dropOn = (place: DropPlace) => {
@@ -620,6 +666,10 @@ export function GameBooking({
       onKeep={() => setMoving(false)}
       onLeave={() => setLeaveOpen(true)}
       onShare={share}
+      freeLine={
+        booked === undefined ? leaveWords.beforeBooking : leaveWords.onBooking
+      }
+      late={late}
     />
   );
 
@@ -630,6 +680,7 @@ export function GameBooking({
         role={game.positionsMatter ? roleOf(viewedSlot) : "any"}
         isYou={viewed.isYou}
         canChange={viewed.isYou && bookable && !saving}
+        late={late}
         onMove={() => {
           setViewedSlot(undefined);
           setMoving(true);
@@ -813,11 +864,11 @@ export function GameBooking({
       <ConfirmSheet
         open={leaveOpen}
         onOpenChange={setLeaveOpen}
-        title={t("game.leaveConfirmTitle")}
-        body={t("game.leaveConfirmBody")}
+        title={late ? t("game.lateTitle") : t("game.leaveConfirmTitle")}
+        body={late ? leaveWords.lateBody : leaveWords.freeBody}
         safeLabel={t("game.leaveCancel")}
-        confirmLabel={t("game.leaveConfirm")}
-        onConfirm={() => start("leave", undefined)}
+        confirmLabel={late ? t("game.lateConfirm") : t("game.leaveConfirm")}
+        onConfirm={() => startLeave(late)}
         busy={attempt?.kind === "leave" && saving}
       />
 
@@ -860,6 +911,8 @@ type FullCardViewProps = {
   readonly role: SpotRole;
   readonly isYou: boolean;
   readonly canChange: boolean;
+  /** Leaving now is late: the button reads "I can't come" (spec 0011). */
+  readonly late: boolean;
   readonly onMove: () => void;
   readonly onLeave: () => void;
 };
@@ -870,6 +923,7 @@ function FullCardView({
   role,
   isYou,
   canChange,
+  late,
   onMove,
   onLeave,
 }: FullCardViewProps) {
@@ -905,7 +959,7 @@ function FullCardView({
             {t("move")}
           </Button>
           <Button type="button" variant="danger" onClick={onLeave}>
-            {t("leave")}
+            {late ? t("cantCome") : t("leave")}
           </Button>
         </div>
       ) : undefined}
@@ -934,6 +988,10 @@ type BookingActionsProps = {
   readonly onKeep: () => void;
   readonly onLeave: () => void;
   readonly onShare: () => void;
+  /** "Free to leave until …", or undefined when it does not apply (spec 0011, AC-2). */
+  readonly freeLine: string | undefined;
+  /** Leaving now is late: the button reads "I can't come". */
+  readonly late: boolean;
 };
 
 /** The primary and secondary actions for the state the game and the caller are in. */
@@ -954,6 +1012,8 @@ function BookingActions({
   onKeep,
   onLeave,
   onShare,
+  freeLine,
+  late,
 }: BookingActionsProps) {
   const t = useTranslations("game");
   const tAll = useTranslations();
@@ -1024,13 +1084,22 @@ function BookingActions({
                 onClick={onLeave}
                 disabled={saving}
               >
-                <span className="md:hidden">{t("leaveShort")}</span>
-                <span className="hidden md:inline">{t("leave")}</span>
+                <span className="md:hidden">
+                  {late ? t("cantComeShort") : t("leaveShort")}
+                </span>
+                <span className="hidden md:inline">
+                  {late ? t("cantCome") : t("leave")}
+                </span>
               </Button>
             </>
           ) : undefined}
           {shareButton}
         </div>
+        {bookable && freeLine !== undefined ? (
+          <p className="text-text-muted type-small" data-testid="free-line">
+            {freeLine}
+          </p>
+        ) : undefined}
       </div>
     );
   }
@@ -1074,6 +1143,11 @@ function BookingActions({
         )}
         {shareButton}
       </div>
+      {freeLine === undefined || waitlist === "waiting" ? undefined : (
+        <p className="text-text-muted type-small" data-testid="free-line">
+          {freeLine}
+        </p>
+      )}
     </div>
   );
 }

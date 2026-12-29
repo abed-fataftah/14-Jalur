@@ -36,6 +36,8 @@ pnpm owner:set <E.164 phone> "<name>"  # Make that person the club owner (the on
 
 Local sign in needs `supabase/.env` with the Turnstile test secret before the first `pnpm db:start`, see [supabase/README.md](supabase/README.md). Test numbers `+60123456701` to `+60123456740` take the code `123456`.
 
+Database tests leave clubs and sign ins behind. When browser tests time out or lists miss the seed people, run `pnpm db:reset` (it erases all local data) before suspecting the code. Run `pnpm test` and `pnpm e2e` one after the other, never together: they share one database.
+
 ## Specs
 
 Stored in `docs/specs/`. Format: `docs/specs/NNNN-title/index.md` (with `rationale.md` and `verify.md` beside it). Settings made by hand per environment: [docs/setup/environments.md](docs/setup/environments.md).
@@ -53,6 +55,8 @@ Architecture style: Functional.
 - Writes go Server Action, then Zod check, then one `api` wrapper function. Reads go through query functions that take a caller from `getCaller()` as the first argument. The browser never reads a table.
 - Permissions are checked only inside Postgres: each `app` rule function calls `app.require_owner` or `app.require_power(actor, club, power, subject)` (a `payments` or `cash` check must name whose money it is). Roles never come from the session token. Every `api` wrapper granted to `authenticated` first checks `app.session_alive()`. A new column that points at `people` must join the repoint list in `app.merge_people` and `app.undo_merge` (spec 0004).
 - Every write records itself (spec 0007): each `api` function that takes a `request_id` calls `app.record_activity` exactly once, after its own writes, returns `activity_id`, and joins `RECORDED_WRAPPERS` in `tests/db/activity-record.test.ts` (that test fails on a wrapper missing from the list). A new action needs its shape check in `app.record_activity` and its Zod schema and sentence in `src/features/activity/`. `activity` and `activity_people` are add only (`activity_is_final`) and are never repointed by a merge, so test data with activity rows is cancelled, never deleted.
+- Notices (spec 0009): `app.notify` is the only way to make one, called inside the event's transaction after `app.record_activity`. Only the `send_notice` job sends, through `src/lib/notify/`; features never call Twilio. A new kind joins `notices_kind_check` and `NOTICE_KINDS`, and needs its template in `docs/setup/whatsapp-templates.md` and `src/lib/notify/templates.ts` plus its words in `messages/en.json`. `NOTIFY_MODE` defaults to `log`, which sends nothing.
+- Receipt reading (spec 0008): only `src/lib/receipts/` calls Claude, from a job. Without `ANTHROPIC_API_KEY` readings fail as unreadable and the owner checks by eye. Tests never call the API.
 - No visible text inside a component: every string comes from `messages/en.json` through next-intl. Money is whole sen, shown only by `formatMoney()`.
 - Named exports only. Default exports only where Next.js or a tool requires one (page, layout, route and config files).
 - Every exported function in `src/lib/` and in a feature's `actions.ts` and `queries.ts` carries a short doc comment.

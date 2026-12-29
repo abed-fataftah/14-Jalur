@@ -186,14 +186,14 @@ spec [0009](../specs/0009-notifications/index.md) · code in `src/features/notic
 ### 10. Waitlist & auto fill · in-progress
 When a game is full, players join a queue. When a spot opens, the next person gets an offer with a time limit. Stops games running short after late dropouts.
 **Done when:** a player can join and leave the queue, a freed spot is offered in queue order, an ignored offer passes to the next person, and the owner can see and reorder the queue. The waitlist sits on the same pitch screen, so a player drags (or taps) their card onto an empty position or onto the waitlist. Also: the offer timer pauses during quiet hours the owner sets, inside the last hours before kickoff (the owner sets how many) a freed spot goes to the whole waitlist at once and the first to tap gets it, an offer accepted after the cancel cutoff says plainly that the late rules apply, raising the player limit sends offers automatically, and there is one clear rule for a waiting player who has guests.
-spec [0010](../specs/0010-waitlist-auto-fill/index.md)
+spec [0010](../specs/0010-waitlist-auto-fill/index.md) · code in src/features/waitlist/, src/lib/notify/waitlist-reply.ts, supabase/migrations/20261229100000_waitlist.sql
 - [x] Design it (spec): `/architect waitlist & auto fill`
-- [ ] Build it: `/develop waitlist & auto fill`
-  - [ ] Join, get an offer and take it in the app, end to end (AC-1, AC-2, AC-5, AC-6, AC-8, AC-16)
-  - [ ] Every way a spot opens, passing on, the rush window and the news messages (AC-4, AC-7, AC-9 to AC-11, AC-22, AC-23, AC-29)
-  - [ ] Yes and No buttons in WhatsApp (AC-12 to AC-15)
-  - [ ] Owner queue tools and settings (AC-17 to AC-21, AC-24, AC-25)
-  - [ ] Close the surface: drag and keyboard, sign in return, merge, accessibility (AC-3, AC-26 to AC-28)
+- [x] Build it: `/develop waitlist & auto fill`
+  - [x] Join, get an offer and take it in the app, end to end (AC-1, AC-2, AC-5, AC-6, AC-8, AC-16)
+  - [x] Every way a spot opens, passing on, the rush window and the news messages (AC-4, AC-7, AC-9 to AC-11, AC-22, AC-23, AC-29)
+  - [x] Yes and No buttons in WhatsApp (AC-12 to AC-15)
+  - [x] Owner queue tools and settings (AC-17 to AC-21, AC-24, AC-25)
+  - [x] Close the surface: drag and keyboard, sign in return, merge, accessibility (AC-3, AC-26 to AC-28)
 - [ ] Verify it: `/check verify waitlist & auto fill`
 - [ ] Test it: `/test waitlist & auto fill`
 

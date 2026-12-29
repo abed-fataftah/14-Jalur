@@ -1,7 +1,7 @@
 # 0010. Waitlist and auto fill
 
 **Date**: 2026-12-28
-**Status**: Proposed
+**Status**: In Progress
 
 ## Summary
 
@@ -312,11 +312,11 @@ New kinds through `app.notify` (spec 0009). None can be switched off.
 
 Tracer Bullet: first one thin real thread, join, a spot frees, take the offer in the app. Then thicken. Spec 0009 is finished and merged first.
 
-1. **Thread: join, offer, take it in the app.** Migration: both tables, `spots.freed_at`, the `clubs` columns, `app.offer_expiry`, `app.fill_waitlist` (offers, no rush yet), `app.withdraw_offer`, `app.book_person`, the join and leave wrappers, the hooks in `book_spot`, `leave_game` and `move_my_booking`, the `waitlist_offer` notice (in app and in log mode) with a seed template. `getGame` additions, `WaitlistPanel` with Join and Leave, `OfferPanel`, the offered spot states. Satisfies **AC-1**, **AC-2**, **AC-5**, **AC-6**, **AC-8**, **AC-16**
-2. **Every way a spot opens, and passing on.** `app.try_lock_game` and `app.waitlist_sweep` in the tick, lapse and undelivered, the hooks in `admin_remove_booking`, `admin_move_booking`, `admin_add_booking`, `expire_hold`, `update_game`, `undo_activity`, `cancel_game`, the rush window, waiting people in `game_changed` and `game_cancelled`, `waitlist_withdrawn` and `waitlist_not_filled`. Satisfies **AC-4**, **AC-7**, **AC-9**, **AC-10**, **AC-11**, **AC-22**, **AC-23**, **AC-29**
-3. **Yes and No in WhatsApp.** The button templates, `app.answer_waitlist` and its wrapper, the inbound route, the replies, `p_answered` in `app.notify`. Satisfies **AC-12**, **AC-13**, **AC-14**, **AC-15**
-4. **Owner tools.** `app.find_or_add_player`, the three admin wrappers, `expected_offer_id` and its confirm, `WaitlistManager`, `waitlist_removed` with its undo, the settings group. Satisfies **AC-17**, **AC-18**, **AC-19**, **AC-20**, **AC-21**, **AC-24**, **AC-25**
-5. **Close the surface.** Drag and keyboard onto the panel, the sign in return, the games list chips, the merge repoint, error names (`spot_offered`, `spot_free`, `already_waiting`, `not_waiting`, `spot_gone`) with messages, activity shapes and sentences, `RECORDED_WRAPPERS`, `pnpm db:types`, `pnpm db:advisors` clean, `docs/setup/whatsapp-templates.md`, the accessibility and size sweep. Satisfies **AC-3**, **AC-26**, **AC-27**, **AC-28**
+1. [x] **Thread: join, offer, take it in the app.** Migration: both tables, `spots.freed_at`, the `clubs` columns, `app.offer_expiry`, `app.fill_waitlist` (offers, no rush yet), `app.withdraw_offer`, `app.book_person`, the join and leave wrappers, the hooks in `book_spot`, `leave_game` and `move_my_booking`, the `waitlist_offer` notice (in app and in log mode) with a seed template. `getGame` additions, `WaitlistPanel` with Join and Leave, `OfferPanel`, the offered spot states. Satisfies **AC-1**, **AC-2**, **AC-5**, **AC-6**, **AC-8**, **AC-16**
+2. [x] **Every way a spot opens, and passing on.** `app.try_lock_game` and `app.waitlist_sweep` in the tick, lapse and undelivered, the hooks in `admin_remove_booking`, `admin_move_booking`, `admin_add_booking`, `expire_hold`, `update_game`, `undo_activity`, `cancel_game`, the rush window, waiting people in `game_changed` and `game_cancelled`, `waitlist_withdrawn` and `waitlist_not_filled`. Satisfies **AC-4**, **AC-7**, **AC-9**, **AC-10**, **AC-11**, **AC-22**, **AC-23**, **AC-29**
+3. [x] **Yes and No in WhatsApp.** The button templates, `app.answer_waitlist` and its wrapper, the inbound route, the replies, `p_answered` in `app.notify`. Satisfies **AC-12**, **AC-13**, **AC-14**, **AC-15**
+4. [x] **Owner tools.** `app.find_or_add_player`, the three admin wrappers, `expected_offer_id` and its confirm, `WaitlistManager`, `waitlist_removed` with its undo, the settings group. Satisfies **AC-17**, **AC-18**, **AC-19**, **AC-20**, **AC-21**, **AC-24**, **AC-25**
+5. [x] **Close the surface.** Drag and keyboard onto the panel, the sign in return, the games list chips, the merge repoint, error names (`spot_offered`, `spot_free`, `already_waiting`, `not_waiting`, `spot_gone`) with messages, activity shapes and sentences, `RECORDED_WRAPPERS`, `pnpm db:types`, `pnpm db:advisors` clean, `docs/setup/whatsapp-templates.md`, the accessibility and size sweep. Satisfies **AC-3**, **AC-26**, **AC-27**, **AC-28**
 
 ## Consequences
 

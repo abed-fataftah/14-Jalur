@@ -1,4 +1,4 @@
-# WhatsApp templates (spec 0009)
+# WhatsApp templates (specs 0009 and 0010)
 
 Each notice goes out as an approved WhatsApp template from Twilio Content. Create each template below in the Twilio Content Template Builder with exactly this body, submit it to Meta as `utility`, then store its `HX` id in `notice_templates` (see `environments.md`, section 7a).
 
@@ -196,3 +196,71 @@ Sent when the owner, or a helper with payments, taps Remind unpaid on a game.
 | 3 | kickoff, club time | Wed 30 Dec, 9:00 PM |
 | 4 | field name | Seed Field |
 | 5 | link to the pay screen for the payer's booking | https://…/pay?booking=<booking> |
+
+## waitlist_offer
+
+Sent when a spot is held for a waiting player (spec 0010). Held by quiet hours until the moment the offer's clock starts. Content type `twilio/quick-reply` with two buttons.
+
+> A spot is free for {{1}}: {{2}} at {{3}}, {{4}}, {{5}}. It is held until {{6}}. {{7}} Tap a button to answer.
+
+Buttons: `Yes, book me` with the id `waitlist:yes:{{8}}`, and `No, pass` with the id `waitlist:no:{{8}}`
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | kickoff, club time | Wed 30 Dec, 9:00 PM |
+| 3 | field name | Seed Field |
+| 4 | the held spot | spot 2 (Defender) |
+| 5 | price | RM 15.00 |
+| 6 | when the offer ends, club time | Tue 29 Dec, 8:40 PM |
+| 7 | the leaving rule, one full sentence | You can leave free until kickoff. |
+| 8 | the waiting place's id, only in the button ids | 6b0c2f0e-… |
+
+## waitlist_rush
+
+Sent to everyone waiting at once when a spot opens close to kickoff, quiet hours or not (spec 0010). Content type `twilio/quick-reply` with two buttons.
+
+> A spot is free for {{1}}: {{2}} at {{3}}, {{4}}. Everyone waiting got this message, and the first to book gets it. Tap a button to answer.
+
+Buttons: `Yes, book me` with the id `waitlist:yes:{{5}}`, and `No, pass` with the id `waitlist:no:{{5}}`
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | kickoff, club time | Wed 30 Dec, 9:00 PM |
+| 3 | field name | Seed Field |
+| 4 | price of the spot they would get | RM 15.00 |
+| 5 | the waiting place's id, only in the button ids | 6b0c2f0e-… |
+
+## waitlist_withdrawn
+
+Sent when an offer that already went out is taken back, because an admin or an undo used the spot.
+
+> Waitlist update for {{1}}: the spot offered on {{2}} at {{3}} is not free any more. The place on the waitlist stays. See the game at {{4}} any time.
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | kickoff, club time | Wed 30 Dec, 9:00 PM |
+| 3 | field name | Seed Field |
+| 4 | link to the game page | https://…/g/<game> |
+
+## waitlist_removed
+
+Sent when an admin takes someone off the waitlist.
+
+> Waitlist update for {{1}}: an admin removed the place on the waitlist on {{2}} at {{3}}. See the game at {{4}} any time.
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 to 4 | as in `waitlist_withdrawn` | |
+
+## waitlist_not_filled
+
+Sent at kickoff to everyone still waiting.
+
+> Waitlist update for {{1}}: no spot opened on {{2}} at {{3}}. See the game at {{4}} any time.
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 to 4 | as in `waitlist_withdrawn` | |

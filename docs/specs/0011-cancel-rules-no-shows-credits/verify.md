@@ -1,5 +1,5 @@
 # Verify: Cancel rules, no shows and credits · spec 0011 · updated 2026-12-29
-_Steps derived from spec 0011 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Milestones 1 (late drops), 2 (cancelled games, refunds and edits) and 3 (after kickoff) are built; later milestones add their steps below._
+_Steps derived from spec 0011 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Milestones 1 (late drops), 2 (cancelled games, refunds and edits), 3 (after kickoff), 4 (hand over) and 5 (messages, undo, reminder time) are built._
 
 ## UI / manual
 
@@ -69,6 +69,38 @@ _Steps derived from spec 0011 acceptance criteria. `/check verify` runs these; `
 - [ ] With more than 30 games in a list → "Older games" and "Newer games" page through → AC-13
 - [ ] Every new dialog, the stop banner and the Record at 320, 390, 820 and 1366 px, by keyboard and screen reader → buttons say whose row they act on, the switch and inputs have labels, errors are announced → AC-33
 
+### Milestone 4: hand over a spot to a friend
+- [ ] With "Let players hand their spot to a friend" off in the Cancel rules group, open your booked game → no "Give my spot to a friend". Call `api.offer_spot` → refused with `hand_over_off` → AC-25, AC-27
+- [ ] Switch it on as the owner, open your booked game → "Give my spot to a friend" shows; tap it, type part of a member's name → matches show as "Offer to {name}"; pick one, confirm "Offer my spot" → "Your spot is offered to {name}" with "You keep the spot and the bill until they say yes." You still hold the spot and the charge → AC-25
+- [ ] Offer again while one waits → the button is gone; `api.offer_spot` gives `already_offered`. Take the offer back → "Offer taken back. The spot is still yours." Make 5 offers in one game in total → the 6th is refused with `too_many_handovers` and the page says all 5 are used → AC-25
+- [ ] Offer to someone already booked in the game → `already_booked` → AC-25
+- [ ] As the friend, open the games list → "A friend offered you their spot for {weekday} {time}. See the game." links to the game; the notices list shows "{name} offers you their spot …"; the game page shows "{name} offers you their spot" with the spot, the price and "Free to leave until {time}." (or "It is too late to leave free.") → AC-26
+- [ ] Tap "Take it" → the friend is on that spot for the price the first player was charged, with the first player's free until time; the first player's booking ends with its charge reversed (paid money becomes their payer's credit) and no late drop; the first player gets "{name} took your spot on {when}." → AC-26
+- [ ] Tap "No thanks" instead → the offer ends, the first player gets "{name} said no to your spot on {when}.", and keeps the spot → AC-26
+- [ ] As a friend whose old game is overdue (booking blocked), tap "Take it" → "You have a payment that is long overdue…" shows only to the friend; the first player sees nothing about it and the offer keeps waiting → AC-26
+- [ ] On a pay first game where the first player still has a running hold, the friend takes it unpaid → the friend's hold ends no later than the first player's would have → AC-26
+- [ ] The friend takes the spot after the free time, then leaves → the dialog reads "I can't come" and the friend owes (a hand over never adds free time); a handed over booking never refills someone else's late drop → AC-26, AC-3, AC-6
+- [ ] A waiting offer ends by itself when: the first player leaves, the friend books the game another way, the owner cancels the game, or kickoff passes (within a minute) → the friend's panel disappears and "Take it" gives "This offer has ended." → AC-27
+- [ ] Merge two people where one had an offer to the other → the offer ends; undo the merge → the offer rows point back → AC-27
+- [ ] The panel, the sheet and the games list line at 320, 390, 820 and 1366 px, by keyboard and screen reader → the search field has a label, results are announced, errors use role alert, Take it and No thanks are reachable by Tab → AC-33
+
+### Milestone 5: messages, undo, reminder time
+- [ ] Drop out late → the owner's notices list shows "{name} dropped out late from the game on {when}. They owe …", and no WhatsApp is sent for it (the messages admin shows it as not sent) → AC-30
+- [ ] A late drop refilled by someone new → the late dropper gets "Someone took a spot in your game on {when}, so you no longer owe {amount} for dropping out late." → AC-6
+- [ ] Mark a no show → the player gets the no show notice with what is still owed; clear the mark before it is sent → it is not sent → AC-10
+- [ ] Stop a game → each player whose charge changed gets "Your game on {when} stopped early. It now costs you {price}." plus what came back; save a new stop price before it sends → the old one is not sent → AC-16
+- [ ] Record a refund → the player gets "The club sent you back {amount} by bank transfer." → AC-22
+- [ ] Cut spots so two players move to the waitlist → each gets only "…you are at place {n} on the waitlist…", no game changed message → AC-20, AC-21
+- [ ] In log mode (`NOTIFY_MODE=log`), book a paid game more than a day away → the logged template is `booking_received_until` (or `booking_received_pay_until`) with "Leave free until {time}."; book a free game → plain `booking_received`. Delete the `_until` row from `notice_templates` → the plain template is used instead → AC-2
+- [ ] Cancel a game with a paid player → their message uses `game_cancelled_credit` with what came back; an admin late removal uses `booking_removed_owes` with what is owed → AC-15, AC-8
+- [ ] Set a game's cutoff to 24 hours with the club reminder at 24 hours → the reminder goes 27 hours before kickoff, or 1 hour before quiet hours begin when that falls in them, and says "Leave free until {time}"; with a 72 hour cutoff the normal reminder time stays → AC-29
+- [ ] A waitlist offer whose cutoff is more than 30 minutes after the offer ends says "You can leave free until {cutoff}."; otherwise "You can leave free for 30 minutes after you take it." → AC-2
+- [ ] In the activity record, undo a player's late drop (spot still free) → they are booked again on that spot with the full charge and the money already paid on it, the late mark is gone; once refilled, let off or rebooked, the undo is refused with "changed since" → AC-28
+- [ ] Undo a no show mark (in the 7 days) → the mark goes, a charge that mark let off comes back; undo a let off → the charge comes back (stop price at most); both refused once the game is not open → AC-28
+- [ ] Stop at RM 5, then RM 0, undo the second → everyone owes RM 5 again; undo the first → everyone owes the full price and the game is no longer stopped. Undo after 7 days → not offered → AC-28, AC-17
+- [ ] Undo a refund (a reason is required) → the money is the player's credit again → AC-28
+- [ ] Undo "booked" on a booking marked as a no show → refused with "changed since". A cancelled game and an accepted hand over show no Undo → AC-28
+
 ## Commands
 - [ ] `pnpm test` → all pass (the database suite needs the local database) → AC-1 to AC-9, AC-31, AC-32
 - [ ] `pnpm db:advisors` → "No issues found" → AC-33
@@ -105,3 +137,12 @@ _Steps derived from spec 0011 acceptance criteria. `/check verify` runs these; `
 - [ ] Each new charge is the lower of the stop price and what was owed before the first stop: stop at RM 1, then RM 10 → every charge is RM 10 (never RM 1 plus anything) → AC-17
 - [ ] The 6 months use the game's start: a game 7 months ago counts in "all time" only → AC-13
 - [ ] A late payment uses the latest payment that covers the charge, against the game's local date plus the current pay due days: change `pay_due_days` → old payments may count differently, as the spec accepts → AC-13
+
+## Commands (milestones 4 and 5)
+- [ ] `pnpm test` → all pass, including `tests/db/activity-record.test.ts` with `offer_spot`, `withdraw_handover` and `answer_handover` → AC-25 to AC-28
+- [ ] `pnpm db:advisors` → "No issues found" → AC-33
+
+## Value sourcing (milestones 4 and 5)
+- [ ] Hand over price: change the game price after the first player booked, then hand over → the friend pays what the first player was charged, not the new price → AC-26
+- [ ] Hand over free time: the friend's "Free to leave until" equals the first player's, also when the friend accepts after the cutoff → AC-26
+- [ ] Reminder time: change the club's quiet hours or time zone → the early reminder moves with club time, not the phone's → AC-29

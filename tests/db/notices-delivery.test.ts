@@ -534,6 +534,68 @@ describe("the Messages screen and Retry (AC-21, AC-26)", () => {
     expect((await read(clubId)).whatsapp_status).toBe("delivered");
   });
 
+  it("ignores both earlier messages after a second Retry (AC-20)", async () => {
+    const { clubId, owner, notice } = await waitingNotice();
+    const sids = [`SM${rid()}`, `SM${rid()}`, `SM${rid()}`] as const;
+    const sent = async (sid: string) =>
+      expect(
+        (await api.rpc("system_notice_sent", { notice_id: notice.id, sid }))
+          .error,
+      ).toBeNull();
+    const failed = (sid: string) =>
+      report(notice.id, { MessageStatus: "failed", MessageSid: sid });
+    for (const sid of [sids[0], sids[1]]) {
+      await sent(sid);
+      await failed(sid);
+      must(
+        await owner.client
+          .schema("api")
+          .rpc("retry_notice", { request_id: rid(), notice_id: notice.id }),
+      );
+    }
+    await sent(sids[2]);
+
+    await failed(sids[0]);
+    await failed(sids[1]);
+
+    expect(await read(clubId)).toMatchObject({
+      whatsapp_status: "sent",
+      whatsapp_sid: sids[2],
+    });
+  });
+
+  it("pages through messages newest first with no repeats", async () => {
+    const { clubId, owner, notice } = await waitingNotice();
+    // Two share a time, so only the id tells them apart.
+    await db.query(
+      `insert into public.notices (club_id, person_id, kind, "values", dedupe_key, whatsapp_status, failure_reason, created_at)
+       select club_id, person_id, kind, "values", gen_random_uuid()::text, 'failed', 'unknown', created_at - make_interval(mins => m)
+         from public.notices, unnest(array[1, 2, 2, 3]) m where id = $1`,
+      [notice.id],
+    );
+    const page = async (cursor?: { created_at: string; id: string }) =>
+      must(
+        await api.rpc("system_list_messages", {
+          viewer_person_id: owner.personId,
+          club_id: clubId,
+          failed_only: true,
+          after_created_at: cursor?.created_at,
+          after_id: cursor?.id,
+          max_rows: 2,
+        }),
+      );
+
+    const first = await page();
+    const second = await page(first[1]);
+    const third = await page(second[1]);
+
+    const rows = [...first, ...second];
+    const times = rows.map((row) => Date.parse(row.created_at));
+    expect(times).toEqual([...times].sort((a, b) => b - a));
+    expect(new Set(rows.map((row) => row.id)).size).toBe(4);
+    expect(third).toEqual([]);
+  });
+
   it("gives the same answer when the same request comes twice", async () => {
     const { owner, notice } = await waitingNotice();
     await failNotice(db, notice.id);

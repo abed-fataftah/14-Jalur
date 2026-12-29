@@ -98,6 +98,7 @@ const PEOPLE = [
   "keysOwner",
   "keysRemind",
   "waking",
+  "held",
 ];
 
 /**
@@ -213,6 +214,21 @@ async function storeNotice(
       change.failure ?? null,
       change.minutesAgo ?? 0,
     ],
+  );
+}
+
+/** Stores a waiting notice held until 8:00 AM club time tomorrow, on top of every list. */
+async function storeHeldNotice(member: Member): Promise<void> {
+  await query(
+    `insert into public.notices (club_id, person_id, kind, values, dedupe_key, send_after,
+                                 whatsapp_status, created_at)
+     select c.id, $2, 'game_cancelled',
+            jsonb_build_object('starts_at', now(), 'field_name', 'Seed Field'),
+            'e2e:' || gen_random_uuid()::text,
+            ((now() at time zone c.time_zone)::date + 1 + time '08:00') at time zone c.time_zone,
+            'waiting', now() + interval '5 minutes'
+       from public.clubs c where c.id = $1`,
+    [SEED_CLUB_ID, member.personId],
   );
 }
 
@@ -511,6 +527,30 @@ test.describe("the player's notices (AC-16, AC-17)", () => {
 test.describe("the owner's side", () => {
   test.use({ storageState: OWNER_STATE });
 
+  test("a message held for quiet hours says until when (AC-14, AC-21)", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    const player = await member(browser, baseURL, "held");
+    await storeHeldNotice(player);
+
+    // The player sees it at once, with the time WhatsApp follows.
+    const own = await player.context.newPage();
+    await own.goto("/notices");
+    await expect(own.getByRole("link", { name: /is cancelled/ })).toContainText(
+      "WhatsApp at 8:00 AM",
+    );
+
+    await page.goto("/admin/messages?show=all");
+    const row = page
+      .getByRole("main")
+      .getByRole("listitem")
+      .filter({ hasText: player.name });
+    await expect(row).toContainText("Held until 8:00 AM");
+    await expect(row.getByRole("button")).toHaveCount(0);
+  });
+
   test("a failed message shows why, and Retry sends it again (AC-21)", async ({
     page,
     browser,
@@ -678,7 +718,7 @@ test.describe("the owner's side", () => {
     await expect(form.getByRole("alert")).toHaveCount(0);
   });
 
-  test("Messages stays open when Show more loses the connection", async ({
+  test("Messages stays open when Show more loses the connection, then loads more", async ({
     page,
     browser,
     baseURL,
@@ -689,12 +729,21 @@ test.describe("the owner's side", () => {
     }
     await page.goto("/admin/messages?show=all");
     await page.waitForLoadState("networkidle");
-    await dropSaves(page);
+    const rows = page.getByRole("main").getByRole("listitem");
+    await expect(rows).toHaveCount(30);
+    const restore = await dropSaves(page);
     await page.getByRole("button", { name: messagesAdmin.showMore }).click();
     await expect(page.getByText(messagesAdmin.loadFailed)).toBeVisible();
     await expect(
       page.getByRole("heading", { name: support.error.title }),
     ).toHaveCount(0);
+    await expect(rows).toHaveCount(30);
+
+    // Back online, the same button loads the next page (AC-21).
+    await restore();
+    await page.getByRole("button", { name: messagesAdmin.showMore }).click();
+    await expect.poll(() => rows.count(), AFTER_SAVE).toBeGreaterThan(30);
+    await expect(page.getByText(messagesAdmin.loadFailed)).toBeHidden();
   });
 
   test("the notice settings refuse bad values and save good ones (AC-23)", async ({

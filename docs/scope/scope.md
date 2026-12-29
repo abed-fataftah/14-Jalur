@@ -22,7 +22,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 7 | Pitch booking | Slice 1 | done |
 | 26 | Activity record & undo | Slice 2 | done |
 | 8 | Payment proof & approval | Slice 2 | in-progress |
-| 9 | Notifications | Slice 3 | in-progress |
+| 9 | Notifications | Slice 3 | done |
 | 10 | Waitlist & auto fill | Slice 4 | in-progress |
 | 11 | Cancel rules, no shows & credits | Slice 4 | planned |
 | 12 | Guests & plus ones | Slice 4 | planned |
@@ -167,7 +167,7 @@ spec [0008](../specs/0008-payment-proof-approval/index.md) · code in `src/featu
 
 ## Slice 3: Notifications
 
-### 9. Notifications · in-progress
+### 9. Notifications · done
 The app tells players what the owner used to type by hand: booking received, payment approved, game reminder, game changed or cancelled, payment still missing. Sent to the chat app players already use, and shown inside the app.
 **Done when:** each of those events sends one message to the right player without the owner doing anything, the same notice shows in the app, a failed send is visible to the owner, and a player can turn off reminders. Reminders for an unpaid social game start once the pay limit passes (3 days after the game to start) and repeat until it is paid, with a clear warning before the booking block (10 days to start). Team fees send no chasing reminders. The owner can remind everyone on a game's unpaid list with one tap. As later features land, the list grows to cover: receipt rejected, waitlist offer, moved to the waitlist or removed by an admin, team fee or fine charged, lineup published, "please answer your availability", and "next week's game is open" (players can opt in or out of that last one, and it is how a newcomer comes back). News about a guest's game goes to the host.
 spec [0009](../specs/0009-notifications/index.md) · code in `src/features/notices/`, `src/lib/notify/`, `supabase/migrations/20261228120000_notices.sql` · start the WhatsApp sender and template approval now
@@ -178,8 +178,8 @@ spec [0009](../specs/0009-notifications/index.md) · code in `src/features/notic
   - [x] Booking and game notices: admin moves and removes, game changed and cancelled, reminders, next game open, switches, routing (AC-2 to AC-6, AC-15, AC-17)
   - [x] Payment notices: approved, rejected, hold expired, the chase and block warning, remind unpaid, notice settings (AC-7 to AC-13, AC-23)
   - [x] Close the surface: purge, merge, errors, activity shapes, advisors, types, setup docs, privacy and accessibility (AC-25, AC-26, AC-27)
-- [ ] Verify it: `/check verify notifications`
-- [ ] Test it: `/test notifications`
+- [x] Verify it: `/check verify notifications`
+- [x] Test it: `/test notifications`
 
 ## Slice 4: Game rules
 

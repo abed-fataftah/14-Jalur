@@ -31,3 +31,79 @@ export const saveCancelSettingsSchema = z.object({
 });
 
 export type SaveCancelSettingsInput = z.infer<typeof saveCancelSettingsSchema>;
+
+/** The longest let off reason (AC-12). */
+export const MAX_LET_OFF_REASON = 200;
+
+/** Mark a booking as a no show (AC-10, AC-11). Off lets them off too. */
+export const markNoShowSchema = z.object({
+  requestId: z.uuid(),
+  gameId: z.uuid(),
+  bookingId: z.uuid(),
+  stillOwes: z.boolean(),
+});
+
+export type MarkNoShowInput = z.infer<typeof markNoShowSchema>;
+
+/** Take a no show mark off (AC-10, AC-11). */
+export const clearNoShowSchema = z.object({
+  requestId: z.uuid(),
+  gameId: z.uuid(),
+  bookingId: z.uuid(),
+});
+
+export type ClearNoShowInput = z.infer<typeof clearNoShowSchema>;
+
+/** Let a late dropper or a no show off what they owe (AC-12). */
+export const letOffSchema = z.object({
+  requestId: z.uuid(),
+  gameId: z.uuid(),
+  bookingId: z.uuid(),
+  reason: z.string().trim().min(1).max(MAX_LET_OFF_REASON),
+});
+
+export type LetOffInput = z.input<typeof letOffSchema>;
+
+/** Stop a game that started, or save its price again (AC-16, AC-17). */
+export const stopGameSchema = z.object({
+  requestId: z.uuid(),
+  gameId: z.uuid(),
+  version: z.number().int().min(0),
+  priceSen: z.number().int().min(0).max(999_999),
+});
+
+export type StopGameInput = z.infer<typeof stopGameSchema>;
+
+/** One page of a player's record (AC-13, AC-14). */
+export const recordPageSchema = z.number().int().min(0).max(1000);
+
+/** How long after kickoff marks and stops are allowed (AC-10, AC-16). */
+export const MARK_WINDOW_MS = 7 * 24 * 3_600_000;
+
+/**
+ * Kickoff has passed and the 7 days have not (AC-10, AC-16), by the
+ * clock passed in. Postgres checks again on its own clock. Pure.
+ */
+export function inMarkWindow(startsAt: string, now: Date): boolean {
+  const start = new Date(startsAt).getTime();
+  return now.getTime() >= start && now.getTime() < start + MARK_WINDOW_MS;
+}
+
+/**
+ * The stop price the box starts with (AC-16): the game price times the
+ * share of time played, to the nearest 10 sen. Undefined once the game's
+ * end has passed, so the box starts empty. Pure.
+ */
+export function suggestedStopPriceSen(
+  priceSen: number,
+  startsAt: string,
+  durationMinutes: number,
+  now: Date,
+): number | undefined {
+  const played = (now.getTime() - new Date(startsAt).getTime()) / 60_000;
+  if (played >= durationMinutes || durationMinutes <= 0) {
+    return undefined;
+  }
+  const share = Math.max(0, played) / durationMinutes;
+  return Math.min(priceSen, Math.round((priceSen * share) / 10) * 10);
+}

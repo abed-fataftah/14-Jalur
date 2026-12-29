@@ -205,7 +205,7 @@ spec [0011](../specs/0011-cancel-rules-no-shows-credits/index.md) · code in src
 - [ ] Build it: `/develop cancel rules, no shows & credits`
   - [x] Late drops: free until time, "I can't come", late rules, refills, settings (AC-1 to AC-9, AC-31, AC-32)
   - [x] Cancelled games, refunds and edits: money settled, price, time and spot changes (AC-15, AC-18 to AC-24)
-  - [ ] After kickoff: no shows, let off, stopped games, player record (AC-10 to AC-14, AC-16, AC-17)
+  - [x] After kickoff: no shows, let off, stopped games, player record (AC-10 to AC-14, AC-16, AC-17)
   - [ ] Hand over a spot to a friend (AC-25 to AC-27)
   - [ ] Messages, undo, reminder time, accessibility and checks (AC-28 to AC-30, AC-33)
 - [ ] Verify it: `/check verify cancel rules, no shows & credits`

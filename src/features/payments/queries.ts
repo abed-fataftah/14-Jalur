@@ -584,6 +584,9 @@ const boardRowSchema = z.object({
   hold_until: optionalText,
   dropped_late_at: optionalText,
   refilled_by_name: optionalText,
+  no_show: z.boolean().optional(),
+  let_off_sen: z.number().int().optional(),
+  can_let_off: z.boolean(),
 });
 
 const boardSchema = z.object({
@@ -623,6 +626,12 @@ export type BoardRow = {
   readonly droppedLateAt: string | undefined;
   /** Who refilled the late drop, so it no longer owes (AC-6). */
   readonly refilledByName: string | undefined;
+  /** Marked as a no show (spec 0011, AC-10). */
+  readonly noShow: boolean;
+  /** What they were let off; undefined when not let off (AC-12). */
+  readonly letOffSen: number | undefined;
+  /** "Let off" shows: a late drop or no show with a charge, payments over them (AC-12). */
+  readonly canLetOff: boolean;
 };
 
 /** A game's paid and unpaid board with its counts and totals. */
@@ -676,6 +685,9 @@ export async function getGameBoard(
         canRecordCash: row.can_record_cash,
         droppedLateAt: row.dropped_late_at,
         refilledByName: row.refilled_by_name,
+        noShow: row.no_show === true,
+        letOffSen: row.let_off_sen,
+        canLetOff: row.can_let_off,
       })),
       counts: {
         paid: parsed.paid,

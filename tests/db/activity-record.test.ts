@@ -81,6 +81,10 @@ const RECORDED_WRAPPERS = [
   "save_waitlist_settings",
   // Cancel rules, no shows and credits (spec 0011).
   "save_cancel_settings",
+  "mark_no_show",
+  "clear_no_show",
+  "let_off",
+  "stop_game",
   "system_answer_waitlist",
   "save_notice_settings",
   "save_payment_settings",
@@ -185,6 +189,29 @@ async function gameWithBooking() {
   const player = await newSignedInPerson(club.clubId);
   const bookingId = await bookingOf(player.client, club.gameId, 1);
   return { ...club, player, bookingId };
+}
+
+/** A game with one booking whose kickoff was an hour ago (spec 0011). */
+async function startedGameWithBooking() {
+  const game = await gameWithBooking();
+  must(
+    await system
+      .from("games")
+      .update({ starts_at: new Date(Date.now() - 3_600_000).toISOString() })
+      .eq("id", game.gameId),
+  );
+  return game;
+}
+
+/** Marks the booking as a no show that still owes, as the owner. */
+async function markNoShow(owner: Client, bookingId: string): Promise<void> {
+  must(
+    await owner.schema("api").rpc("mark_no_show", {
+      request_id: rid(),
+      booking_id: bookingId,
+      still_owes: true,
+    }),
+  );
 }
 
 /** A game with every spot booked, so players can wait for it (spec 0010). */
@@ -728,6 +755,51 @@ const SCENARIOS: Record<RecordedWrapper, () => Promise<Call>> = {
         request_id,
         offer_minutes: 30,
         rush_hours: 4,
+      }),
+    );
+  },
+  mark_no_show: async () => {
+    const { owner, bookingId } = await startedGameWithBooking();
+    return run((request_id) =>
+      owner.client.schema("api").rpc("mark_no_show", {
+        request_id,
+        booking_id: bookingId,
+        still_owes: true,
+      }),
+    );
+  },
+  clear_no_show: async () => {
+    const { owner, bookingId } = await startedGameWithBooking();
+    await markNoShow(owner.client, bookingId);
+    return run((request_id) =>
+      owner.client.schema("api").rpc("clear_no_show", {
+        request_id,
+        booking_id: bookingId,
+      }),
+    );
+  },
+  let_off: async () => {
+    const { owner, bookingId } = await startedGameWithBooking();
+    await markNoShow(owner.client, bookingId);
+    return run((request_id) =>
+      owner.client.schema("api").rpc("let_off", {
+        request_id,
+        booking_id: bookingId,
+        reason: "Family emergency",
+      }),
+    );
+  },
+  stop_game: async () => {
+    const { owner, gameId } = await startedGameWithBooking();
+    const { version } = must(
+      await system.from("games").select("version").eq("id", gameId).single(),
+    );
+    return run((request_id) =>
+      owner.client.schema("api").rpc("stop_game", {
+        request_id,
+        game_id: gameId,
+        expected_version: version,
+        price_sen: 500,
       }),
     );
   },

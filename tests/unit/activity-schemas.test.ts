@@ -421,8 +421,9 @@ describe("toActivityChange, the fallback row (AC-15)", () => {
   });
 
   it("gives every known action except undo the fallback on empty shapes", () => {
-    // game_updated reads an empty edit; undo reads its original.
-    const lenient = new Set(["game_updated", "undo"]);
+    // game_updated reads an empty edit; undo reads its original;
+    // no_show_cleared is empty when the mark had let nobody off (spec 0011).
+    const lenient = new Set(["game_updated", "no_show_cleared", "undo"]);
     const strict = ACTIVITY_ACTIONS.filter((action) => !lenient.has(action));
 
     for (const action of strict) {

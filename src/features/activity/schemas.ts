@@ -361,6 +361,28 @@ const bookingExpired = z.object({
   }),
 });
 
+// After kickoff (spec 0011, build step 5).
+const noShowMarked = z.object({
+  after: z.object({ owes_sen: sen, let_off_sen: sen.optional() }),
+});
+
+const noShowCleared = z.object({
+  after: z.object({ restored_sen: sen.optional() }),
+});
+
+const chargeLetOff = z.object({
+  before: z.object({ amount_sen: sen }),
+  after: z.object({ let_off_sen: sen }),
+});
+
+const gameStopped = z.object({
+  before: z.object({ stopped_price_sen: sen.optional() }),
+  after: z.object({
+    stopped_price_sen: sen,
+    changed_count: z.number().int().min(0),
+  }),
+});
+
 const lateDropRefilled = z.object({
   after: z.object({
     by_booking_id: z.uuid(),
@@ -623,6 +645,29 @@ export type ActivityChange =
       readonly cameBack: boolean;
     }
   | {
+      readonly action: "no_show_marked";
+      /** What they still owe after the mark; 0 when let off or free. */
+      readonly owesSen: number;
+      /** Set when the mark also let them off. */
+      readonly letOffSen: number | undefined;
+    }
+  | {
+      readonly action: "no_show_cleared";
+      /** What came back because the mark had let them off. */
+      readonly restoredSen: number | undefined;
+    }
+  | {
+      readonly action: "charge_let_off";
+      readonly amountSen: number;
+    }
+  | {
+      readonly action: "game_stopped";
+      readonly priceSen: number;
+      /** Undefined on the first stop. */
+      readonly previousPriceSen: number | undefined;
+      readonly changedCount: number;
+    }
+  | {
       readonly action: "cancel_settings_changed";
       readonly cancelHours: number;
       readonly lateRule: "free_if_refilled" | "full" | "part";
@@ -716,6 +761,10 @@ export const ACTIVITY_ACTIONS = [
   "waitlist_settings_changed",
   "late_drop_refilled",
   "cancel_settings_changed",
+  "no_show_marked",
+  "no_show_cleared",
+  "charge_let_off",
+  "game_stopped",
   "undo",
 ] as const;
 
@@ -1035,6 +1084,42 @@ export function toActivityChange(
             action: "late_drop_refilled",
             amountSen: shape.data.after.amount_sen,
             cameBack: shape.data.after.came_back === true,
+          }
+        : undefined;
+    }
+    case "no_show_marked": {
+      const shape = noShowMarked.safeParse({ after });
+      return shape.success
+        ? {
+            action: "no_show_marked",
+            owesSen: shape.data.after.owes_sen,
+            letOffSen: shape.data.after.let_off_sen,
+          }
+        : undefined;
+    }
+    case "no_show_cleared": {
+      const shape = noShowCleared.safeParse({ after });
+      return shape.success
+        ? {
+            action: "no_show_cleared",
+            restoredSen: shape.data.after.restored_sen,
+          }
+        : undefined;
+    }
+    case "charge_let_off": {
+      const shape = chargeLetOff.safeParse({ before, after });
+      return shape.success
+        ? { action: "charge_let_off", amountSen: shape.data.before.amount_sen }
+        : undefined;
+    }
+    case "game_stopped": {
+      const shape = gameStopped.safeParse({ before, after });
+      return shape.success
+        ? {
+            action: "game_stopped",
+            priceSen: shape.data.after.stopped_price_sen,
+            previousPriceSen: shape.data.before.stopped_price_sen,
+            changedCount: shape.data.after.changed_count,
           }
         : undefined;
     }

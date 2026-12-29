@@ -107,6 +107,10 @@ export const ERROR_MESSAGE_KEYS = {
   // Cancel rules, no shows and credits (spec 0011).
   cutoff_passed: "errors.cutoff_passed",
   booked_changed: "errors.booked_changed",
+  own_mark_not_allowed: "errors.own_mark_not_allowed",
+  game_not_started: "errors.game_not_started",
+  mark_window_closed: "errors.mark_window_closed",
+  nothing_owed: "errors.nothing_owed",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

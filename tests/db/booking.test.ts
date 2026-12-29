@@ -1158,14 +1158,20 @@ describe("api.admin_remove_booking (AC-15)", () => {
     });
   });
 
-  it("works after kickoff and is refused once the game has ended", async () => {
+  // Spec 0011 AC-10 changes spec 0006 AC-15: from kickoff Remove becomes
+  // No show, so a removal is refused with game_started.
+  it("is refused from kickoff with game_started, and game_ended once it has ended", async () => {
     const { clubId, gameId, owner, player } = await gameWithPlayer();
     const other = await newSignedInPerson(clubId);
     const first = await booked(player.client, gameId, 3);
     const second = await booked(other.client, gameId, 4);
     await startMinutesAgo(gameId, 30);
 
-    must(await adminRemove(owner.client, first.bookingId));
+    expectRefused(
+      await adminRemove(owner.client, first.bookingId),
+      "game_started",
+    );
+    expect(await activeBookings(gameId)).toHaveLength(2);
 
     await startMinutesAgo(gameId, 200);
     expectRefused(

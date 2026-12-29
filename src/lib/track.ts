@@ -51,7 +51,11 @@ export type TrackEventName =
   // Cancel rules, no shows and credits (spec 0011).
   | "late_drop"
   | "cancel_settings_saved"
-  | "refund_recorded";
+  | "refund_recorded"
+  | "no_show_marked"
+  | "no_show_cleared"
+  | "charge_let_off"
+  | "game_stopped";
 
 /** What an event may carry besides its name: codes, never personal data. */
 export type TrackEventDetail = Readonly<Record<string, string>>;

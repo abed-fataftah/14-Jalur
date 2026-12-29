@@ -300,6 +300,37 @@ export function useActivitySentence(currency: string): SentenceOf {
             : "sentence.late_drop_refilled.refilled",
           { name, amount: money(change.amountSen) },
         );
+      case "no_show_marked":
+        return change.letOffSen !== undefined
+          ? t("sentence.no_show_marked.letOff", {
+              name,
+              amount: money(change.letOffSen),
+            })
+          : change.owesSen > 0
+            ? t("sentence.no_show_marked.owes", {
+                name,
+                amount: money(change.owesSen),
+              })
+            : t("sentence.no_show_marked.free", { name });
+      case "no_show_cleared":
+        return change.restoredSen === undefined
+          ? t("sentence.no_show_cleared.plain", { name })
+          : t("sentence.no_show_cleared.restored", {
+              name,
+              amount: money(change.restoredSen),
+            });
+      case "charge_let_off":
+        return t("sentence.charge_let_off", {
+          name,
+          amount: money(change.amountSen),
+        });
+      case "game_stopped":
+        return t(
+          change.previousPriceSen === undefined
+            ? "sentence.game_stopped.first"
+            : "sentence.game_stopped.again",
+          { price: money(change.priceSen), count: change.changedCount },
+        );
       case "cancel_settings_changed":
         return t("sentence.cancel_settings_changed", {
           hours: change.cancelHours,

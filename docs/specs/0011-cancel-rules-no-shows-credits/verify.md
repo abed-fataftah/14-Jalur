@@ -1,5 +1,5 @@
 # Verify: Cancel rules, no shows and credits · spec 0011 · updated 2026-12-29
-_Steps derived from spec 0011 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Milestones 1 (late drops) and 2 (cancelled games, refunds and edits) are built; later milestones add their steps below._
+_Steps derived from spec 0011 acceptance criteria. `/check verify` runs these; `/test` locks the durable ones. Milestones 1 (late drops), 2 (cancelled games, refunds and edits) and 3 (after kickoff) are built; later milestones add their steps below._
 
 ## UI / manual
 
@@ -42,6 +42,33 @@ _Steps derived from spec 0011 acceptance criteria. `/check verify` runs these; `
 - [ ] On your own money page there is no Refund; the line "It pays for your next games. Want it back? Ask the club." shows under your credit when some of it is real money → AC-22, AC-24
 - [ ] The Refund sheet, both edit dialogs and the cancelled Payments section at 320, 390, 820 and 1366 px, by keyboard and screen reader → focus starts on the safe choice, radios have labels, the scan finds nothing → AC-33
 
+### Milestone 3: after kickoff (no shows, let off, stopped games, the record)
+- [ ] As the owner, open a booked game before kickoff → each row has Move and Remove, no "No show". Call `api.mark_no_show` on it → refused with `game_not_started` → AC-10
+- [ ] After kickoff, open the same game → Remove is gone, each row (except your own booking) has "No show", and "The game has started. Mark anyone who didn't come as a no show." shows under the count. Calling `api.admin_remove_booking` is refused with `game_started` → AC-10
+- [ ] Tap "No show" for a paid player, keep "Still owes" on, confirm → the row shows a "No show" tag, the Payments section shows the tag too, and their charge is unchanged → AC-10, AC-11
+- [ ] Tap "Clear no show" on that row → the tag goes, nothing about their money changes → AC-10, AC-11
+- [ ] Mark another player with "Still owes" off → they owe nothing for the game, money they paid becomes their payer's credit, and the Payments row shows "Let off". Clear the mark → the charge comes back with the payment back on it → AC-11
+- [ ] A helper with bookings but not payments marks a no show → the dialog has no "Still owes" switch; the mark owes the full charge → AC-11
+- [ ] A helper with bookings marks their own booking → no button on their row; the API refuses with `own_mark_not_allowed` → AC-10
+- [ ] Move a game's kickoff to 8 days ago → marking is refused with `mark_window_closed`, and no No show buttons show → AC-10
+- [ ] In the Payments section, a no show or late dropper who still has a charge shows "Let off". Open it, save with an empty reason → "Write a short reason."; with a reason → they owe nothing, the row shows "Let off", and the activity record shows "{name} let off {amount}" with the reason → AC-12
+- [ ] Mark a no show who still owes, let them off separately, then clear the mark → the charge does not come back → AC-11, AC-12
+- [ ] A helper with payments tries to let off their own late drop → no Let off on their row; the API refuses with `own_payment_not_allowed` → AC-12
+- [ ] As the owner, during a game, tap "Stop this game" → the box starts at the share of time played (for example halfway through a RM 15 game: RM 7.50), and the help says "From RM 0.00 to RM 15.00"; after the game's end time it starts empty → AC-16
+- [ ] Save a stop price of RM 5 with one paid player, one unpaid player, one no show and one late dropper → each owes at most RM 5, the paid player keeps RM 5 on the charge with RM 10 as credit, a banner reads "Stopped early. Each player pays RM 5.00 at most." → AC-16
+- [ ] Enter more than the game price → "Enter an amount from RM 0.00 to RM 15.00." and nothing saves → AC-16
+- [ ] Tap "Change the stop price", save RM 10 → every charge is worked out again from RM 15: the paid player's credit pays the rise, nobody owes more than RM 10, and anyone let off stays let off → AC-17
+- [ ] After a stop at RM 10, add a walk up → they owe RM 10, not RM 15 → AC-17
+- [ ] Open Stop in two windows, save in one, then save in the other → the game changed message shows and the page reloads → AC-16
+- [ ] A helper with games but not payments → no Stop button; the API refuses with `not_allowed` → AC-16
+- [ ] Open `/admin/players/{memberId}` as the owner → a Record section lists No shows, Late drops, Late payments and Games played, each with "{n} in the last 6 months, {m} all time", the games behind each (refilled and let off drops tagged, unpaid late payments tagged "Not paid yet"), game names link to the game → AC-13
+- [ ] A helper with bookings but not players opens the same page → only the player's name and the Record show → AC-13
+- [ ] A late payment: a charge paid after the game's date plus the club's pay due days, or still open past it, counts; one paid in time does not; a cancelled game counts for nothing → AC-13
+- [ ] As a player, open `/me` → "Record" shows your own No shows and Late drops with game dates, and "Nothing here stops you from booking." Late payments and Games played do not show there → AC-14
+- [ ] As a player, call `api.player_record` for someone else → refused; nobody else's record shows anywhere a player can reach → AC-14
+- [ ] With more than 30 games in a list → "Older games" and "Newer games" page through → AC-13
+- [ ] Every new dialog, the stop banner and the Record at 320, 390, 820 and 1366 px, by keyboard and screen reader → buttons say whose row they act on, the switch and inputs have labels, errors are announced → AC-33
+
 ## Commands
 - [ ] `pnpm test` → all pass (the database suite needs the local database) → AC-1 to AC-9, AC-31, AC-32
 - [ ] `pnpm db:advisors` → "No issues found" → AC-33
@@ -64,4 +91,17 @@ _Steps derived from spec 0011 acceptance criteria. `/check verify` runs these; `
 ## Acceptance-criteria coverage
 - AC-1: club hours, game form, series, edits · AC-2: free until lines · AC-3: free leave, free hold, late expiry · AC-4: "I can't come" and cutoff_passed · AC-5: the three rules · AC-6: refills · AC-7: coming back · AC-8: admin late switch · AC-9: paying a late debt · AC-31: going live · AC-32: settings group · AC-33: sizes and accessibility (partly; closed in milestone 5)
 - AC-15: settled cancel, late droppers, receipt after cancel · AC-18: price for everyone booked · AC-19: free until on changes · AC-20: fewer spots to the waitlist · AC-21: who hears of a price change · AC-22 to AC-24: refunds and credit wording
-- Not built yet (later milestones): AC-10 to AC-14, AC-16, AC-17, AC-25 to AC-30; the WhatsApp wording of AC-2; the `refund_sent` and `moved_to_waitlist` messages, the `game_cancelled_credit` and `game_changed_until` templates (the values they need are already stored on the notices); ending waiting hand overs on a cancel (AC-15, with the hand over table in milestone 4).
+- AC-10: No show from kickoff, Remove refused, the 7 days, own row · AC-11: Still owes, clearing a mark · AC-12: Let off with a reason · AC-13: the record on the player page · AC-14: the record on /me · AC-16: stopping and the suggested price · AC-17: saving again, walk ups after a stop
+- Not built yet (later milestones): AC-25 to AC-30; the WhatsApp wording of AC-2; the `no_show_marked` and `game_stopped` messages (AC-16 tells players through them) and the undos of marks, let offs and stops (AC-28); the `refund_sent` and `moved_to_waitlist` messages, the `game_cancelled_credit` and `game_changed_until` templates (the values they need are already stored on the notices); ending waiting hand overs on a cancel (AC-15, with the hand over table in milestone 4).
+
+## Commands (milestone 3)
+- [ ] `pnpm test` → all pass, including `api.mark_no_show`, `api.clear_no_show`, `api.let_off` and `api.stop_game` in the recorded wrappers test → AC-10 to AC-17
+- [ ] `pnpm db:advisors` → "No issues found"
+
+## Value sourcing (milestone 3)
+- [ ] A no show owes the live charge: on a RM 15 game a paid no show still shows paid; an unpaid one owes RM 15 → AC-11
+- [ ] Clearing puts back only what that mark let off (`no_show_marked.after.let_off_sen`), never above the stop price: let off by the mark on a game stopped at RM 10, clear → RM 10 comes back and RM 15 is kept for the next price → AC-11, AC-17
+- [ ] The suggested stop price is the game price times minutes since kickoff over the length, to the nearest 10 sen: 30 minutes into a 90 minute RM 15 game → RM 5.00 → AC-16
+- [ ] Each new charge is the lower of the stop price and what was owed before the first stop: stop at RM 1, then RM 10 → every charge is RM 10 (never RM 1 plus anything) → AC-17
+- [ ] The 6 months use the game's start: a game 7 months ago counts in "all time" only → AC-13
+- [ ] A late payment uses the latest payment that covers the charge, against the game's local date plus the current pay due days: change `pay_due_days` → old payments may count differently, as the spec accepts → AC-13

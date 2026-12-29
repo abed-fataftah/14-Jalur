@@ -267,7 +267,11 @@
     "spot_gone": "That spot just went.",
     "cutoff_passed": "Your free time to leave just ended. Check what you would owe, then decide.",
     "booked_changed": "Who is booked changed while you looked. Check the names again.",
-    "not_enough_credit": "That is more than the money they can get back."
+    "not_enough_credit": "That is more than the money they can get back.",
+    "own_mark_not_allowed": "You can't mark your own booking. Ask the owner or another helper.",
+    "game_not_started": "This game hasn't started yet. Until kickoff, use Remove instead.",
+    "mark_window_closed": "This game started more than 7 days ago, so it can't be changed here any more.",
+    "nothing_owed": "They don't owe anything for this game now."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -692,7 +696,11 @@
       "move": "Move",
       "remove": "Remove",
       "moveLabel": "Move {name}",
-      "removeLabel": "Remove {name}"
+      "removeLabel": "Remove {name}",
+      "noShow": "No show",
+      "noShowLabel": "Mark {name} as a no show",
+      "clearNoShow": "Clear no show",
+      "clearNoShowLabel": "Clear the no show mark for {name}"
     },
     "add": {
       "title": "Add a player",
@@ -738,7 +746,23 @@
       "done": "{a} and {b} swapped"
     },
     "notSaved": "That did not save. Try again.",
-    "changed": "Someone changed this game. The pitch is up to date now."
+    "changed": "Someone changed this game. The pitch is up to date now.",
+    "noShowBadge": "No show",
+    "markHelp": "The game has started. Mark anyone who didn't come as a no show.",
+    "noShow": {
+      "title": "Mark {name} as a no show?",
+      "body": "They booked but didn't come. It goes on their record, which only they and the club's admins can see.",
+      "stillOwes": "Still owes",
+      "stillOwesHelp": "They owe the full price of their booking. Switch this off to let them off.",
+      "confirm": "Mark no show",
+      "done": "{name} marked as a no show"
+    },
+    "clearNoShow": {
+      "title": "Clear the no show for {name}?",
+      "body": "Use this when they did come after all. If the mark let them off, what they owed comes back.",
+      "confirm": "Clear",
+      "done": "No show cleared for {name}"
+    }
   },
   "activity": {
     "title": "Activity",
@@ -892,6 +916,20 @@
         "free_if_refilled": "owe until someone books after them",
         "full": "always owe",
         "part": "owe {percent}%"
+      },
+      "no_show_marked": {
+        "owes": "{name} marked as a no show, owing {amount}",
+        "letOff": "{name} marked as a no show and let off {amount}",
+        "free": "{name} marked as a no show"
+      },
+      "no_show_cleared": {
+        "plain": "{name} is no longer marked as a no show",
+        "restored": "{name} is no longer marked as a no show and owes {amount} again"
+      },
+      "charge_let_off": "{name} let off {amount}",
+      "game_stopped": {
+        "first": "Game stopped early: each player pays {price} at most ({count, plural, one {# charge} other {# charges}} changed)",
+        "again": "Stop price changed to {price} ({count, plural, one {# charge} other {# charges}} changed)"
       }
     },
     "confirm": {
@@ -1201,7 +1239,9 @@
       "droppedHelp": "They left after their free time. Each one owes under the late rule until it is paid or someone refills their spot.",
       "refilledBy": "Refilled by {name}, owes nothing",
       "cancelledHelp": "The game is cancelled. Every charge was taken back and money already paid became credit of whoever paid it.",
-      "moneyOf": "{name}'s money"
+      "moneyOf": "{name}'s money",
+      "noShow": "No show",
+      "letOffChip": "Let off"
     },
     "money": {
       "title": "My money",
@@ -1387,6 +1427,18 @@
       "next": "Next",
       "pageOf": "Page {page} of {pages}",
       "lineDetail": "{reference} · {description}"
+    },
+    "letOff": {
+      "button": "Let off",
+      "label": "Let {name} off",
+      "title": "Let {name} off?",
+      "body": "This cancels what they owe for this game. Anything already paid for it becomes credit.",
+      "reason": "Reason",
+      "reasonHelp": "Up to 200 characters. It is kept in the activity record.",
+      "reasonRequired": "Write a short reason.",
+      "confirm": "Let off",
+      "saving": "Saving…",
+      "done": "{name} let off"
     }
   },
   "notify": {
@@ -1742,6 +1794,41 @@
       "save": "Save cancel rules",
       "saving": "Saving…",
       "saved": "Cancel rules saved."
+    },
+    "stop": {
+      "button": "Stop this game",
+      "change": "Change the stop price",
+      "title": "Stop this game",
+      "changeTitle": "Change the stop price",
+      "body": "Use this when the game was cut short, for example by rain. Nobody pays more than the price you set here, no shows and late drops included. Anything already paid above it becomes credit.",
+      "price": "Price per player",
+      "priceHelp": "From {min} to {max}. It starts at the share of time played.",
+      "priceHelpEnded": "From {min} to {max}.",
+      "priceInvalid": "Enter an amount from {min} to {max}.",
+      "confirm": "Stop game",
+      "save": "Save price",
+      "saving": "Saving…",
+      "done": "Game stopped. {count, plural, =0 {No charges changed.} one {# charge changed.} other {# charges changed.}}",
+      "banner": "Stopped early. Each player pays {price} at most."
+    },
+    "record": {
+      "title": "Record",
+      "intro": "Only {name}, the owner and helpers with bookings can see this.",
+      "introMe": "Only you and the club's admins can see this. Nothing here stops you from booking.",
+      "list": {
+        "no_shows": "No shows",
+        "late_drops": "Late drops",
+        "late_payments": "Late payments",
+        "played": "Games played"
+      },
+      "count": "{recent} in the last 6 months, {all} all time",
+      "none": "Nothing here.",
+      "refilled": "Someone took the spot",
+      "letOff": "Let off",
+      "stillOpen": "Not paid yet",
+      "older": "Older games",
+      "newer": "Newer games",
+      "date": "{weekday} {day} {month}"
     }
   }
 }

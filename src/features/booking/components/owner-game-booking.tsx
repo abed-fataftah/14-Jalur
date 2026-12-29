@@ -25,6 +25,7 @@ import {
 import type { PitchSpot, SpotRole } from "@/lib/pitch/types";
 import { useQuickUndo } from "@/features/activity/components/use-quick-undo";
 import type { UndoContext } from "@/features/activity/components/undo-confirm";
+import { clearNoShow, markNoShow } from "@/features/cancellations/actions";
 import { WaitlistManager } from "@/features/waitlist/components/waitlist-manager";
 import type { WaitingRow } from "@/features/waitlist/queries";
 import { addPlayer, moveBooking, removeBooking } from "../actions";
@@ -56,6 +57,11 @@ type OwnerGameBookingProps = {
   readonly timeZone: string;
   /** Cancel this game and Stop the weekly game, for games power holders. */
   readonly dangerActions: ReactNode;
+  /**
+   * The caller holds the payments power, so the No show dialog offers
+   * "Still owes" (spec 0011, AC-11). Postgres checks it per person.
+   */
+  readonly mayLetOff: boolean;
 };
 
 /**
@@ -75,6 +81,7 @@ export function OwnerGameBooking({
   currency,
   timeZone,
   dangerActions,
+  mayLetOff,
 }: OwnerGameBookingProps) {
   const t = useTranslations();
   const router = useRouter();
@@ -92,6 +99,10 @@ export function OwnerGameBooking({
   // "They dropped late" in the Remove dialog: off each time it opens (spec 0011, AC-8).
   const [removeLate, setRemoveLate] = useState(false);
   const [swap, setSwap] = useState<Swap | undefined>(undefined);
+  // No show and Clear no show, from kickoff (spec 0011, AC-10, AC-11).
+  const [marking, setMarking] = useState<OwnerBooking | undefined>(undefined);
+  const [stillOwes, setStillOwes] = useState(true);
+  const [clearing, setClearing] = useState<OwnerBooking | undefined>(undefined);
   const [announcement, setAnnouncement] = useState("");
   const [, startTransition] = useTransition();
   const quickUndo = useQuickUndo();
@@ -247,6 +258,54 @@ export function OwnerGameBooking({
           slotNo: booking.slotNo,
           name: booking.name,
         });
+      });
+    });
+  };
+
+  /** A mark saved: no Undo yet for marks (spec 0011, build step 7). */
+  const finishMark = (
+    result:
+      ActionResult<{ readonly activityId: string | undefined }> | undefined,
+    done: string,
+  ): void =>
+    finish(
+      result?.ok === true
+        ? { ...result, data: { activityId: undefined } }
+        : result,
+      done,
+      undefined,
+    );
+
+  const markAs = (booking: OwnerBooking, owes: boolean) => {
+    setSaving({ bookingId: booking.bookingId, slotNo: booking.slotNo });
+    startTransition(async () => {
+      const result = await markNoShow({
+        requestId: crypto.randomUUID(),
+        gameId: game.id,
+        bookingId: booking.bookingId,
+        stillOwes: owes,
+      }).catch(() => undefined);
+      startTransition(() => {
+        setMarking(undefined);
+        finishMark(result, t("ownerGame.noShow.done", { name: booking.name }));
+      });
+    });
+  };
+
+  const clearMark = (booking: OwnerBooking) => {
+    setSaving({ bookingId: booking.bookingId, slotNo: booking.slotNo });
+    startTransition(async () => {
+      const result = await clearNoShow({
+        requestId: crypto.randomUUID(),
+        gameId: game.id,
+        bookingId: booking.bookingId,
+      }).catch(() => undefined);
+      startTransition(() => {
+        setClearing(undefined);
+        finishMark(
+          result,
+          t("ownerGame.clearNoShow.done", { name: booking.name }),
+        );
       });
     });
   };
@@ -510,6 +569,11 @@ export function OwnerGameBooking({
           {game.canBook && game.ended && game.status === "open" ? (
             <p className="text-text-muted type-small">{t("ownerGame.ended")}</p>
           ) : undefined}
+          {game.canMark ? (
+            <p className="text-text-muted type-small">
+              {t("ownerGame.markHelp")}
+            </p>
+          ) : undefined}
         </div>
 
         {game.bookings.length > 0 ? (
@@ -530,13 +594,20 @@ export function OwnerGameBooking({
                       ? roleWord(booking.role)
                       : undefined
                   }
-                  tools={writable}
+                  movable={writable}
+                  removable={writable && !game.started}
+                  markable={game.canMark && !booking.isSelf}
                   busy={saving !== undefined}
                   onMove={() => setMoving(booking)}
                   onRemove={() => {
                     setRemoveLate(false);
                     setRemoving(booking);
                   }}
+                  onNoShow={() => {
+                    setStillOwes(true);
+                    setMarking(booking);
+                  }}
+                  onClearNoShow={() => setClearing(booking)}
                 />
               ))}
             </ol>
@@ -757,6 +828,64 @@ export function OwnerGameBooking({
         busy={saving !== undefined}
       />
 
+      <ConfirmSheet
+        open={marking !== undefined}
+        onOpenChange={(open) => {
+          if (!open) {
+            setMarking(undefined);
+          }
+        }}
+        title={t("ownerGame.noShow.title", { name: marking?.name ?? "" })}
+        body={t("ownerGame.noShow.body")}
+        safeLabel={t("ownerGame.keep")}
+        confirmLabel={t("ownerGame.noShow.confirm")}
+        tone="plain"
+        onConfirm={() => {
+          if (marking !== undefined) {
+            markAs(marking, !mayLetOff || stillOwes);
+          }
+        }}
+        busy={saving !== undefined}
+        extra={
+          mayLetOff ? (
+            <label className="flex min-h-11 items-center justify-between gap-4 py-2">
+              <span className="flex flex-col gap-1">
+                <span className="font-semibold">
+                  {t("ownerGame.noShow.stillOwes")}
+                </span>
+                <span className="text-text-muted type-small">
+                  {t("ownerGame.noShow.stillOwesHelp")}
+                </span>
+              </span>
+              <Switch
+                checked={stillOwes}
+                onCheckedChange={(checked) => setStillOwes(checked)}
+              />
+            </label>
+          ) : undefined
+        }
+      />
+
+      <ConfirmSheet
+        open={clearing !== undefined}
+        onOpenChange={(open) => {
+          if (!open) {
+            setClearing(undefined);
+          }
+        }}
+        title={t("ownerGame.clearNoShow.title", { name: clearing?.name ?? "" })}
+        body={t("ownerGame.clearNoShow.body")}
+        safeLabel={t("ownerGame.keep")}
+        confirmLabel={t("ownerGame.clearNoShow.confirm")}
+        tone="plain"
+        onConfirm={() => {
+          if (clearing !== undefined) {
+            clearMark(clearing);
+          }
+        }}
+        busy={saving !== undefined}
+      />
+
       <p aria-live="polite" className="sr-only" data-testid="owner-live">
         {announcement}
       </p>
@@ -767,20 +896,33 @@ export function OwnerGameBooking({
 type OwnerPlayerRowProps = {
   readonly booking: OwnerBooking;
   readonly roleShown: string | undefined;
-  readonly tools: boolean;
+  readonly movable: boolean;
+  /** Before kickoff only: from kickoff Remove becomes No show (spec 0011, AC-10). */
+  readonly removable: boolean;
+  /** No show or Clear no show, never on the caller's own booking. */
+  readonly markable: boolean;
   readonly busy: boolean;
   readonly onMove: () => void;
   readonly onRemove: () => void;
+  readonly onNoShow: () => void;
+  readonly onClearNoShow: () => void;
 };
 
-/** One booked player: name, Walk-up tag, last 4 digits, role, and Move and Remove (44 targets). */
+/**
+ * One booked player: name, Walk-up and No show tags, last 4 digits, role,
+ * and Move, Remove, No show or Clear no show (44 targets).
+ */
 function OwnerPlayerRow({
   booking,
   roleShown,
-  tools,
+  movable,
+  removable,
+  markable,
   busy,
   onMove,
   onRemove,
+  onNoShow,
+  onClearNoShow,
 }: OwnerPlayerRowProps) {
   const t = useTranslations("ownerGame");
   return (
@@ -790,6 +932,9 @@ function OwnerPlayerRow({
           <span className="truncate font-semibold">{booking.name}</span>
           {booking.walkUp ? (
             <Badge variant="neutral">{t("walkUp")}</Badge>
+          ) : undefined}
+          {booking.noShow ? (
+            <Badge variant="neutral">{t("noShowBadge")}</Badge>
           ) : undefined}
         </span>
         <span className="text-text-muted type-small">
@@ -803,28 +948,56 @@ function OwnerPlayerRow({
             .join(" · ")}
         </span>
       </span>
-      {tools ? (
+      {movable || removable || markable ? (
         <span className="flex gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="dense"
-            aria-label={t("list.moveLabel", { name: booking.name })}
-            disabled={busy}
-            onClick={onMove}
-          >
-            {t("list.move")}
-          </Button>
-          <Button
-            type="button"
-            variant="danger"
-            size="dense"
-            aria-label={t("list.removeLabel", { name: booking.name })}
-            disabled={busy}
-            onClick={onRemove}
-          >
-            {t("list.remove")}
-          </Button>
+          {movable ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="dense"
+              aria-label={t("list.moveLabel", { name: booking.name })}
+              disabled={busy}
+              onClick={onMove}
+            >
+              {t("list.move")}
+            </Button>
+          ) : undefined}
+          {removable ? (
+            <Button
+              type="button"
+              variant="danger"
+              size="dense"
+              aria-label={t("list.removeLabel", { name: booking.name })}
+              disabled={busy}
+              onClick={onRemove}
+            >
+              {t("list.remove")}
+            </Button>
+          ) : undefined}
+          {markable && booking.noShow ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="dense"
+              aria-label={t("list.clearNoShowLabel", { name: booking.name })}
+              disabled={busy}
+              onClick={onClearNoShow}
+            >
+              {t("list.clearNoShow")}
+            </Button>
+          ) : undefined}
+          {markable && !booking.noShow ? (
+            <Button
+              type="button"
+              variant="danger"
+              size="dense"
+              aria-label={t("list.noShowLabel", { name: booking.name })}
+              disabled={busy}
+              onClick={onNoShow}
+            >
+              {t("list.noShow")}
+            </Button>
+          ) : undefined}
         </span>
       ) : undefined}
     </li>

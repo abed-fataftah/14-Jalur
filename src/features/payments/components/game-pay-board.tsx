@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { ReceiptIcon, UploadIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { LetOffButton } from "@/features/cancellations/components/let-off-button";
 import { getGameBoard, type BoardRow } from "@/features/payments/queries";
 import type { PayState } from "@/features/payments/schemas";
 import type { Caller } from "@/lib/auth/caller";
@@ -112,7 +114,12 @@ export async function GamePayBoard({
           <span className="text-text-muted type-small">
             {t("slot", { slot: row.slotNo })}
           </span>
-          {row.refilledByName === undefined ? (
+          {row.noShow ? (
+            <Badge variant="neutral">{t("noShow")}</Badge>
+          ) : undefined}
+          {row.letOffSen !== undefined ? (
+            <Badge variant="neutral">{t("letOffChip")}</Badge>
+          ) : row.refilledByName === undefined ? (
             <PayStateChip
               state={row.state}
               paidByName={row.paidByName}
@@ -164,6 +171,13 @@ export async function GamePayBoard({
             <UploadIcon aria-hidden="true" className="size-4" />
             {t("addReceipt", { name: row.name })}
           </Link>
+        ) : undefined}
+        {row.canLetOff ? (
+          <LetOffButton
+            gameId={gameId}
+            bookingId={row.bookingId}
+            name={row.name}
+          />
         ) : undefined}
         {row.canRecordCash && CASH_STATES.has(row.state) ? (
           <CashButton

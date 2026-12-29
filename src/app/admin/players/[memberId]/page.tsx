@@ -6,6 +6,8 @@ import { TextLink } from "@/components/text-link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ActivitySection } from "@/features/activity/components/activity-section";
+import { PlayerRecordView } from "@/features/cancellations/components/player-record";
+import { getPlayerRecord } from "@/features/cancellations/queries";
 import {
   MergeCandidate,
   UndoMergeButton,
@@ -14,7 +16,7 @@ import { MovePhone } from "@/features/players/components/move-phone";
 import { RoleControls } from "@/features/players/components/role-controls";
 import { getPlayer, listPlayers } from "@/features/players/queries";
 import { getSignInSettings } from "@/features/sign-in/queries";
-import { adminGate, isOwner } from "@/lib/auth/admin-gate";
+import { adminGate, holdsPower, isOwner } from "@/lib/auth/admin-gate";
 import { getCaller } from "@/lib/auth/caller";
 import { toViewer } from "@/lib/auth/viewer";
 
@@ -32,7 +34,9 @@ const UUID = /^[0-9a-f-]{36}$/i;
 // and power controls. Merging another record into this one (AC-16) is for
 // both; undoing a merge (AC-17) is for the owner. The Activity section
 // (spec 0007, AC-5) holds every recorded change about this person and any
-// record merged into them.
+// record merged into them. The player record (spec 0011, AC-13) shows to
+// the owner and helpers with bookings; a helper with bookings but not
+// players sees only the record.
 export default async function PlayerPage({
   params,
   searchParams,
@@ -43,8 +47,15 @@ export default async function PlayerPage({
     typeof query.merge === "string" && query.merge.trim() !== ""
       ? query.merge.trim().slice(0, 40)
       : undefined;
+  const recordPage =
+    typeof query.record === "string" && /^\d{1,4}$/.test(query.record)
+      ? Number(query.record)
+      : 0;
   const caller = await getCaller();
-  const gate = adminGate(caller, `/admin/players/${memberId}`, "players");
+  const gate = adminGate(caller, `/admin/players/${memberId}`, [
+    "players",
+    "bookings",
+  ]);
   if (gate.kind === "signIn") {
     redirect(gate.to);
   }
@@ -58,14 +69,39 @@ export default async function PlayerPage({
     );
   }
 
-  const player = UUID.test(memberId)
-    ? await getPlayer(gate.caller, memberId)
-    : undefined;
+  const valid = UUID.test(memberId);
+  const [player, record] = await Promise.all([
+    valid ? getPlayer(gate.caller, memberId) : undefined,
+    valid && holdsPower(gate.caller, "bookings")
+      ? getPlayerRecord(gate.caller, memberId, recordPage)
+      : undefined,
+  ]);
+  const t = await getTranslations("players");
+  const tRecord = await getTranslations("cancellations.record");
+  const recordView =
+    record === undefined ? undefined : (
+      <PlayerRecordView
+        record={record}
+        lists={["no_shows", "late_drops", "late_payments", "played"]}
+        intro={tRecord("intro", { name: record.displayName })}
+        path={`/admin/players/${memberId}`}
+        linkGames
+      />
+    );
   if (player === undefined) {
-    notFound();
+    if (recordView === undefined || record === undefined) {
+      notFound();
+    }
+    return (
+      <div className="flex flex-col gap-8">
+        <h1 className="type-title break-words md:type-display">
+          {record.displayName}
+        </h1>
+        {recordView}
+      </div>
+    );
   }
 
-  const t = await getTranslations("players");
   const format = await getFormatter();
   const owner = isOwner(gate.caller);
   const [settings, candidates] = await Promise.all([
@@ -134,6 +170,8 @@ export default async function PlayerPage({
           allowedCountries={settings.allowedCountries}
         />
       ) : undefined}
+
+      {recordView}
 
       <section
         aria-labelledby="role-history"

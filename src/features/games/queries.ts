@@ -15,6 +15,7 @@ import {
   getLeaveTerms,
   type LeaveTerms,
 } from "@/features/cancellations/queries";
+import { inMarkWindow } from "@/features/cancellations/schemas";
 import type { PaymentTiming } from "@/features/games/schemas";
 import {
   getWaitlist,
@@ -189,6 +190,7 @@ type SpotRow = {
     readonly status: string;
     readonly free_until: string;
     readonly hold_until: string | null;
+    readonly no_show_at: string | null;
   }[];
   readonly waitlist_offers: readonly { readonly status: string }[];
 };
@@ -210,7 +212,7 @@ type GameRow = {
 };
 
 const GAME_COLUMNS =
-  "id, name, starts_at, duration_minutes, players_per_side, formation, player_limit, price_sen, positions_matter, status, payment_timing, hold_minutes, spots (slot_no, role, status, bookings (id, person_id, status, free_until, hold_until), waitlist_offers (status))";
+  "id, name, starts_at, duration_minutes, players_per_side, formation, player_limit, price_sen, positions_matter, status, payment_timing, hold_minutes, spots (slot_no, role, status, bookings (id, person_id, status, free_until, hold_until, no_show_at), waitlist_offers (status))";
 
 /** The active booking on a spot, if any. Pure. */
 function holderOf(spot: SpotRow):
@@ -219,6 +221,7 @@ function holderOf(spot: SpotRow):
       readonly bookingId: string;
       readonly freeUntil: string;
       readonly holdUntil: string | undefined;
+      readonly noShow: boolean;
     }
   | undefined {
   const booking = spot.bookings.find((row) => row.status === "active");
@@ -229,6 +232,7 @@ function holderOf(spot: SpotRow):
         bookingId: booking.id,
         freeUntil: booking.free_until,
         holdUntil: booking.hold_until ?? undefined,
+        noShow: booking.no_show_at !== null,
       };
 }
 
@@ -363,7 +367,7 @@ async function readGame(gameId: string) {
   const { data, error } = await createSupabaseAdminClient()
     .from("games")
     .select(
-      `${GAME_COLUMNS}, club_id, keepers_open_hours, cancel_hours, version, field_id, field_cost_sen, series_id, fields (name, address, map_url), game_series (stopped_at)`,
+      `${GAME_COLUMNS}, club_id, keepers_open_hours, cancel_hours, version, stopped_price_sen, field_id, field_cost_sen, series_id, fields (name, address, map_url), game_series (stopped_at)`,
     )
     .eq("id", gameId)
     .eq("spots.bookings.status", "active")
@@ -624,6 +628,10 @@ export type OwnerBooking = {
    * offers "They dropped late" (spec 0011, AC-8). Postgres checks again.
    */
   readonly mayMarkLate: boolean;
+  /** Marked as a no show (spec 0011, AC-10). */
+  readonly noShow: boolean;
+  /** The caller's own booking: nobody marks their own (AC-10). */
+  readonly isSelf: boolean;
 };
 
 /** The owner game view (spec 0006, AC-12): the game, who is in, and which tools show. */
@@ -641,6 +649,14 @@ export type OwnerGameView = GameView & {
   readonly canEdit: boolean;
   /** The game's end (start plus length) has passed: the view is read only. */
   readonly ended: boolean;
+  /** Sent back by Stop this game, so a change in between is caught (AC-16). */
+  readonly version: number;
+  /** The price everyone pays since the game was stopped (spec 0011, AC-16). */
+  readonly stoppedPriceSen: number | undefined;
+  /** No show and Clear show: bookings power, open, within the 7 days (AC-10). */
+  readonly canMark: boolean;
+  /** Stop this game shows: games and payments, open, within the 7 days (AC-16). */
+  readonly canStop: boolean;
 };
 
 /**
@@ -690,9 +706,13 @@ export async function getOwnerGame(
       walkUp: member?.walkUp === true,
       last4: member?.phone === undefined ? undefined : lastFour(member.phone),
       mayMarkLate: mayMarkLate(holder, row.starts_at, new Date()),
+      noShow: holder.noShow,
+      isSelf: holder.personId === caller.personId,
     };
   });
   const names = new Map(bookings.map((booking) => [booking.slotNo, booking]));
+  const afterKickoff =
+    row.status === "open" && inMarkWindow(row.starts_at, new Date());
 
   return {
     ...view,
@@ -719,6 +739,10 @@ export async function getOwnerGame(
     canBook,
     canEdit,
     ended: gameEnd(row.starts_at, row.duration_minutes) <= new Date(),
+    version: row.version,
+    stoppedPriceSen: row.stopped_price_sen ?? undefined,
+    canMark: canBook && afterKickoff,
+    canStop: canEdit && holdsPower(caller, "payments") && afterKickoff,
   };
 }
 

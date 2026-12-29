@@ -13,6 +13,7 @@ import {
 } from "@/features/games/components/owner-game-actions";
 import { ActivitySection } from "@/features/activity/components/activity-section";
 import { OwnerGameBooking } from "@/features/booking/components/owner-game-booking";
+import { StopGame } from "@/features/cancellations/components/stop-game";
 import { listBookablePlayers } from "@/features/booking/queries";
 import { getGame, getOwnerGame } from "@/features/games/queries";
 import { GamePayBoard } from "@/features/payments/components/game-pay-board";
@@ -74,13 +75,15 @@ export default async function OwnerGamePage({
     notFound();
   }
 
-  const [game, { timeZone, currency }, locale, t, tGame] = await Promise.all([
-    getOwnerGame(gate.caller, gameId),
-    getClubSettings(),
-    getLocale(),
-    getTranslations("ownerGame"),
-    getTranslations("game"),
-  ]);
+  const [game, { timeZone, currency }, locale, t, tGame, tStop] =
+    await Promise.all([
+      getOwnerGame(gate.caller, gameId),
+      getClubSettings(),
+      getLocale(),
+      getTranslations("ownerGame"),
+      getTranslations("game"),
+      getTranslations("cancellations.stop"),
+    ]);
   if (game === undefined) {
     if (
       !holdsPower(gate.caller, "payments") &&
@@ -201,12 +204,36 @@ export default async function OwnerGamePage({
         </p>
       ) : undefined}
 
+      {game.stoppedPriceSen !== undefined || game.canStop ? (
+        <div className="flex flex-col items-start gap-3 rounded-lg border border-hairline bg-surface-1 p-4">
+          {game.stoppedPriceSen === undefined ? undefined : (
+            <p role="status" className="font-semibold">
+              {tStop("banner", {
+                price: formatMoney(game.stoppedPriceSen, currency, locale),
+              })}
+            </p>
+          )}
+          {game.canStop ? (
+            <StopGame
+              gameId={game.id}
+              version={game.version}
+              priceSen={game.priceSen}
+              startsAt={game.startsAt}
+              durationMinutes={game.durationMinutes}
+              stoppedPriceSen={game.stoppedPriceSen}
+              currency={currency}
+            />
+          ) : undefined}
+        </div>
+      ) : undefined}
+
       <OwnerGameBooking
         game={game}
         players={players}
         allowedCountries={settings.allowedCountries}
         currency={currency}
         timeZone={timeZone}
+        mayLetOff={holdsPower(gate.caller, "payments")}
         dangerActions={
           game.canEdit ? (
             <OwnerGameDangerActions

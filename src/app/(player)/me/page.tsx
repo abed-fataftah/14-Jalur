@@ -4,6 +4,8 @@ import { getTranslations } from "next-intl/server";
 import { PlayerCard } from "@/components/pitch/player-card";
 import { Button } from "@/components/ui/button";
 import { TextLink } from "@/components/text-link";
+import { PlayerRecordView } from "@/features/cancellations/components/player-record";
+import { getMyRecord } from "@/features/cancellations/queries";
 import { signOut } from "@/features/sign-in/actions";
 import { ChangeNumber } from "@/features/sign-in/components/change-number";
 import { getSignInSettings } from "@/features/sign-in/queries";
@@ -20,16 +22,23 @@ const ROW =
 
 // Me (pages/me.md): the caller's card and details. Photo, games and editing
 // come with features 16 and 7. A visitor or an unfinished person signs in
-// (or finishes) first and comes back here.
-export default async function MePage() {
+// (or finishes) first and comes back here. Their own no shows and late
+// drops show with the game dates (spec 0011, AC-14).
+export default async function MePage({ searchParams }: PageProps<"/me">) {
+  const query = await searchParams;
+  const recordPage =
+    typeof query.record === "string" && /^\d{1,4}$/.test(query.record)
+      ? Number(query.record)
+      : 0;
   const caller = await getCaller();
   if (caller.kind !== "person") {
     redirect(signInPath("/me"));
   }
 
-  const [t, settings] = await Promise.all([
+  const [t, settings, record] = await Promise.all([
     getTranslations(),
     getSignInSettings(caller),
+    getMyRecord(caller, recordPage),
   ]);
   const position = t(`role.${caller.favouritePosition}`);
 
@@ -93,6 +102,15 @@ export default async function MePage() {
             {t("me.money.open")}
           </TextLink>
         </section>
+        {record === undefined ? undefined : (
+          <PlayerRecordView
+            record={record}
+            lists={["no_shows", "late_drops"]}
+            intro={t("cancellations.record.introMe")}
+            path="/me"
+            linkGames={false}
+          />
+        )}
         <form action={signOut}>
           <Button
             type="submit"

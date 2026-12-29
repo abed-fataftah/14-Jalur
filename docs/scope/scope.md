@@ -24,7 +24,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 8 | Payment proof & approval | Slice 2 | in-progress |
 | 9 | Notifications | Slice 3 | done |
 | 10 | Waitlist & auto fill | Slice 4 | in-progress |
-| 11 | Cancel rules, no shows & credits | Slice 4 | planned |
+| 11 | Cancel rules, no shows & credits | Slice 4 | in-progress |
 | 12 | Guests & plus ones | Slice 4 | planned |
 | 13 | Admin home & player management | Slice 5 | planned |
 | 30 | Money & activity reports | Slice 5 | planned |
@@ -194,13 +194,22 @@ spec [0010](../specs/0010-waitlist-auto-fill/index.md) · code in src/features/w
   - [x] Yes and No buttons in WhatsApp (AC-12 to AC-15)
   - [x] Owner queue tools and settings (AC-17 to AC-21, AC-24, AC-25)
   - [x] Close the surface: drag and keyboard, sign in return, merge, accessibility (AC-3, AC-26 to AC-28)
-- [ ] Verify it: `/check verify waitlist & auto fill`
+- [x] Verify it: `/check verify waitlist & auto fill`
 - [ ] Test it: `/test waitlist & auto fill`
 
-### 11. Cancel rules, no shows & credits · needs a decision
+### 11. Cancel rules, no shows & credits · in-progress
 A cancel cutoff per game, a record of no shows and late payers, and credit carried to a later game when the owner allows it (also when rain or the field cancels the game).
 **Done when:** a player can cancel before the cutoff and the spot reopens, the owner can mark no shows after a game, an owner cancelled game credits every paid player, and a credit can pay for a later booking. Also: the cutoff shows as an exact time on the booking and in the confirmation, after the cutoff a player can still tap "I can't come" so the spot goes to the waitlist (what they owe follows the owner's late rule), an admin can record a refund by transfer or cash that clears the credit, the owner can close a game stopped partway with a part charge and credit the rest, on a cancelled game a waiting receipt becomes credit once approved and unpaid pay later bookings are wiped, players can see their own no show marks, and a player can hand their spot to a friend if the owner allows it. Editing a game that has bookings follows set rules: fewer spots moves the last people to book to the top of the waitlist, a new time or place lets anyone drop out free, and a price change becomes extra owed or credit as the owner chooses.
-- [ ] Design it (spec): `/architect cancel rules, no shows & credits`
+spec [0011](../specs/0011-cancel-rules-no-shows-credits/index.md)
+- [x] Design it (spec): `/architect cancel rules, no shows & credits`
+- [ ] Build it: `/develop cancel rules, no shows & credits`
+  - [ ] Late drops: free until time, "I can't come", late rules, refills, settings (AC-1 to AC-9, AC-31, AC-32)
+  - [ ] Cancelled games, refunds and edits: money settled, price, time and spot changes (AC-15, AC-18 to AC-24)
+  - [ ] After kickoff: no shows, let off, stopped games, player record (AC-10 to AC-14, AC-16, AC-17)
+  - [ ] Hand over a spot to a friend (AC-25 to AC-27)
+  - [ ] Messages, undo, reminder time, accessibility and checks (AC-28 to AC-30, AC-33)
+- [ ] Verify it: `/check verify cancel rules, no shows & credits`
+- [ ] Test it: `/test cancel rules, no shows & credits`
 
 ### 12. Guests & plus ones
 A player can bring a friend who has no account yet, the common "me plus two" message. The player who adds them is responsible for their payment.

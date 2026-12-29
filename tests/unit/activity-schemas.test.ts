@@ -39,10 +39,20 @@ describe("toActivityChange, live rows (AC-4, AC-15)", () => {
         {},
         { slot_no: 4, charge_id: C, amount_sen: 1500, walk_up_created: false },
       ),
-    ).toEqual({ action: "booking_placed", slotNo: 4, walkUpCreated: false });
+    ).toEqual({
+      action: "booking_placed",
+      slotNo: 4,
+      walkUpCreated: false,
+      fromWaitlist: false,
+    });
     expect(
       live("booking_placed", {}, { slot_no: 2, walk_up_created: true }),
-    ).toEqual({ action: "booking_placed", slotNo: 2, walkUpCreated: true });
+    ).toEqual({
+      action: "booking_placed",
+      slotNo: 2,
+      walkUpCreated: true,
+      fromWaitlist: false,
+    });
   });
 
   it("refuses a live booking placed with no walk_up_created key", () => {
@@ -428,7 +438,12 @@ describe("toActivityChange, imported rows (AC-13)", () => {
         {},
         { slot_no: 6, charge_id: C, amount_sen: 1500 },
       ),
-    ).toEqual({ action: "booking_placed", slotNo: 6, walkUpCreated: false });
+    ).toEqual({
+      action: "booking_placed",
+      slotNo: 6,
+      walkUpCreated: false,
+      fromWaitlist: false,
+    });
   });
 
   it("reads an imported removal that kept no spot", () => {

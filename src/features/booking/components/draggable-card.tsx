@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -16,7 +17,15 @@ import {
 } from "motion/react";
 import { cn } from "cn";
 import { DROP_SPRING, tokenTween } from "@/lib/motion-tokens";
-import { liftsAt, type Point } from "@/lib/pitch/drag";
+import {
+  edgeScroll,
+  liftsAt,
+  type DropPlace,
+  type Point,
+} from "@/lib/pitch/drag";
+
+/** Frames a card rests at the edge before the page scrolls, so passing by does nothing. */
+const EDGE_REST = 15;
 
 type Size = { readonly width: number; readonly height: number };
 
@@ -24,7 +33,8 @@ type Press = {
   readonly start: Point;
   /** Where the pointer holds the card, from its top left corner. */
   readonly offset: Point;
-  readonly origin: Point;
+  /** The card in the page: where it glides back to, wherever the page scrolled. */
+  readonly card: Element;
   readonly size: Size;
 };
 
@@ -36,20 +46,20 @@ type DraggableCardProps = {
   /** The id of the hint that says how to drag or pick up the card. */
   readonly describedBy: string;
   readonly disabled: boolean;
-  /** The spot a card centre at this point would drop on. */
-  readonly findTarget: (centre: Point) => number | undefined;
-  /** A spot's centre on the screen, for the drop spring. */
-  readonly targetCentre: (slotNo: number) => Point | undefined;
-  /** The next spot the player may take from a slot, for the arrow keys. */
+  /** The place a card centre at this point would drop on: a spot, or the waitlist. */
+  readonly findTarget: (centre: Point) => DropPlace | undefined;
+  /** A place's centre on the screen, for the drop spring. */
+  readonly targetCentre: (place: DropPlace) => Point | undefined;
+  /** The next place the player may drop on, for the arrow keys. */
   readonly stepFrom: (
-    slotNo: number | undefined,
+    place: DropPlace | undefined,
     direction: "next" | "previous",
-  ) => number | undefined;
+  ) => DropPlace | undefined;
   /** The gesture began: a lift or a keyboard pick up. */
   readonly onStart: () => void;
-  /** The spot under the card while it is held, or undefined. */
-  readonly onAim: (slotNo: number | undefined) => void;
-  readonly onDrop: (slotNo: number) => void;
+  /** The place under the card while it is held, or undefined. */
+  readonly onAim: (place: DropPlace | undefined) => void;
+  readonly onDrop: (place: DropPlace) => void;
   readonly onDropOutside: () => void;
   /** Escape, or focus left the card while it was picked up. */
   readonly onCancel: () => void;
@@ -61,7 +71,8 @@ type DraggableCardProps = {
 /**
  * Your card, made to drag (spec 0006, AC-18; pages/game.md, Motion). The
  * card lifts after 6 px of movement, a copy follows the pointer and the page
- * does not scroll while it is held. On release it springs into the spot
+ * does not scroll by touch while it is held, but it does scroll when the card
+ * rests near the top or bottom edge. On release it springs into the spot
  * under it, or glides back. By keyboard: Space or Enter picks it up, the
  * arrow keys step through the spots you may take, Space or Enter drops and
  * Escape cancels. Its name comes from the card inside, which starts with the
@@ -89,15 +100,37 @@ export function DraggableCard({
   const press = useRef<Press | undefined>(undefined);
   const lifted = useRef(false);
   const skipClick = useRef(false);
+  const pointerAt = useRef<Point>({ x: 0, y: 0 });
+  const frame = useRef<number | undefined>(undefined);
   const [ghostSize, setGhostSize] = useState<Size | undefined>(undefined);
   const [keyboardAim, setKeyboardAim] = useState<
-    { readonly slotNo: number | undefined } | undefined
+    { readonly place: DropPlace | undefined } | undefined
   >(undefined);
 
   const centreAt = (pointer: Point, held: Press): Point => ({
     x: pointer.x - held.offset.x + held.size.width / 2,
     y: pointer.y - held.offset.y + held.size.height / 2,
   });
+
+  const stopScroll = () => {
+    if (frame.current !== undefined) {
+      cancelAnimationFrame(frame.current);
+      frame.current = undefined;
+    }
+  };
+  useEffect(() => stopScroll, []);
+
+  /** Scrolls the page while the card is held at the top or bottom edge. */
+  const watchEdge = (held: Press, rested: number) => {
+    const step = edgeScroll(pointerAt.current.y, window.innerHeight);
+    if (step !== 0 && rested >= EDGE_REST) {
+      window.scrollBy(0, step);
+      onAim(findTarget(centreAt(pointerAt.current, held)));
+    }
+    frame.current = requestAnimationFrame(() =>
+      watchEdge(held, step === 0 ? 0 : rested + 1),
+    );
+  };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (disabled || event.button !== 0) {
@@ -107,7 +140,7 @@ export function DraggableCard({
     press.current = {
       start: { x: event.clientX, y: event.clientY },
       offset: { x: event.clientX - rect.left, y: event.clientY - rect.top },
-      origin: { x: rect.left, y: rect.top },
+      card: event.currentTarget,
       size: { width: rect.width, height: rect.height },
     };
     lifted.current = false;
@@ -120,6 +153,7 @@ export function DraggableCard({
       return;
     }
     const pointer = { x: event.clientX, y: event.clientY };
+    pointerAt.current = pointer;
     if (!lifted.current) {
       if (!liftsAt(held.start, pointer)) {
         return;
@@ -127,13 +161,14 @@ export function DraggableCard({
       lifted.current = true;
       setGhostSize(held.size);
       onStart();
+      watchEdge(held, 0);
     }
     x.set(pointer.x - held.offset.x);
     y.set(pointer.y - held.offset.y);
     onAim(findTarget(centreAt(pointer, held)));
   };
 
-  const finish = (target: number | undefined, held: Press) => {
+  const finish = (target: DropPlace | undefined, held: Press) => {
     const destination = target === undefined ? undefined : targetCentre(target);
     if (target !== undefined && destination !== undefined) {
       const spring = reduceMotion ? { duration: 0 } : DROP_SPRING;
@@ -146,10 +181,11 @@ export function DraggableCard({
       });
       return;
     }
+    const home = held.card.getBoundingClientRect();
     const back = tokenTween("--dur-slow-1", "--ease-expr-standard");
     void Promise.all([
-      animate(x, held.origin.x, back),
-      animate(y, held.origin.y, back),
+      animate(x, home.left, back),
+      animate(y, home.top, back),
     ]).then(() => {
       setGhostSize(undefined);
       onDropOutside();
@@ -157,6 +193,7 @@ export function DraggableCard({
   };
 
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    stopScroll();
     const held = press.current;
     press.current = undefined;
     if (held === undefined || !lifted.current) {
@@ -172,6 +209,7 @@ export function DraggableCard({
   };
 
   const onPointerCancel = () => {
+    stopScroll();
     const held = press.current;
     press.current = undefined;
     if (held !== undefined && lifted.current) {
@@ -190,7 +228,7 @@ export function DraggableCard({
       if (pick) {
         event.preventDefault();
         const first = stepFrom(undefined, "next");
-        setKeyboardAim({ slotNo: first });
+        setKeyboardAim({ place: first });
         onStart();
         onAim(first);
       }
@@ -204,14 +242,14 @@ export function DraggableCard({
           : undefined;
     if (step !== undefined) {
       event.preventDefault();
-      const next = stepFrom(keyboardAim.slotNo, step);
-      setKeyboardAim({ slotNo: next });
+      const next = stepFrom(keyboardAim.place, step);
+      setKeyboardAim({ place: next });
       onAim(next);
       return;
     }
     if (pick) {
       event.preventDefault();
-      const target = keyboardAim.slotNo;
+      const target = keyboardAim.place;
       setKeyboardAim(undefined);
       onAim(undefined);
       if (target !== undefined) {

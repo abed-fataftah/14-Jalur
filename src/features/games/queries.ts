@@ -12,6 +12,15 @@ import {
   type AutoName,
 } from "@/lib/game-time";
 import type { PaymentTiming } from "@/features/games/schemas";
+import {
+  getWaitlist,
+  getWaitlistQueue,
+  listMyWaiting,
+  type OfferedSpot,
+  type WaitingKind,
+  type WaitingRow,
+  type WaitlistView,
+} from "@/features/waitlist/queries";
 import { lastFour } from "@/lib/phone";
 import type { SpotRole } from "@/lib/pitch/types";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -48,7 +57,7 @@ type GameBase = {
   readonly priceSen: number;
   readonly positionsMatter: boolean;
   readonly status: GameStatus;
-  /** Open spots minus active bookings. */
+  /** Open spots minus active bookings and spots held for someone on the waitlist. */
   readonly spotsLeft: number;
   /** The start has passed (read when the data was read). */
   readonly started: boolean;
@@ -63,6 +72,8 @@ export type ListedGame = GameBase & {
   readonly takenSlots: readonly number[];
   /** The caller's own booked slot: "You're in". */
   readonly ownSlot: number | undefined;
+  /** The caller waits for this game, or a spot is held for them (spec 0010, AC-27). */
+  readonly waiting: WaitingKind | undefined;
 };
 
 /** Who holds a taken spot, shown only to callers with an active member row (spec 0006, AC-1). */
@@ -79,6 +90,8 @@ export type GameSpot = {
   readonly taken: boolean;
   /** Undefined for an open spot, and for a taken one the caller may not name. */
   readonly player: SpotPlayer | undefined;
+  /** Held by a waitlist offer: for the caller, or for someone else (spec 0010, AC-5). */
+  readonly offered: "you" | "other" | undefined;
 };
 
 /** One row of "Playing {n} of {limit}", in slot order (spec 0006, AC-1). */
@@ -126,6 +139,8 @@ export type BookingGameView = GameView & {
   readonly myBooking: { readonly slotNo: number } | undefined;
   /** Undefined for a visitor and a signed in person with no member row. */
   readonly viewer: GameViewer | undefined;
+  /** The waitlist as this caller may see it (spec 0010, AC-27). */
+  readonly waitlist: WaitlistView;
 };
 
 /** A game as the edit form and the owner view need it (AC-6, AC-14). */
@@ -152,6 +167,7 @@ type SpotRow = {
     readonly person_id: string;
     readonly status: string;
   }[];
+  readonly waitlist_offers: readonly { readonly status: string }[];
 };
 
 type GameRow = {
@@ -171,7 +187,7 @@ type GameRow = {
 };
 
 const GAME_COLUMNS =
-  "id, name, starts_at, duration_minutes, players_per_side, formation, player_limit, price_sen, positions_matter, status, payment_timing, hold_minutes, spots (slot_no, role, status, bookings (id, person_id, status))";
+  "id, name, starts_at, duration_minutes, players_per_side, formation, player_limit, price_sen, positions_matter, status, payment_timing, hold_minutes, spots (slot_no, role, status, bookings (id, person_id, status), waitlist_offers (status))";
 
 /** The active booking on a spot, if any. Pure. */
 function holderOf(
@@ -230,6 +246,11 @@ function isTaken(spot: SpotRow): boolean {
   return spot.bookings.some((booking) => booking.status === "active");
 }
 
+/** Held for someone on the waitlist by a live offer (spec 0010, AC-5). */
+function isOffered(spot: SpotRow): boolean {
+  return spot.waitlist_offers.some((offer) => offer.status === "live");
+}
+
 function toBase(row: GameRow, name: string, now: Date): GameBase {
   const open = openSpots(row);
   const status = oneOf(STATUSES, row.status);
@@ -244,7 +265,7 @@ function toBase(row: GameRow, name: string, now: Date): GameBase {
     priceSen: row.price_sen,
     positionsMatter: row.positions_matter,
     status,
-    spotsLeft: open.filter((spot) => !isTaken(spot)).length,
+    spotsLeft: open.filter((spot) => !isTaken(spot) && !isOffered(spot)).length,
     started: new Date(row.starts_at).getTime() <= now.getTime(),
     onNow:
       status === "open" && isOnNow(row.starts_at, row.duration_minutes, now),
@@ -262,8 +283,9 @@ export async function listUpcomingGames(
   const now = new Date();
   // The longest game is 120 minutes, so nothing that started earlier is listed.
   const earliest = new Date(now.getTime() - 120 * 60_000).toISOString();
-  const [{ name }, { data, error }] = await Promise.all([
+  const [{ name }, waiting, { data, error }] = await Promise.all([
     namer(),
+    listMyWaiting(caller),
     createSupabaseAdminClient()
       .from("games")
       .select(`${GAME_COLUMNS}, fields (name)`)
@@ -271,6 +293,7 @@ export async function listUpcomingGames(
       .in("status", ["open", "cancelled"])
       .gt("starts_at", earliest)
       .eq("spots.bookings.status", "active")
+      .eq("spots.waitlist_offers.status", "live")
       .order("starts_at")
       .order("id"),
   ]);
@@ -298,6 +321,7 @@ export async function listUpcomingGames(
         fieldName: row.fields.name,
         takenSlots: open.filter(isTaken).map((spot) => spot.slot_no),
         ownSlot: row.status === "open" ? own?.slot_no : undefined,
+        waiting: row.status === "open" ? waiting.get(row.id) : undefined,
       };
     });
 }
@@ -310,6 +334,7 @@ async function readGame(gameId: string) {
     )
     .eq("id", gameId)
     .eq("spots.bookings.status", "active")
+    .eq("spots.waitlist_offers.status", "live")
     .maybeSingle();
   if (error) {
     throw new Error(`games.read_failed: ${error.code}`);
@@ -334,6 +359,7 @@ function toView(
       role: oneOf(ROLES, spot.role),
       taken: isTaken(spot),
       player: undefined,
+      offered: isOffered(spot) ? "other" : undefined,
     })),
     bookedCount: open.filter(isTaken).length,
     keepersOpenHours: row.keepers_open_hours,
@@ -380,7 +406,11 @@ export async function getGame(
   caller: Caller,
   gameId: string,
 ): Promise<BookingGameView | undefined> {
-  const [{ name }, row] = await Promise.all([namer(), readGame(gameId)]);
+  const [{ name }, row, waitlist] = await Promise.all([
+    namer(),
+    readGame(gameId),
+    getWaitlist(caller, gameId),
+  ]);
   if (row === undefined) {
     return undefined;
   }
@@ -404,7 +434,11 @@ export async function getGame(
       )
     : new Map<string, string>();
 
-  const spots = view.spots.map((spot): GameSpot => {
+  const spots = view.spots.map((plain): GameSpot => {
+    const spot: GameSpot =
+      plain.slotNo === waitlist.offer?.slotNo
+        ? { ...plain, offered: "you" }
+        : plain;
     const holder = holders.get(spot.slotNo);
     const shown = holder === undefined ? undefined : names.get(holder.personId);
     return holder === undefined || shown === undefined
@@ -445,6 +479,7 @@ export async function getGame(
             favouritePosition: member.favouritePosition,
             active: member.status === "active",
           },
+    waitlist,
   };
 }
 
@@ -521,6 +556,10 @@ export type OwnerBooking = {
 /** The owner game view (spec 0006, AC-12): the game, who is in, and which tools show. */
 export type OwnerGameView = GameView & {
   readonly bookings: readonly OwnerBooking[];
+  /** The waitlist in order, with each person's state (spec 0010, AC-17). */
+  readonly waiting: readonly WaitingRow[];
+  /** Spots held by a waitlist offer, and for whom (AC-21). */
+  readonly offers: readonly OfferedSpot[];
   readonly series:
     { readonly id: string; readonly running: boolean } | undefined;
   /** The caller holds the bookings power: add, move and remove show. */
@@ -549,7 +588,11 @@ export async function getOwnerGame(
   if (!canBook && !canEdit) {
     return undefined;
   }
-  const [{ name }, row] = await Promise.all([namer(), readGame(gameId)]);
+  const [{ name }, row, queue] = await Promise.all([
+    namer(),
+    readGame(gameId),
+    getWaitlistQueue(caller, gameId),
+  ]);
   if (row === undefined || row.club_id !== caller.clubId) {
     return undefined;
   }
@@ -593,6 +636,8 @@ export async function getOwnerGame(
           };
     }),
     bookings,
+    waiting: queue.rows,
+    offers: queue.offers,
     series:
       row.series_id === null
         ? undefined

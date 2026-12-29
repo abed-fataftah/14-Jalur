@@ -114,6 +114,13 @@ export default async function GamePage({
     caller.kind === "person"
       ? spotFromAddress(query.spot, game.playerLimit)
       : undefined;
+  // They pressed Join the waitlist before sign in (spec 0010, AC-3).
+  const returnWait = caller.kind === "person" && query.wait === "1";
+  const { offer, owedSen } = game.waitlist;
+  const offerEnd =
+    offer === undefined
+      ? undefined
+      : dateWords(offer.expiresAt, timeZone, locale);
   const started = game.started;
   const cancelled = game.status === "cancelled";
   const readOnlyLine = cancelled
@@ -296,6 +303,24 @@ export default async function GamePage({
       intro={intro}
       keepersUntil={keepersUntil}
       returnSpot={returnSpot}
+      returnWait={returnWait}
+      waitlistWords={{
+        offerPrice:
+          offer === undefined
+            ? ""
+            : formatMoney(offer.priceSen, currency, locale),
+        offerUntil:
+          offerEnd === undefined
+            ? ""
+            : t("keepersWhen", {
+                weekday: offerEnd.weekdayShort,
+                time: offerEnd.time,
+              }),
+        owed:
+          owedSen === undefined
+            ? undefined
+            : formatMoney(owedSen, currency, locale),
+      }}
     />
   );
 }

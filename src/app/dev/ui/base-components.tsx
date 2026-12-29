@@ -200,6 +200,8 @@ export function BaseComponents() {
           <StatusChip kind="full" />
           <StatusChip kind="cancelled" />
           <StatusChip kind="in" />
+          <StatusChip kind="waiting" />
+          <StatusChip kind="offered" />
         </div>
       </GallerySection>
 

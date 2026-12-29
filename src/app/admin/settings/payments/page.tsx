@@ -7,6 +7,8 @@ import { PaymentsTabs } from "@/features/payments/components/payments-tabs";
 import { getPaymentSettings } from "@/features/payments/queries";
 import { NoticeSettingsForm } from "@/features/notices/components/notice-settings-form";
 import { noticeSettings } from "@/features/notices/queries";
+import { WaitlistSettingsForm } from "@/features/waitlist/components/waitlist-settings-form";
+import { waitlistSettings } from "@/features/waitlist/queries";
 import { getCaller } from "@/lib/auth/caller";
 import { signInPath } from "@/lib/auth/safe-next";
 import { toViewer } from "@/lib/auth/viewer";
@@ -17,19 +19,24 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 // Payment settings (spec 0008, AC-21), owner only: the club QR, payee names
-// and bank details, then the notice settings (spec 0009, AC-23). A helper
-// or player sees "Owners only".
+// and bank details, then the notice settings (spec 0009, AC-23) and the
+// waitlist settings (spec 0010, AC-25). A helper or player sees "Owners only".
 export default async function PaymentSettingsPage() {
   const caller = await getCaller();
   if (caller.kind !== "person") {
     redirect(signInPath("/admin/settings/payments"));
   }
-  const [settings, notices, t] = await Promise.all([
+  const [settings, notices, waitlist, t] = await Promise.all([
     getPaymentSettings(caller),
     noticeSettings(caller),
+    waitlistSettings(caller),
     getTranslations("payments.settings"),
   ]);
-  if (settings === undefined || notices === undefined) {
+  if (
+    settings === undefined ||
+    notices === undefined ||
+    waitlist === undefined
+  ) {
     return (
       <SupportScreen
         kind="noAccess"
@@ -48,6 +55,7 @@ export default async function PaymentSettingsPage() {
       <PaymentsTabs current="settings" caller={caller} />
       <PaymentSettingsForm initial={settings} />
       <NoticeSettingsForm initial={notices} />
+      <WaitlistSettingsForm initial={waitlist} />
     </div>
   );
 }

@@ -15,11 +15,18 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import type { OwnerBooking, OwnerGameView } from "@/features/games/queries";
 import type { ActionResult } from "@/lib/errors";
-import { dropTarget, keyboardSteps, type Point } from "@/lib/pitch/drag";
+import {
+  dropSteps,
+  dropTarget,
+  keeperHeld,
+  type Point,
+} from "@/lib/pitch/drag";
 import type { PitchSpot, SpotRole } from "@/lib/pitch/types";
 import { useQuickUndo } from "@/features/activity/components/use-quick-undo";
 import type { UndoContext } from "@/features/activity/components/undo-confirm";
-import { moveBooking, removeBooking } from "../actions";
+import { WaitlistManager } from "@/features/waitlist/components/waitlist-manager";
+import type { WaitingRow } from "@/features/waitlist/queries";
+import { addPlayer, moveBooking, removeBooking } from "../actions";
 import type { BookablePlayer } from "../queries";
 import { AddPlayerDialog, type SpotChoice } from "./add-player-dialog";
 import { ConfirmSheet } from "./confirm-sheet";
@@ -35,12 +42,17 @@ type Saving = {
 
 type Swap = { readonly from: OwnerBooking; readonly to: OwnerBooking };
 
+/** A write that needs a spot held for someone waiting, until the admin says yes (spec 0010, AC-21). */
+type Override = { readonly name: string; readonly run: () => void };
+
 type OwnerGameBookingProps = {
   readonly game: OwnerGameView;
   readonly players: readonly BookablePlayer[];
   readonly allowedCountries: readonly string[];
   /** The club currency, for the owed warning in Add a player. */
   readonly currency: string;
+  /** The club's time zone, for "Offered until". */
+  readonly timeZone: string;
   /** Cancel this game and Stop the weekly game, for games power holders. */
   readonly dangerActions: ReactNode;
 };
@@ -51,13 +63,16 @@ type OwnerGameBookingProps = {
  * drag or Move to another spot, drop on a taken spot to swap after a
  * confirm, and Remove. Tools show only to bookings power holders and only
  * while the game is open and has not ended. The screen changes only after
- * the server returns, and stays live.
+ * the server returns, and stays live. The waitlist sits under the players
+ * (spec 0010, AC-17 to AC-21); putting anyone on a spot held for someone
+ * waiting asks first.
  */
 export function OwnerGameBooking({
   game,
   players,
   allowedCountries,
   currency,
+  timeZone,
   dangerActions,
 }: OwnerGameBookingProps) {
   const t = useTranslations();
@@ -69,6 +84,9 @@ export function OwnerGameBooking({
   const [addOpen, setAddOpen] = useState(false);
   const [addSlot, setAddSlot] = useState<number | undefined>(undefined);
   const [moving, setMoving] = useState<OwnerBooking | undefined>(undefined);
+  const [bookingIn, setBookingIn] = useState<WaitingRow | undefined>(undefined);
+  const [addWaitingOpen, setAddWaitingOpen] = useState(false);
+  const [override, setOverride] = useState<Override | undefined>(undefined);
   const [removing, setRemoving] = useState<OwnerBooking | undefined>(undefined);
   const [swap, setSwap] = useState<Swap | undefined>(undefined);
   const [announcement, setAnnouncement] = useState("");
@@ -77,7 +95,10 @@ export function OwnerGameBooking({
 
   const cancelled = game.status === "cancelled";
   const writable = game.canBook && game.status === "open" && !game.ended;
-  const full = game.spotsLeft === 0;
+  // Every spot is booked. A spot held for someone waiting still counts as
+  // open here: an admin may use it after a confirm.
+  const full = game.bookedCount >= game.spots.length;
+  const queueWritable = writable && !game.started;
   const roleWord = (role: SpotRole) => t(`role.${role}`);
   const spotLabel = (slotNo: number, role: SpotRole) =>
     t("ownerGame.spotLabel", { slot: slotNo, role: roleWord(role) });
@@ -87,6 +108,23 @@ export function OwnerGameBooking({
       slotNo: spot.slotNo,
       label: spotLabel(spot.slotNo, spot.role),
     }));
+  const offerOn = new Map(game.offers.map((offer) => [offer.slotNo, offer]));
+  /** An open spot's label, with who it is offered to. */
+  const choiceLabel = (spot: SpotChoice): string => {
+    const offer = offerOn.get(spot.slotNo);
+    return offer === undefined
+      ? spot.label
+      : t("waitlist.offeredSpot", { spot: spot.label, name: offer.name });
+  };
+  const [now] = useState(() => new Date());
+  // With a spot anyone could book, there is no need to wait.
+  const openToAll = game.spots.some(
+    (spot) =>
+      !spot.taken &&
+      spot.offered === undefined &&
+      !keeperHeld(now, game.keepersOpenAt, spot.role, "any"),
+  );
+  const queueShown = game.waiting.length > 0 || (queueWritable && !openToAll);
   const bySlot = new Map(
     game.bookings.map((booking) => [booking.slotNo, booking]),
   );
@@ -121,7 +159,17 @@ export function OwnerGameBooking({
     booking: OwnerBooking,
     slotNo: number,
     expected: OwnerBooking | undefined,
+    expectedOfferId?: string,
   ) => {
+    const offer = offerOn.get(slotNo);
+    if (offer !== undefined && expectedOfferId === undefined) {
+      setMoving(undefined);
+      setOverride({
+        name: offer.name,
+        run: () => move(booking, slotNo, expected, offer.offerId),
+      });
+      return;
+    }
     setSaving({ bookingId: booking.bookingId, slotNo });
     setMoving(undefined);
     setSwap(undefined);
@@ -132,6 +180,7 @@ export function OwnerGameBooking({
         bookingId: booking.bookingId,
         slotNo,
         expectedHolderBookingId: expected?.bookingId,
+        expectedOfferId,
       }).catch(() => undefined);
       // After the await: commit with the refreshed page the action brings.
       startTransition(() =>
@@ -142,6 +191,39 @@ export function OwnerGameBooking({
             : t("ownerGame.moveSheet.moved", { name: booking.name }),
           { slotNo: booking.slotNo, name: booking.name },
         ),
+      );
+    });
+  };
+
+  /** Book in now (spec 0010, AC-21): a waiting person straight onto an open spot. */
+  const bookIn = (
+    row: WaitingRow,
+    slotNo: number,
+    expectedOfferId?: string,
+  ) => {
+    const offer = offerOn.get(slotNo);
+    setBookingIn(undefined);
+    if (
+      offer !== undefined &&
+      offer.personId !== row.personId &&
+      expectedOfferId === undefined
+    ) {
+      setOverride({
+        name: offer.name,
+        run: () => bookIn(row, slotNo, offer.offerId),
+      });
+      return;
+    }
+    startTransition(async () => {
+      const result = await addPlayer({
+        requestId: crypto.randomUUID(),
+        gameId: game.id,
+        slotNo,
+        personId: row.personId,
+        expectedOfferId,
+      }).catch(() => undefined);
+      startTransition(() =>
+        finish(result, t("ownerGame.add.added", { name: row.name }), undefined),
       );
     });
   };
@@ -249,11 +331,13 @@ export function OwnerGameBooking({
         },
       };
     }
+    const offer = offerOn.get(spot.slotNo);
     return {
       slotNo: spot.slotNo,
       role: spot.role,
-      status: "open",
+      status: offer === undefined ? "open" : "offered",
       player: undefined,
+      offeredTo: offer?.name,
     };
   });
 
@@ -285,19 +369,21 @@ export function OwnerGameBooking({
         findTarget={(centre: Point) =>
           dropTarget(centre, centres(booking.slotNo))
         }
-        targetCentre={(slotNo) =>
-          centres(booking.slotNo).find((one) => one.slotNo === slotNo)?.centre
+        targetCentre={(place) =>
+          centres(booking.slotNo).find((one) => one.slotNo === place)?.centre
         }
-        stepFrom={(slotNo, direction) =>
-          keyboardSteps(
-            allSlots,
-            slotNo,
+        stepFrom={(place, direction) =>
+          dropSteps(
+            allSlots.filter((one) => one !== booking.slotNo),
+            false,
+            place,
             direction,
-            (one) => one !== booking.slotNo,
           )
         }
         onStart={() => say(t("game.pickedUp"))}
-        onAim={(slotNo) => {
+        onAim={(place) => {
+          // The waitlist is never a target here (dropSteps, findTarget).
+          const slotNo = place === "waitlist" ? undefined : place;
           if (slotNo === aim) {
             return;
           }
@@ -317,7 +403,11 @@ export function OwnerGameBooking({
             );
           }
         }}
-        onDrop={(slotNo) => dropOn(booking, slotNo)}
+        onDrop={(place) => {
+          if (place !== "waitlist") {
+            dropOn(booking, place);
+          }
+        }}
         onDropOutside={() => say(t("game.droppedOutside"))}
         onCancel={() => say(t("game.dropCancelled"))}
         onTap={() => setMoving(booking)}
@@ -446,6 +536,19 @@ export function OwnerGameBooking({
           </section>
         ) : undefined}
 
+        {queueShown ? (
+          <WaitlistManager
+            gameId={game.id}
+            rows={game.waiting}
+            tools={queueWritable}
+            timeZone={timeZone}
+            currency={currency}
+            onBookIn={setBookingIn}
+            onAdd={() => setAddWaitingOpen(true)}
+            onSay={say}
+          />
+        ) : undefined}
+
         {dangerActions}
       </div>
 
@@ -455,8 +558,19 @@ export function OwnerGameBooking({
           open={addOpen}
           onOpenChange={setAddOpen}
           gameId={game.id}
-          spots={openSpots}
-          initialSlot={addSlot ?? openSpots[0]?.slotNo}
+          list="spot"
+          spots={openSpots.map((spot) => ({
+            ...spot,
+            label: choiceLabel(spot),
+          }))}
+          offers={game.offers}
+          initialSlot={
+            addSlot ??
+            (
+              openSpots.find((spot) => !offerOn.has(spot.slotNo)) ??
+              openSpots[0]
+            )?.slotNo
+          }
           players={players}
           allowedCountries={allowedCountries}
           currency={currency}
@@ -466,6 +580,81 @@ export function OwnerGameBooking({
           }}
         />
       ) : undefined}
+
+      {queueWritable ? (
+        <AddPlayerDialog
+          key={`waiting-${addWaitingOpen}`}
+          open={addWaitingOpen}
+          onOpenChange={setAddWaitingOpen}
+          gameId={game.id}
+          list="waitlist"
+          spots={[]}
+          offers={[]}
+          initialSlot={undefined}
+          players={players}
+          allowedCountries={allowedCountries}
+          currency={currency}
+          onAdded={(name) => {
+            setAddWaitingOpen(false);
+            say(t("waitlist.manager.added", { name }));
+          }}
+        />
+      ) : undefined}
+
+      <ResponsiveSheet
+        open={bookingIn !== undefined}
+        onOpenChange={(open) => {
+          if (!open) {
+            setBookingIn(undefined);
+          }
+        }}
+        title={t("waitlist.manager.bookInTitle", {
+          name: bookingIn?.name ?? "",
+        })}
+      >
+        <p className="text-text-muted">
+          {openSpots.length === 0
+            ? t("waitlist.manager.bookInNone")
+            : t("ownerGame.moveSheet.body")}
+        </p>
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {openSpots.map((spot) => (
+            <li key={spot.slotNo}>
+              <Button
+                type="button"
+                variant="secondary"
+                className="h-auto min-h-11 w-full justify-start text-left whitespace-normal"
+                onClick={() => {
+                  if (bookingIn !== undefined) {
+                    bookIn(bookingIn, spot.slotNo);
+                  }
+                }}
+              >
+                {choiceLabel(spot)}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </ResponsiveSheet>
+
+      <ConfirmSheet
+        open={override !== undefined}
+        onOpenChange={(open) => {
+          if (!open) {
+            setOverride(undefined);
+          }
+        }}
+        title={t("waitlist.override.title", { name: override?.name ?? "" })}
+        body={t("waitlist.override.body", { name: override?.name ?? "" })}
+        safeLabel={t("ownerGame.keep")}
+        confirmLabel={t("waitlist.override.confirm")}
+        tone="plain"
+        onConfirm={() => {
+          setOverride(undefined);
+          override?.run();
+        }}
+        busy={saving !== undefined}
+      />
 
       <ResponsiveSheet
         open={moving !== undefined}
@@ -487,14 +676,14 @@ export function OwnerGameBooking({
               <Button
                 type="button"
                 variant="secondary"
-                className="w-full justify-start"
+                className="h-auto min-h-11 w-full justify-start text-left whitespace-normal"
                 onClick={() => {
                   if (moving !== undefined) {
                     move(moving, spot.slotNo, undefined);
                   }
                 }}
               >
-                {spot.label}
+                {choiceLabel(spot)}
               </Button>
             </li>
           ))}

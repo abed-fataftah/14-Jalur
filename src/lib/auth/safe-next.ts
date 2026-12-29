@@ -47,10 +47,21 @@ export function signInPath(path: string): string {
  * (feature 7 reads it). Only a whole number is passed on. Pure.
  */
 export function withSpot(next: string, spot: string | undefined): string {
-  if (spot === undefined || !/^[1-9][0-9]{0,3}$/.test(spot)) {
-    return next;
-  }
+  return spot === undefined || !/^[1-9][0-9]{0,3}$/.test(spot)
+    ? next
+    : withQuery(next, `spot=${spot}`);
+}
+
+/**
+ * The return path that joins the waitlist once back on the game page (spec
+ * 0010, AC-3). Pure.
+ */
+export function withWait(next: string): string {
+  return withQuery(next, "wait=1");
+}
+
+function withQuery(next: string, pair: string): string {
   const [path, hash] = next.split("#", 2);
   const separator = path?.includes("?") ? "&" : "?";
-  return `${path ?? ""}${separator}spot=${spot}${hash === undefined ? "" : `#${hash}`}`;
+  return `${path ?? ""}${separator}${pair}${hash === undefined ? "" : `#${hash}`}`;
 }

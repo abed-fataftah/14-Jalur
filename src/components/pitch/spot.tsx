@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
-import { LockIcon } from "lucide-react";
+import { HourglassIcon, LockIcon } from "lucide-react";
 import { cn } from "cn";
-import type { SpotRole } from "@/lib/pitch/types";
+import type { SpotRole, SpotStatus } from "@/lib/pitch/types";
 import type { GrowsFrom } from "./player-card";
 
 type SpotProps = {
@@ -12,10 +12,15 @@ type SpotProps = {
   readonly growsFrom?: GrowsFrom;
   /** False in an any spot game: the label is a plus only. */
   readonly positionsMatter: boolean;
-  /** taken: someone holds it, shown with no name. held: kept for keepers for now. */
-  readonly status: "open" | "closed" | "taken" | "held";
+  /**
+   * taken: someone holds it, shown with no name. held: kept for keepers for
+   * now. offered: kept for someone on the waitlist. offered-you: kept for you.
+   */
+  readonly status: SpotStatus;
   /** With status held: when it opens to everyone, like "Sat 9:00 PM". */
   readonly heldUntil?: string;
+  /** With status offered, admins only: the name, which makes the spot a button. */
+  readonly offeredTo?: string;
   /** The spot the player has picked as the target. */
   readonly selected: boolean;
   /** Given: an open spot is a button. Not given: a still picture. */
@@ -34,7 +39,8 @@ const BOX: Readonly<Record<string, string>> = {
  * Open: dashed white outline and the short position ("+ DEF"), or a plus only
  * when positions do not matter. Selected: the yellow target. Closed: not a
  * button, it just says Closed. Taken: a filled white chip that says Taken,
- * with no name, until booking cards arrive (feature 7).
+ * with no name, until booking cards arrive (feature 7). Offered: quiet, kept
+ * for someone on the waitlist; offered to you, it glows and a tap takes it.
  */
 export function Spot({
   slotNo,
@@ -44,6 +50,7 @@ export function Spot({
   positionsMatter,
   status,
   heldUntil,
+  offeredTo,
   selected,
   onPick,
 }: SpotProps) {
@@ -87,6 +94,69 @@ export function Spot({
         <LockIcon aria-hidden="true" className="size-3.5" />
         <span aria-hidden="true">{t("role.short.keeper")}</span>
       </span>
+    );
+  }
+
+  if (status === "offered") {
+    const quiet = cn(
+      base,
+      box,
+      "flex-col gap-0.5 border-dotted border-(--j-kit-white)/50 bg-(--j-spot-chip) text-[11px] text-pitch-line",
+    );
+    const inside = (
+      <>
+        <HourglassIcon aria-hidden="true" className="size-3.5" />
+        <span aria-hidden="true">{t("spot.offered")}</span>
+      </>
+    );
+    return offeredTo === undefined || onPick === undefined ? (
+      <span
+        role="img"
+        aria-label={
+          offeredTo === undefined
+            ? t("spot.offeredLabel")
+            : t("spot.offeredToStill", { name: offeredTo })
+        }
+        className={quiet}
+      >
+        {inside}
+      </span>
+    ) : (
+      <button
+        type="button"
+        aria-label={t("spot.offeredToLabel", { name: offeredTo })}
+        aria-pressed={selected}
+        onClick={() => onPick(slotNo)}
+        className={cn(quiet, "cursor-pointer hover:border-solid")}
+      >
+        {inside}
+      </button>
+    );
+  }
+
+  if (status === "offered-you") {
+    const label =
+      positionsMatter && spotRole !== "any"
+        ? t("spot.forYouLabel", { role: t(`role.${spotRole}`) })
+        : t("spot.forYouLabelAny");
+    const glow = cn(
+      base,
+      box,
+      "border-solid border-highlight bg-highlight/25 text-[13px] text-(--j-kit-white) shadow-[0_0_18px_var(--j-highlight)]",
+    );
+    return onPick === undefined ? (
+      <span role="img" aria-label={label} className={glow}>
+        <span aria-hidden="true">{t("spot.forYou")}</span>
+      </span>
+    ) : (
+      <button
+        type="button"
+        aria-label={label}
+        onClick={() => onPick(slotNo)}
+        className={cn(glow, "cursor-pointer hover:bg-highlight/40")}
+      >
+        <span aria-hidden="true">{t("spot.forYou")}</span>
+      </button>
     );
   }
 

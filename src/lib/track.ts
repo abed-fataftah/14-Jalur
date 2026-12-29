@@ -42,7 +42,12 @@ export type TrackEventName =
   | "notice_switches_saved"
   | "unpaid_reminded"
   | "unpaid_remind_refused"
-  | "notice_settings_saved";
+  | "notice_settings_saved"
+  // Waitlist and auto fill (spec 0010).
+  | "waitlist_joined"
+  | "waitlist_left"
+  | "waitlist_offer_taken"
+  | "waitlist_answered";
 
 /** What an event may carry besides its name: codes, never personal data. */
 export type TrackEventDetail = Readonly<Record<string, string>>;

@@ -1,6 +1,6 @@
 import { useTranslations } from "next-intl";
 import { cn } from "cn";
-import { StatusChip } from "@/components/status-chip";
+import { StatusChip, type StatusKind } from "@/components/status-chip";
 import { dateWords } from "@/lib/game-time";
 import { formatMoney } from "@/lib/money";
 import type { ListedGame } from "../queries";
@@ -35,7 +35,9 @@ function useCardText({ game, timeZone, currency, locale }: CardProps) {
       : game.spotsLeft === 0
         ? t("full")
         : t("spotsLeft", { n: game.spotsLeft });
-  const youreIn = game.ownSlot !== undefined;
+  // "You're in", else the waitlist state (spec 0010, AC-27).
+  const chip: StatusKind | undefined =
+    game.ownSlot !== undefined ? "in" : game.waiting;
   // The date block is decoration, so the full date is read from this instead.
   const date = t("date", {
     weekday: words.weekdayLong,
@@ -47,7 +49,7 @@ function useCardText({ game, timeZone, currency, locale }: CardProps) {
     meta: t("meta", { time: words.time, format, price }),
     status,
     cancelled,
-    youreIn,
+    chip,
     date,
   };
 }
@@ -82,7 +84,9 @@ export function NextGameCard(props: CardProps) {
           <span className="text-highlight type-number tabular-nums">
             {text.status}
           </span>
-          {text.youreIn ? <StatusChip kind="in" /> : undefined}
+          {text.chip === undefined ? undefined : (
+            <StatusChip kind={text.chip} />
+          )}
         </span>
       </span>
       <MiniPitch
@@ -141,7 +145,9 @@ export function GameCard(props: CardProps) {
           >
             {text.status}
           </span>
-          {text.youreIn ? <StatusChip kind="in" /> : undefined}
+          {text.chip === undefined ? undefined : (
+            <StatusChip kind={text.chip} />
+          )}
         </span>
       </span>
       <MiniPitch

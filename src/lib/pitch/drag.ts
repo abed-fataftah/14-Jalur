@@ -6,11 +6,32 @@ export type Point = { readonly x: number; readonly y: number };
 /** An open spot's centre on the screen, read from its rendered button. */
 export type SpotCentre = { readonly slotNo: number; readonly centre: Point };
 
+/** Where your card can land: a slot, or the waitlist panel (spec 0010, AC-27). */
+export type DropPlace = number | "waitlist";
+
 /** How close the card's centre must be to a spot's centre to drop on it (pages/game.md). */
 export const DROP_RADIUS = 46;
 
 /** How far the pointer moves while down before the card lifts (pages/game.md). */
 export const LIFT_DISTANCE = 6;
+
+/** How near the top or bottom edge a held card starts to scroll the page. */
+const SCROLL_EDGE = 96;
+/** The most the page scrolls in one frame. */
+const SCROLL_STEP = 14;
+
+/**
+ * How far the page scrolls this frame while a card is held near the top
+ * (negative) or bottom edge, faster the nearer it is, so a drag reaches a
+ * spot or the waitlist that is off the screen. 0 away from the edges. Pure.
+ */
+export function edgeScroll(pointerY: number, viewHeight: number): number {
+  const above = SCROLL_EDGE - pointerY;
+  const below = pointerY - (viewHeight - SCROLL_EDGE);
+  const near = Math.min(1, Math.max(above, below, 0) / SCROLL_EDGE);
+  const step = Math.ceil(near * SCROLL_STEP);
+  return step === 0 ? 0 : above > below ? -step : step;
+}
 
 /** True once the pointer has moved far enough from where it went down to lift the card. Pure. */
 export function liftsAt(start: Point, now: Point): boolean {
@@ -69,6 +90,28 @@ export function keyboardSteps(
   return direction === "next"
     ? (allowed.find((slot) => slot > fromSlot) ?? allowed[0])
     : (allowed.findLast((slot) => slot < fromSlot) ?? allowed.at(-1));
+}
+
+/**
+ * The next place for the keyboard path: the spots in slot order, then the
+ * waitlist panel as the last stop when the player may join (spec 0010,
+ * Screens). Pure.
+ */
+export function dropSteps(
+  slots: readonly number[],
+  waitlistOpen: boolean,
+  from: DropPlace | undefined,
+  direction: "next" | "previous",
+): DropPlace | undefined {
+  // The panel sorts after every slot.
+  const last = Number.POSITIVE_INFINITY;
+  const next = keyboardSteps(
+    waitlistOpen ? [...slots, last] : slots,
+    from === "waitlist" ? last : from,
+    direction,
+    () => true,
+  );
+  return next === last ? "waitlist" : next;
 }
 
 /**

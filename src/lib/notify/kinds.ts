@@ -15,6 +15,12 @@ export const NOTICE_KINDS = [
   "payment_overdue",
   "block_warning",
   "unpaid_reminder",
+  // Waitlist and auto fill (spec 0010).
+  "waitlist_offer",
+  "waitlist_rush",
+  "waitlist_withdrawn",
+  "waitlist_removed",
+  "waitlist_not_filled",
 ] as const;
 
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
@@ -200,6 +206,25 @@ export const unpaidReminderValuesSchema = gameValuesSchema.extend({
 
 export type UnpaidReminderValues = z.infer<typeof unpaidReminderValuesSchema>;
 
+/** waitlist_offer values (spec 0010): the held spot, its price and when the offer ends. */
+export const waitlistOfferValuesSchema = gameValuesSchema.extend({
+  price_sen: z.number().int().nonnegative(),
+  slot_no: z.number().int().positive(),
+  slot_role: z.enum(SPOT_ROLES),
+  expires_at: z.string().min(1),
+  entry_id: z.uuid(),
+});
+
+export type WaitlistOfferValues = z.infer<typeof waitlistOfferValuesSchema>;
+
+/** waitlist_rush values (spec 0010, AC-10): the price of the spot they would get. */
+export const waitlistRushValuesSchema = gameValuesSchema.extend({
+  price_sen: z.number().int().nonnegative(),
+  entry_id: z.uuid(),
+});
+
+export type WaitlistRushValues = z.infer<typeof waitlistRushValuesSchema>;
+
 /** A notice's values read for its kind. */
 export type NoticeValues =
   | {
@@ -223,7 +248,12 @@ export type NoticeValues =
   | { readonly kind: "hold_expired"; readonly values: GameOnlyValues }
   | { readonly kind: "payment_overdue"; readonly values: PaymentOverdueValues }
   | { readonly kind: "block_warning"; readonly values: BlockWarningValues }
-  | { readonly kind: "unpaid_reminder"; readonly values: UnpaidReminderValues };
+  | { readonly kind: "unpaid_reminder"; readonly values: UnpaidReminderValues }
+  | { readonly kind: "waitlist_offer"; readonly values: WaitlistOfferValues }
+  | { readonly kind: "waitlist_rush"; readonly values: WaitlistRushValues }
+  | { readonly kind: "waitlist_withdrawn"; readonly values: GameOnlyValues }
+  | { readonly kind: "waitlist_removed"; readonly values: GameOnlyValues }
+  | { readonly kind: "waitlist_not_filled"; readonly values: GameOnlyValues };
 
 /** Parses a notice's stored values for its kind. Undefined when they do not parse. Pure. */
 export function parseNoticeValues(
@@ -264,7 +294,10 @@ export function parseNoticeValues(
       const parsed = receiptRejectedValuesSchema.safeParse(values);
       return parsed.success ? { kind, values: parsed.data } : undefined;
     }
-    case "hold_expired": {
+    case "hold_expired":
+    case "waitlist_withdrawn":
+    case "waitlist_removed":
+    case "waitlist_not_filled": {
       const parsed = gameOnlyValuesSchema.safeParse(values);
       return parsed.success ? { kind, values: parsed.data } : undefined;
     }
@@ -278,6 +311,14 @@ export function parseNoticeValues(
     }
     case "unpaid_reminder": {
       const parsed = unpaidReminderValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "waitlist_offer": {
+      const parsed = waitlistOfferValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "waitlist_rush": {
+      const parsed = waitlistRushValuesSchema.safeParse(values);
       return parsed.success ? { kind, values: parsed.data } : undefined;
     }
   }

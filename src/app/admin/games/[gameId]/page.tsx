@@ -43,7 +43,7 @@ export async function generateMetadata({
 // The owner game view (spec 0005 AC-14, spec 0006 AC-12 to AC-15;
 // pages/owner-game.md): the details, the live flat pitch, the booked count
 // and the full list. Booking tools for the bookings power, Edit and Cancel
-// for the games power. The paid and unpaid board (spec 0008, AC-17) for the
+// for the games power, and the waitlist (spec 0010, AC-17 to AC-21). The paid and unpaid board (spec 0008, AC-17) for the
 // payments and cash powers; a helper with only those sees the game's name
 // and time with the board. Remind unpaid sits beside the board (spec 0009,
 // AC-12) for the owner and helpers with payments.
@@ -201,6 +201,7 @@ export default async function OwnerGamePage({
         players={players}
         allowedCountries={settings.allowedCountries}
         currency={currency}
+        timeZone={timeZone}
         dangerActions={
           game.canEdit ? (
             <OwnerGameDangerActions

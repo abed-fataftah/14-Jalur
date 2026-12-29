@@ -43,6 +43,8 @@ export const addPlayerSchema = z
     personId: z.uuid().optional(),
     walkUpName: z.string().trim().min(1).max(40).optional(),
     phone: typedPhone.optional(),
+    /** The waitlist offer the admin saw on the spot and chose to use anyway (spec 0010, AC-21). */
+    expectedOfferId: z.uuid().optional(),
   })
   .refine(
     (input) =>
@@ -62,6 +64,7 @@ export const moveBookingSchema = z.object({
   bookingId: z.uuid(),
   slotNo,
   expectedHolderBookingId: z.uuid().optional(),
+  expectedOfferId: z.uuid().optional(),
 });
 
 /** Remove any booking (AC-15). */

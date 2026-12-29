@@ -55,7 +55,9 @@
     "open": "Open",
     "full": "Full",
     "cancelled": "Cancelled",
-    "in": "You're in"
+    "in": "You're in",
+    "waiting": "On the waitlist",
+    "offered": "Spot offered to you"
   },
   "role": {
     "keeper": "Keeper",
@@ -87,7 +89,14 @@
     "closed": "Closed",
     "taken": "Taken",
     "takenLabel": "Taken spot",
-    "takenRoleLabel": "Taken {role} spot"
+    "takenRoleLabel": "Taken {role} spot",
+    "offered": "Offered",
+    "offeredLabel": "Offered to someone on the waitlist",
+    "offeredToStill": "Offered to {name}",
+    "offeredToLabel": "Offered to {name}. Add a player here",
+    "forYou": "For you",
+    "forYouLabel": "For you, {role} spot. Take it",
+    "forYouLabelAny": "For you. Take this spot"
   },
   "card": {
     "nameTag": "{name} {short}",
@@ -250,7 +259,12 @@
     "notice_not_found": "That message is no longer there. Reload the page to see the latest list.",
     "notice_not_failed": "That message is already on its way again.",
     "already_reminded_today": "This game's unpaid list was already reminded today. You can remind it again tomorrow.",
-    "nothing_to_remind": "Nobody on this game needs a reminder now. Everyone has paid, sent a receipt, or already had a payment reminder today."
+    "nothing_to_remind": "Nobody on this game needs a reminder now. Everyone has paid, sent a receipt, or already had a payment reminder today.",
+    "spot_offered": "That spot is held for someone on the waitlist.",
+    "spot_free": "A spot is free now. Pick it on the pitch.",
+    "already_waiting": "Already on the waitlist for this game.",
+    "not_waiting": "Not on the waitlist any more.",
+    "spot_gone": "That spot just went."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -711,7 +725,8 @@
       },
       "booking_placed": {
         "member": "Booked {name} on spot {slot}",
-        "walkUp": "Added {name} as a new walk up on spot {slot}"
+        "walkUp": "Added {name} as a new walk up on spot {slot}",
+        "fromWaitlist": "Booked {name} on spot {slot} from the waitlist"
       },
       "booking_moved": "Moved {name} from spot {from} to spot {to}",
       "booking_swapped": "Swapped {name} on spot {slot} with {other} on spot {otherSlot}",
@@ -812,7 +827,15 @@
       "statement_imported": "Imported a bank statement: {new, plural, =0 {no new lines} one {# new line} other {# new lines}}, {matched, plural, =0 {no receipts matched} one {# receipt matched} other {# receipts matched}}",
       "notice_retried": "Sent a failed WhatsApp message to {name} again",
       "unpaid_reminded": "Reminded {count, plural, one {# player} other {# players}} to pay for a game",
-      "notice_settings_changed": "Changed the notice settings"
+      "notice_settings_changed": "Changed the notice settings",
+      "waitlist_joined": "Put {name} on the waitlist",
+      "waitlist_left": {
+        "left": "{name} left the waitlist",
+        "passed": "{name} passed on a spot and left the waitlist"
+      },
+      "waitlist_moved": "Moved {name} on the waitlist from number {from} to number {to}",
+      "waitlist_removed": "Removed {name} from the waitlist",
+      "waitlist_settings_changed": "Set waitlist offers to {minutes, plural, one {# minute} other {# minutes}}, and told everyone at once from {hours, plural, one {# hour} other {# hours}} before kickoff"
     },
     "confirm": {
       "title": "Undo this?",
@@ -1311,7 +1334,25 @@
       "separator": ", "
     },
     "blockedNow": "Booking is blocked until it is paid.",
-    "payToKeepBooking": "Please pay soon so you can keep booking."
+    "payToKeepBooking": "Please pay soon so you can keep booking.",
+    "leaveRule": "You can leave free until kickoff.",
+    "waitlistReply": {
+      "booked": {
+        "self": "You're in! {when} at {field}, {spot}. Price {price}.",
+        "other": "{name} is in! {when} at {field}, {spot}. Price {price}."
+      },
+      "details": "Game details: {link}",
+      "pay": "Pay here: {link}",
+      "passed": "OK, off the waitlist for this game. Changed your mind? Join again here: {link}",
+      "spot_gone": "That spot just went. You're still on the waitlist, and we'll message you if another one opens: {link}",
+      "already_booked": "Already booked in this game. See it here: {link}",
+      "not_waiting": "Not on the waitlist for this game any more. See the game here: {link}",
+      "payment_overdue": "An old game is still unpaid, so we can't book yet. Pay here, then tap Yes again: {link}",
+      "cannot_book": "We couldn't book this one. Please ask the club. Game details: {link}",
+      "game_cancelled": "This game was cancelled. See it here: {link}",
+      "game_started": "This game has already started, so booking is closed. See it here: {link}",
+      "failed": "Something went wrong, please use the app: {link}"
+    }
   },
   "notices": {
     "title": "Notices",
@@ -1386,7 +1427,27 @@
         "self": "{amount} is still owed for your game on {when} at {field}.",
         "other": "{amount} is still owed for the game of {name} on {when} at {field}."
       },
-      "blocked": "Booking is blocked until it is paid."
+      "blocked": "Booking is blocked until it is paid.",
+      "waitlist_offer": {
+        "self": "A spot is free for you: {spot}, {when} at {field}, {price}. It's yours until {until}.",
+        "other": "A spot is free for {name}: {spot}, {when} at {field}, {price}. It's held until {until}."
+      },
+      "waitlist_rush": {
+        "self": "A spot is free for {when} at {field}, {price}. The first to book gets it.",
+        "other": "A spot is free for {name}, {when} at {field}, {price}. The first to book gets it."
+      },
+      "waitlist_withdrawn": {
+        "self": "The spot offered to you for {when} at {field} is not free any more. You keep your place on the waitlist.",
+        "other": "The spot offered to {name} for {when} at {field} is not free any more. They keep their place on the waitlist."
+      },
+      "waitlist_removed": {
+        "self": "An admin took you off the waitlist for {when} at {field}.",
+        "other": "An admin took {name} off the waitlist for {when} at {field}."
+      },
+      "waitlist_not_filled": {
+        "self": "No spot opened for you for {when} at {field}. Maybe next time.",
+        "other": "No spot opened for {name} for {when} at {field}. Maybe next time."
+      }
     },
     "separator": " · ",
     "about": {
@@ -1457,7 +1518,12 @@
       "hold_expired": "Spot freed, not paid in time",
       "payment_overdue": "Payment overdue",
       "block_warning": "Booking block warning",
-      "unpaid_reminder": "Payment reminder"
+      "unpaid_reminder": "Payment reminder",
+      "waitlist_offer": "Waitlist offer",
+      "waitlist_rush": "Waitlist, first to book",
+      "waitlist_withdrawn": "Waitlist offer taken back",
+      "waitlist_removed": "Removed from the waitlist",
+      "waitlist_not_filled": "Waitlist, no spot opened"
     },
     "status": {
       "waiting": "Waiting",
@@ -1484,5 +1550,85 @@
     "showMore": "Show more",
     "loadingMore": "Loading",
     "loadFailed": "Could not load more messages. Please try again."
+  },
+  "waitlist": {
+    "title": "Waitlist",
+    "count": "{n, plural, =0 {Nobody waiting} one {# waiting} other {# waiting}}",
+    "yourNumber": "You're number {rank} on the waitlist",
+    "you": "{name} (you)",
+    "whatHappens": "When a spot opens for you, we send you a WhatsApp message.",
+    "joinHelp": "No spot for you right now. Join, and we message you when one opens. It costs nothing to wait.",
+    "join": "Join the waitlist",
+    "leave": "Leave the waitlist",
+    "dragMe": "Drag me onto the waitlist",
+    "joining": "Joining the waitlist…",
+    "joined": "You're on the waitlist.",
+    "passing": "Taking you off the waitlist…",
+    "left": "You left the waitlist.",
+    "blocked": {
+      "payment_overdue": "Pay {amount} to book again",
+      "pay": "Pay",
+      "member_blocked": "You can't join right now. Ask the club.",
+      "payer_not_a_member": "The person who pays for you is not in the club yet. Ask the club."
+    },
+    "offer": {
+      "title": "A spot is free for you",
+      "spot": "{spot} · {price}",
+      "spotRole": "Spot {slot} · {role}",
+      "spotAny": "Spot {slot}",
+      "until": "Until {until} · {time} left",
+      "ending": "Time is up. Checking the spot…",
+      "take": "Take the spot",
+      "pass": "No thanks",
+      "ended": "This offer has ended.",
+      "passed": "OK, the spot goes to the next player.",
+      "announce": "A spot is free for you: spot {slot}, {price}, until {until}."
+    },
+    "offeredSpot": "{spot} (offered to {name})",
+    "override": {
+      "title": "This spot is offered to {name}. Use it anyway?",
+      "body": "{name} keeps their place on the waitlist.",
+      "confirm": "Use it anyway"
+    },
+    "manager": {
+      "title": "Waitlist ({n})",
+      "add": "Add to waitlist",
+      "added": "{name} is on the waitlist",
+      "thisNumberIs": "This number is {name}. Saving puts them on the waitlist.",
+      "empty": "Nobody is waiting.",
+      "help": "Drag a player by the grip, or use the arrows, to change who is asked first.",
+      "moved": "{name} is number {rank} now",
+      "removed": "{name} is off the waitlist",
+      "upLabel": "Move {name} up",
+      "downLabel": "Move {name} down",
+      "bookIn": "Book in now",
+      "bookInLabel": "Book in now: {name}",
+      "bookInTitle": "Book in {name}",
+      "bookInNone": "No open spots. Remove or move a player first.",
+      "remove": {
+        "title": "Remove {name} from the waitlist?",
+        "body": "They get a message that they are off the waitlist.",
+        "confirm": "Remove"
+      },
+      "state": {
+        "offered": "Offered until {time}",
+        "noPhone": "No phone, book by hand",
+        "owes": "Owes {amount}, skipped",
+        "messageFailed": "Message failed",
+        "noAnswer": "Did not answer"
+      }
+    },
+    "settings": {
+      "title": "Waitlist",
+      "intro": "When a spot opens, it is held for the first player waiting. Close to kickoff, everyone waiting is told at once and the first to book gets it.",
+      "offerMinutes": "Time to answer an offer (minutes)",
+      "offerHelp": "Quiet hours don't count. Only new offers use a new time.",
+      "rushHours": "Tell everyone at once (hours before kickoff)",
+      "rushHelp": "These messages also go out in quiet hours.",
+      "invalid": "Use {minMinutes} to {maxMinutes} minutes to answer, and {minHours} to {maxHours} hours before kickoff.",
+      "save": "Save waitlist settings",
+      "saving": "Saving",
+      "saved": "Waitlist settings saved."
+    }
   }
 }

@@ -89,6 +89,7 @@ const bookingPlacedAfter = z.object({
   charge_id: z.uuid().optional(),
   amount_sen: sen.optional(),
   walk_up_created: z.boolean(),
+  from_waitlist: z.literal(true).optional(),
 });
 
 const bookingPlaced = z.object({ after: bookingPlacedAfter });
@@ -369,6 +370,39 @@ const noticeSettingsChanged = z.object({
   after: noticeSettings,
 });
 
+const waitlistJoined = z.object({ after: z.object({ entry_id: z.uuid() }) });
+
+const waitlistLeft = z.object({
+  before: z.object({ entry_id: z.uuid() }),
+  after: z.object({ status: z.enum(["left", "passed"]) }),
+});
+
+const waitlistRank = z.number().int().positive();
+
+const waitlistMoved = z.object({
+  before: z.object({ entry_id: z.uuid(), rank: waitlistRank }),
+  after: z.object({ rank: waitlistRank }),
+});
+
+const waitlistRemoved = z.object({
+  before: z.object({
+    entry_id: z.uuid(),
+    rank: waitlistRank,
+    next_entry_id: z.uuid().optional(),
+  }),
+  after: z.object({ status: z.literal("removed") }),
+});
+
+const waitlistSettings = z.object({
+  offer_minutes: z.number().int().min(15).max(1440),
+  rush_hours: z.number().int().min(0).max(48),
+});
+
+const waitlistSettingsChanged = z.object({
+  before: waitlistSettings,
+  after: waitlistSettings,
+});
+
 const paymentSettingsChanged = z.object({
   after: z.object({
     qr: z.enum(["kept", "set", "removed"]),
@@ -457,6 +491,8 @@ export type ActivityChange =
       readonly action: "booking_placed";
       readonly slotNo: number;
       readonly walkUpCreated: boolean;
+      /** They were waiting for a spot in that game (spec 0010). */
+      readonly fromWaitlist: boolean;
     }
   | {
       readonly action: "booking_moved";
@@ -554,6 +590,23 @@ export type ActivityChange =
     }
   | { readonly action: "unpaid_reminded"; readonly count: number }
   | { readonly action: "notice_settings_changed" }
+  | { readonly action: "waitlist_joined" }
+  | {
+      readonly action: "waitlist_left";
+      /** passed: they said no to a spot. left: they took themselves off. */
+      readonly status: "left" | "passed";
+    }
+  | {
+      readonly action: "waitlist_moved";
+      readonly fromRank: number;
+      readonly toRank: number;
+    }
+  | { readonly action: "waitlist_removed"; readonly rank: number }
+  | {
+      readonly action: "waitlist_settings_changed";
+      readonly offerMinutes: number;
+      readonly rushHours: number;
+    }
   | {
       readonly action: "undo";
       /** The change this row undid, or undefined when it can't be shown. */
@@ -595,6 +648,11 @@ export const ACTIVITY_ACTIONS = [
   "notice_retried",
   "unpaid_reminded",
   "notice_settings_changed",
+  "waitlist_joined",
+  "waitlist_left",
+  "waitlist_moved",
+  "waitlist_removed",
+  "waitlist_settings_changed",
   "undo",
 ] as const;
 
@@ -639,6 +697,7 @@ export function toActivityChange(
             action: "booking_placed",
             slotNo: shape.data.after.slot_no,
             walkUpCreated: shape.data.after.walk_up_created ?? false,
+            fromWaitlist: shape.data.after.from_waitlist ?? false,
           }
         : undefined;
     }
@@ -921,6 +980,42 @@ export function toActivityChange(
       return noticeSettingsChanged.safeParse({ before, after }).success
         ? { action: "notice_settings_changed" }
         : undefined;
+    case "waitlist_joined":
+      return waitlistJoined.safeParse({ after }).success
+        ? { action: "waitlist_joined" }
+        : undefined;
+    case "waitlist_left": {
+      const shape = waitlistLeft.safeParse({ before, after });
+      return shape.success
+        ? { action: "waitlist_left", status: shape.data.after.status }
+        : undefined;
+    }
+    case "waitlist_moved": {
+      const shape = waitlistMoved.safeParse({ before, after });
+      return shape.success
+        ? {
+            action: "waitlist_moved",
+            fromRank: shape.data.before.rank,
+            toRank: shape.data.after.rank,
+          }
+        : undefined;
+    }
+    case "waitlist_removed": {
+      const shape = waitlistRemoved.safeParse({ before, after });
+      return shape.success
+        ? { action: "waitlist_removed", rank: shape.data.before.rank }
+        : undefined;
+    }
+    case "waitlist_settings_changed": {
+      const shape = waitlistSettingsChanged.safeParse({ before, after });
+      return shape.success
+        ? {
+            action: "waitlist_settings_changed",
+            offerMinutes: shape.data.after.offer_minutes,
+            rushHours: shape.data.after.rush_hours,
+          }
+        : undefined;
+    }
     case "undo":
       return {
         action: "undo",

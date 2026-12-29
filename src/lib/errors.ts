@@ -98,6 +98,12 @@ export const ERROR_MESSAGE_KEYS = {
   notice_not_failed: "errors.notice_not_failed",
   already_reminded_today: "errors.already_reminded_today",
   nothing_to_remind: "errors.nothing_to_remind",
+  // Waitlist and auto fill (spec 0010).
+  spot_offered: "errors.spot_offered",
+  spot_free: "errors.spot_free",
+  already_waiting: "errors.already_waiting",
+  not_waiting: "errors.not_waiting",
+  spot_gone: "errors.spot_gone",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

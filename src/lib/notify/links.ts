@@ -38,6 +38,11 @@ export function noticePath(target: NoticeTarget): string {
     case "game_reminder":
     case "next_game_open":
     case "hold_expired":
+    case "waitlist_offer":
+    case "waitlist_rush":
+    case "waitlist_withdrawn":
+    case "waitlist_removed":
+    case "waitlist_not_filled":
       return target.gameId === undefined ? "/notices" : `/g/${target.gameId}`;
   }
 }

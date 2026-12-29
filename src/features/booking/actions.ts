@@ -203,6 +203,7 @@ export async function addPlayer(
     person_id: parsed.data.personId,
     walk_up_name: parsed.data.walkUpName,
     walk_up_phone: phone?.e164,
+    expected_offer_id: parsed.data.expectedOfferId,
   });
   if (error) {
     return failFromDatabase(error, "addPlayer");
@@ -271,6 +272,7 @@ export async function moveBooking(input: MoveBookingInput): Promise<
     booking_id: parsed.data.bookingId,
     slot_no: parsed.data.slotNo,
     expected_holder_booking_id: parsed.data.expectedHolderBookingId,
+    expected_offer_id: parsed.data.expectedOfferId,
   });
   if (error) {
     return failFromDatabase(error, "moveBooking");

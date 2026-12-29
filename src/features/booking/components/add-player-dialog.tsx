@@ -7,6 +7,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useQuickUndo } from "@/features/activity/components/use-quick-undo";
 import { ResponsiveSheet } from "@/components/responsive-sheet";
@@ -37,6 +38,8 @@ import type { ErrorMessageKey } from "@/lib/errors";
 import { calendarWords } from "@/lib/game-time";
 import { formatMoney } from "@/lib/money";
 import { parseMobile } from "@/lib/phone";
+import { addWaiting } from "@/features/waitlist/actions";
+import type { OfferedSpot } from "@/features/waitlist/queries";
 import { addPlayer, lookUpPhone } from "../actions";
 import type { BookablePlayer } from "../queries";
 
@@ -60,6 +63,10 @@ type AddPlayerDialogProps = {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly gameId: string;
+  /** spot books them. waitlist puts them last on the waitlist (spec 0010, AC-19). */
+  readonly list: "spot" | "waitlist";
+  /** Spots held for someone waiting: using one asks first (AC-21). */
+  readonly offers: readonly OfferedSpot[];
   readonly spots: readonly SpotChoice[];
   /** The spot tapped on the pitch, preselected. */
   readonly initialSlot: number | undefined;
@@ -76,12 +83,15 @@ type AddPlayerDialogProps = {
  * club member, searched by name or last 4 digits, or a new walk up with a
  * name and an optional phone. A phone that already belongs to someone shows
  * "This number is {name}", and the save books that person. The request id is
- * made when the dialog opens and kept for a retry.
+ * made when the dialog opens and kept for a retry. In waitlist mode there is
+ * no spot to pick and the person goes last on the waitlist.
  */
 export function AddPlayerDialog({
   open,
   onOpenChange,
   gameId,
+  list,
+  offers,
   spots,
   initialSlot,
   players,
@@ -107,6 +117,11 @@ export function AddPlayerDialog({
     undefined,
   );
   const [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState<OfferedSpot | undefined>(undefined);
+  const router = useRouter();
+  const tManager = useTranslations("waitlist.manager");
+  const tOverride = useTranslations("waitlist.override");
+  const waitlist = list === "waitlist";
 
   const options: readonly PlayerOption[] = players.map((player) => ({
     personId: player.personId,
@@ -155,7 +170,7 @@ export function AddPlayerDialog({
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (slot === undefined) {
+    if (!waitlist && slot === undefined) {
       setError("ownerGame.add.pickSpot");
       return;
     }
@@ -181,18 +196,34 @@ export function AddPlayerDialog({
     }
     setError(undefined);
     setPhoneError(undefined);
+    // The spot is held for someone else: ask once, then use it (AC-21).
+    const offer = waitlist
+      ? undefined
+      : offers.find(
+          (one) =>
+            one.slotNo === slot &&
+            !(mode === "member" && one.personId === picked?.personId),
+        );
+    if (offer !== undefined && offer.offerId !== asked?.offerId) {
+      setAsked(offer);
+      return;
+    }
     setBusy(true);
-    const result = await addPlayer({
+    const who = {
       requestId,
       gameId,
-      slotNo: slot,
       personId: mode === "member" ? picked?.personId : undefined,
       walkUpName: mode === "walkUp" ? trimmed : undefined,
       phone:
         mode === "walkUp" && typed !== ""
           ? { country, nationalNumber: typed }
           : undefined,
-    }).catch(() => undefined);
+    };
+    const result = await (
+      slot === undefined || waitlist
+        ? addWaiting(who)
+        : addPlayer({ ...who, slotNo: slot, expectedOfferId: offer?.offerId })
+    ).catch(() => undefined);
     // After the await: commit with the refreshed page the action brings, so
     // the sheet closes and "added" is said once the list shows the player.
     startTransition(() => {
@@ -202,7 +233,12 @@ export function AddPlayerDialog({
         return;
       }
       if (!result.ok) {
+        setAsked(undefined);
         setError(result.messageKey);
+        // The offer changed since the dialog opened: read who has it now.
+        if (result.error === "spot_offered") {
+          router.refresh();
+        }
         return;
       }
       const shown =
@@ -219,54 +255,66 @@ export function AddPlayerDialog({
       setMatch(undefined);
       onAdded(shown);
       quickUndo(
-        result.data.existingPerson && mode === "walkUp"
-          ? t("addedExisting", { name: shown })
-          : t("added", { name: shown }),
-        result.data.activityId,
+        waitlist
+          ? tManager("added", { name: shown })
+          : result.data.existingPerson && mode === "walkUp"
+            ? t("addedExisting", { name: shown })
+            : t("added", { name: shown }),
+        // Joining the waitlist has no undo (spec 0010, AC-24).
+        waitlist ? undefined : result.data.activityId,
         undefined,
       );
     });
   };
 
   return (
-    <ResponsiveSheet open={open} onOpenChange={onOpenChange} title={t("title")}>
+    <ResponsiveSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title={waitlist ? tManager("add") : t("title")}
+    >
       <form className="flex flex-col gap-5" onSubmit={submit} noValidate>
-        <div className="flex flex-col gap-2">
-          <span id={`${ids.spot}-label`} className="type-label">
-            {t("spot")}
-          </span>
-          <Select
-            items={spots.map((spot) => ({
-              value: String(spot.slotNo),
-              label: spot.label,
-            }))}
-            value={slot === undefined ? null : String(slot)}
-            onValueChange={(value) => {
-              if (typeof value === "string") {
-                setSlot(Number(value));
-              }
-            }}
-          >
-            <SelectTrigger
-              id={ids.spot}
-              aria-labelledby={`${ids.spot}-label`}
-              className="w-full"
+        {waitlist ? undefined : (
+          <div className="flex flex-col gap-2">
+            <span id={`${ids.spot}-label`} className="type-label">
+              {t("spot")}
+            </span>
+            <Select
+              items={spots.map((spot) => ({
+                value: String(spot.slotNo),
+                label: spot.label,
+              }))}
+              value={slot === undefined ? null : String(slot)}
+              onValueChange={(value) => {
+                if (typeof value === "string") {
+                  setAsked(undefined);
+                  setSlot(Number(value));
+                }
+              }}
             >
-              <SelectValue>
-                {() => spots.find((spot) => spot.slotNo === slot)?.label ?? ""}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {spots.map((spot) => (
-                  <SelectItem key={spot.slotNo} value={String(spot.slotNo)}>
-                    {spot.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        </div>
+              <SelectTrigger
+                id={ids.spot}
+                aria-labelledby={`${ids.spot}-label`}
+                className="w-full"
+              >
+                <SelectValue>
+                  {() =>
+                    spots.find((spot) => spot.slotNo === slot)?.label ?? ""
+                  }
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  {spots.map((spot) => (
+                    <SelectItem key={spot.slotNo} value={String(spot.slotNo)}>
+                      {spot.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
+        )}
 
         <ToggleGroup
           value={[mode]}
@@ -354,13 +402,22 @@ export function AddPlayerDialog({
             <p aria-live="polite" className="type-small empty:hidden">
               {shownMatch === undefined
                 ? ""
-                : t("thisNumberIs", { name: shownMatch })}
+                : waitlist
+                  ? tManager("thisNumberIs", { name: shownMatch })
+                  : t("thisNumberIs", { name: shownMatch })}
             </p>
           </>
         )}
 
         <p aria-live="polite" className="text-danger type-small empty:hidden">
           {error === undefined ? "" : tAll(error)}
+        </p>
+
+        <p
+          aria-live="polite"
+          className="font-semibold text-warning empty:hidden"
+        >
+          {asked === undefined ? "" : tOverride("title", { name: asked.name })}
         </p>
 
         <div className="flex flex-wrap justify-end gap-3">
@@ -373,7 +430,11 @@ export function AddPlayerDialog({
             {t("cancel")}
           </Button>
           <Button type="submit" loading={busy}>
-            {t("save")}
+            {asked !== undefined
+              ? tOverride("confirm")
+              : waitlist
+                ? tManager("add")
+                : t("save")}
           </Button>
         </div>
       </form>

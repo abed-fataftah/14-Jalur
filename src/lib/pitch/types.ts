@@ -37,15 +37,23 @@ export type PitchPlayer = {
   readonly key?: string;
 };
 
+/** How an empty place on the pitch is drawn. */
+export type SpotStatus =
+  "open" | "closed" | "taken" | "held" | "offered" | "offered-you";
+
 export type PitchSpot = {
   readonly slotNo: number;
   readonly role: SpotRole;
   /**
    * taken: booked, drawn without a name (the read only game page, spec 0005).
    * held: a keeper spot held for keepers until a set time (spec 0006, AC-4).
+   * offered: kept for someone on the waitlist. offered-you: kept for you
+   * (spec 0010, AC-5, AC-27).
    */
-  readonly status: "open" | "closed" | "taken" | "held";
+  readonly status: SpotStatus;
   readonly player: PitchPlayer | undefined;
   /** With status held: when it opens to everyone, in club time, like "Sat 9:00 PM". */
   readonly heldUntil?: string;
+  /** With status offered, admins only: who it is offered to. The spot is then a button. */
+  readonly offeredTo?: string;
 };

@@ -15,6 +15,7 @@ import {
 
 const GAME = "00000000-0000-4000-8000-0000000000a1";
 const BOOKING = "00000000-0000-4000-8000-0000000000b1";
+const ENTRY = "00000000-0000-4000-8000-0000000000e1";
 const KICKOFF = "2026-12-30T13:00:00Z";
 const DOC = readFileSync("docs/setup/whatsapp-templates.md", "utf8");
 
@@ -24,6 +25,16 @@ const bodies = Object.fromEntries(
     .map((part) => [
       part.slice(0, part.indexOf("\n")).trim(),
       /^> (.+)$/m.exec(part)?.[1] ?? "",
+    ]),
+);
+
+/** The button ids of a template with buttons (spec 0010, AC-12). */
+const buttons = Object.fromEntries(
+  DOC.split(/^## /m)
+    .slice(1)
+    .map((part) => [
+      part.slice(0, part.indexOf("\n")).trim(),
+      /^Buttons: (.+)$/m.exec(part)?.[1] ?? "",
     ]),
 );
 
@@ -145,6 +156,33 @@ const CASES: Readonly<Record<TemplateName, readonly [unknown, string]>> = {
     { ...game, amount_sen: 1500 },
     `Payment reminder for you: RM 15.00 is still owed for the game on Wed 30 Dec, 9:00 PM at Seed Field. Pay here: https://club.test/pay?booking=${BOOKING}`,
   ],
+  waitlist_offer: [
+    {
+      ...game,
+      price_sen: 1500,
+      slot_no: 2,
+      slot_role: "defender",
+      expires_at: "2026-12-29T12:40:00Z",
+      entry_id: ENTRY,
+    },
+    "A spot is free for you: Wed 30 Dec, 9:00 PM at Seed Field, spot 2 (Defender), RM 15.00. It is held until Tue 29 Dec, 8:40 PM. You can leave free until kickoff. Tap a button to answer.",
+  ],
+  waitlist_rush: [
+    { ...game, price_sen: 1500, entry_id: ENTRY },
+    "A spot is free for you: Wed 30 Dec, 9:00 PM at Seed Field, RM 15.00. Everyone waiting got this message, and the first to book gets it. Tap a button to answer.",
+  ],
+  waitlist_withdrawn: [
+    game,
+    `Waitlist update for you: the spot offered on Wed 30 Dec, 9:00 PM at Seed Field is not free any more. The place on the waitlist stays. See the game at https://club.test/g/${GAME} any time.`,
+  ],
+  waitlist_removed: [
+    game,
+    `Waitlist update for you: an admin removed the place on the waitlist on Wed 30 Dec, 9:00 PM at Seed Field. See the game at https://club.test/g/${GAME} any time.`,
+  ],
+  waitlist_not_filled: [
+    game,
+    `Waitlist update for you: no spot opened on Wed 30 Dec, 9:00 PM at Seed Field. See the game at https://club.test/g/${GAME} any time.`,
+  ],
 };
 
 const TEMPLATES = Object.keys(CASES) as TemplateName[];
@@ -157,7 +195,9 @@ describe("templateVariables (AC-18)", () => {
 
   it.each(TEMPLATES)("%s has as many variables as its body", (template) => {
     const built = build(template, CASES[template][0]);
-    const inBody = new Set(bodies[template]?.match(/\{\{\d+\}\}/g)).size;
+    const inBody = new Set(
+      `${bodies[template]} ${buttons[template]}`.match(/\{\{\d+\}\}/g),
+    ).size;
 
     expect(inBody).toBe(TEMPLATE_VARIABLE_COUNTS[template]);
     expect(built.ok && Object.keys(built.variables)).toHaveLength(inBody);

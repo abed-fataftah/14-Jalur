@@ -15,6 +15,8 @@ import {
   receiptApprovedValuesSchema,
   receiptRejectedValuesSchema,
   unpaidReminderValuesSchema,
+  waitlistOfferValuesSchema,
+  waitlistRushValuesSchema,
   type BlockWarningValues,
   type BookingMovedValues,
   type BookingReceivedValues,
@@ -28,6 +30,8 @@ import {
   type ReceiptRejectedValues,
   type TemplateName,
   type UnpaidReminderValues,
+  type WaitlistOfferValues,
+  type WaitlistRushValues,
 } from "./kinds";
 import { noticePath, siteLink } from "./links";
 
@@ -66,12 +70,17 @@ export const TEMPLATE_VARIABLE_COUNTS: Readonly<Record<TemplateName, number>> =
     payment_overdue: 5,
     block_warning: 5,
     unpaid_reminder: 5,
+    waitlist_offer: 8,
+    waitlist_rush: 5,
+    waitlist_withdrawn: 4,
+    waitlist_removed: 4,
+    waitlist_not_filled: 4,
   };
 
 type SpotRole = BookingReceivedValues["slot_role"];
 
-/** The words every template is made of, in the receiver's language. */
-function wordsFor(ctx: TemplateContext) {
+/** The words every template and WhatsApp answer is made of, in the receiver's language. Pure. */
+export function wordsFor(ctx: TemplateContext) {
   // English is the only language in this slice (design.md, Languages).
   const t = createTranslator({ locale: "en", messages, namespace: "notify" });
   const tRole = createTranslator({ locale: "en", messages, namespace: "role" });
@@ -184,7 +193,10 @@ function bookingMoved(
   ]);
 }
 
-/** booking_removed and game_cancelled: who, kickoff, field, link. */
+/**
+ * booking_removed, game_cancelled and the plain waitlist notices: who,
+ * kickoff, field, link.
+ */
 function gameOnly(
   values: GameOnlyValues,
   ctx: TemplateContext,
@@ -397,6 +409,43 @@ function unpaidReminder(
   ]);
 }
 
+/**
+ * waitlist_offer (spec 0010): the last variable is the waiting place, which
+ * Twilio also puts in the two button ids. The leaving rule is one variable,
+ * so feature 11 can change that sentence without a new approval.
+ */
+function waitlistOffer(
+  values: WaitlistOfferValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.when(values.starts_at),
+    values.field_name,
+    w.spot(values.slot_no, values.slot_role),
+    w.money(values.price_sen),
+    w.when(values.expires_at),
+    w.t("leaveRule"),
+    values.entry_id,
+  ]);
+}
+
+/** waitlist_rush (spec 0010, AC-10): the last variable is the waiting place. */
+function waitlistRush(
+  values: WaitlistRushValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.when(values.starts_at),
+    values.field_name,
+    w.money(values.price_sen),
+    values.entry_id,
+  ]);
+}
+
 /** The result of building a template's variables. */
 export type TemplateBuild =
   | { readonly ok: true; readonly variables: TemplateVariables }
@@ -436,6 +485,9 @@ export function templateVariables(
       );
     case "booking_removed":
     case "game_cancelled":
+    case "waitlist_withdrawn":
+    case "waitlist_removed":
+    case "waitlist_not_filled":
       return build(gameOnlyValuesSchema, values, (v) => gameOnly(v, ctx));
     case "game_changed":
       return build(gameChangedValuesSchema, values, (v) => gameChanged(v, ctx));
@@ -468,6 +520,14 @@ export function templateVariables(
     case "unpaid_reminder":
       return build(unpaidReminderValuesSchema, values, (v) =>
         unpaidReminder(v, ctx),
+      );
+    case "waitlist_offer":
+      return build(waitlistOfferValuesSchema, values, (v) =>
+        waitlistOffer(v, ctx),
+      );
+    case "waitlist_rush":
+      return build(waitlistRushValuesSchema, values, (v) =>
+        waitlistRush(v, ctx),
       );
   }
 }

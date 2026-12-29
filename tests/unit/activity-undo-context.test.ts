@@ -75,7 +75,12 @@ describe("undoContextOf (AC-10)", () => {
   });
 
   it.each<ActivityChange>([
-    { action: "booking_placed", slotNo: 2, walkUpCreated: false },
+    {
+      action: "booking_placed",
+      slotNo: 2,
+      walkUpCreated: false,
+      fromWaitlist: false,
+    },
     {
       action: "booking_swapped",
       slotNo: 3,

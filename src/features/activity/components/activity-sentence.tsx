@@ -38,7 +38,9 @@ export function useActivitySentence(currency: string): SentenceOf {
         return t(
           change.walkUpCreated
             ? "sentence.booking_placed.walkUp"
-            : "sentence.booking_placed.member",
+            : change.fromWaitlist
+              ? "sentence.booking_placed.fromWaitlist"
+              : "sentence.booking_placed.member",
           { name, slot: change.slotNo },
         );
       case "booking_moved":
@@ -246,6 +248,23 @@ export function useActivitySentence(currency: string): SentenceOf {
         return t("sentence.unpaid_reminded", { count: change.count });
       case "notice_settings_changed":
         return t("sentence.notice_settings_changed");
+      case "waitlist_joined":
+        return t("sentence.waitlist_joined", { name });
+      case "waitlist_left":
+        return t(`sentence.waitlist_left.${change.status}`, { name });
+      case "waitlist_moved":
+        return t("sentence.waitlist_moved", {
+          name,
+          from: change.fromRank,
+          to: change.toRank,
+        });
+      case "waitlist_removed":
+        return t("sentence.waitlist_removed", { name });
+      case "waitlist_settings_changed":
+        return t("sentence.waitlist_settings_changed", {
+          minutes: change.offerMinutes,
+          hours: change.rushHours,
+        });
       case "undo":
         return t("undoOf", { sentence: sentence(change.original, people) });
     }

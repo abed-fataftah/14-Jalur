@@ -48,6 +48,8 @@ type SpotPlan = {
   readonly state?: CardState;
   readonly photo?: boolean;
   readonly closed?: boolean;
+  /** Held for someone on the waitlist, or for you (spec 0010). */
+  readonly offered?: "you" | "other";
 };
 
 function buildSpots(plan: readonly SpotPlan[]): readonly PitchSpot[] {
@@ -56,7 +58,14 @@ function buildSpots(plan: readonly SpotPlan[]): readonly PitchSpot[] {
     return {
       slotNo: index + 1,
       role: ROLE_BY_LINE[item.role] ?? "any",
-      status: item.closed === true ? "closed" : "open",
+      status:
+        item.closed === true
+          ? "closed"
+          : item.offered === "you"
+            ? "offered-you"
+            : item.offered === "other"
+              ? "offered"
+              : "open",
       player: item.booked
         ? {
             name,
@@ -75,13 +84,13 @@ export const SAMPLE_SEVEN_SPOTS: readonly PitchSpot[] = [
     { role: "d", booked: true },
     { role: "d", booked: false },
     { role: "m", booked: true, state: "yours", photo: true },
-    { role: "m", booked: false },
+    { role: "m", booked: false, offered: "you" },
     { role: "m", booked: true, state: "pending" },
     { role: "f", booked: false },
     { role: "k", booked: true },
     { role: "d", booked: false },
     { role: "d", booked: true, state: "failed" },
-    { role: "m", booked: false },
+    { role: "m", booked: false, offered: "other" },
     { role: "m", booked: true, photo: true },
     { role: "m", booked: false, closed: true },
     { role: "f", booked: true },

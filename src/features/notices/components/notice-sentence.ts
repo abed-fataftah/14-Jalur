@@ -153,6 +153,9 @@ export function useNoticeSentence(
           : t("booking_moved.other", { ...words, name: v.about_name });
       }
       case "booking_removed":
+      case "waitlist_withdrawn":
+      case "waitlist_removed":
+      case "waitlist_not_filled":
       case "game_cancelled": {
         const v = values.values;
         const words = { when: when(v.starts_at), field: v.field_name };
@@ -259,6 +262,30 @@ export function useNoticeSentence(
         return v.about_name === undefined
           ? t("unpaid_reminder.self", words)
           : t("unpaid_reminder.other", { ...words, name: v.about_name });
+      }
+      case "waitlist_offer": {
+        const v = values.values;
+        const words = {
+          spot: spot(v.slot_no, v.slot_role),
+          when: when(v.starts_at),
+          field: v.field_name,
+          price: money(v.price_sen),
+          until: when(v.expires_at),
+        };
+        return v.about_name === undefined
+          ? t("waitlist_offer.self", words)
+          : t("waitlist_offer.other", { ...words, name: v.about_name });
+      }
+      case "waitlist_rush": {
+        const v = values.values;
+        const words = {
+          when: when(v.starts_at),
+          field: v.field_name,
+          price: money(v.price_sen),
+        };
+        return v.about_name === undefined
+          ? t("waitlist_rush.self", words)
+          : t("waitlist_rush.other", { ...words, name: v.about_name });
       }
     }
   };

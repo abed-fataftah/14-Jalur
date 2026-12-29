@@ -51,13 +51,23 @@ function plain(text: string): string {
 describe("booking sentences (AC-4)", () => {
   it("names a member booked on a spot", () => {
     expect(
-      say({ action: "booking_placed", slotNo: 4, walkUpCreated: false }),
+      say({
+        action: "booking_placed",
+        slotNo: 4,
+        walkUpCreated: false,
+        fromWaitlist: false,
+      }),
     ).toBe("Booked Ali on spot 4");
   });
 
   it("names a new walk up added on a spot", () => {
     expect(
-      say({ action: "booking_placed", slotNo: 4, walkUpCreated: true }),
+      say({
+        action: "booking_placed",
+        slotNo: 4,
+        walkUpCreated: true,
+        fromWaitlist: false,
+      }),
     ).toBe("Added Ali as a new walk up on spot 4");
   });
 
@@ -354,7 +364,15 @@ describe("undo rows and the fallback (AC-4, AC-11, AC-15)", () => {
     const people = [{ ...ali, last4: "6789" }];
 
     expect(
-      say({ action: "booking_placed", slotNo: 1, walkUpCreated: true }, people),
+      say(
+        {
+          action: "booking_placed",
+          slotNo: 1,
+          walkUpCreated: true,
+          fromWaitlist: false,
+        },
+        people,
+      ),
     ).not.toContain("6789");
   });
 });

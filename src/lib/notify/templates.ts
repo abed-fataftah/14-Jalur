@@ -5,6 +5,16 @@ import { calendarWords, dateWords } from "@/lib/game-time";
 import { formatMoney } from "@/lib/money";
 import {
   blockWarningValuesSchema,
+  bookingReceivedUntilValuesSchema,
+  bookingRemovedOwesValuesSchema,
+  gameCancelledCreditValuesSchema,
+  gameChangedUntilValuesSchema,
+  gameReminderFreeValuesSchema,
+  gameStoppedValuesSchema,
+  lateDropRefilledValuesSchema,
+  movedToWaitlistValuesSchema,
+  noShowMarkedValuesSchema,
+  refundSentValuesSchema,
   bookingMovedValuesSchema,
   bookingReceivedValuesSchema,
   gameChangedValuesSchema,
@@ -20,6 +30,16 @@ import {
   waitlistOfferValuesSchema,
   waitlistRushValuesSchema,
   type BlockWarningValues,
+  type BookingReceivedUntilValues,
+  type BookingRemovedOwesValues,
+  type GameCancelledCreditValues,
+  type GameChangedUntilValues,
+  type GameReminderFreeValues,
+  type GameStoppedValues,
+  type LateDropRefilledValues,
+  type MovedToWaitlistValues,
+  type NoShowMarkedValues,
+  type RefundSentValues,
   type BookingMovedValues,
   type BookingReceivedValues,
   type GameChangedValues,
@@ -83,6 +103,17 @@ export const TEMPLATE_VARIABLE_COUNTS: Readonly<Record<TemplateName, number>> =
     waitlist_not_filled: 4,
     handover_offered: 7,
     handover_answered: 5,
+    late_drop_refilled: 5,
+    no_show_marked: 5,
+    game_stopped: 6,
+    refund_sent: 4,
+    moved_to_waitlist: 5,
+    booking_received_until: 7,
+    booking_received_pay_until: 8,
+    game_reminder_free: 6,
+    game_changed_until: 5,
+    game_cancelled_credit: 5,
+    booking_removed_owes: 5,
   };
 
 type SpotRole = BookingReceivedValues["slot_role"];
@@ -161,6 +192,7 @@ function bookingReceived(
   template: "booking_received" | "booking_received_pay",
   values: BookingReceivedValues,
   ctx: TemplateContext,
+  leave?: string,
 ): TemplateVariables {
   const w = wordsFor(ctx);
   const head = [
@@ -171,8 +203,9 @@ function bookingReceived(
     w.money(values.price_sen),
   ];
 
+  const leaveLine = leave === undefined ? [] : [leave];
   if (template === "booking_received") {
-    return numbered([...head, w.gameLink()]);
+    return numbered([...head, ...leaveLine, w.gameLink()]);
   }
 
   const payNote =
@@ -183,7 +216,34 @@ function bookingReceived(
         });
   const payPath =
     ctx.bookingId === undefined ? "/pay" : `/pay?booking=${ctx.bookingId}`;
-  return numbered([...head, payNote, siteLink(ctx.siteUrl, payPath)]);
+  return numbered([
+    ...head,
+    payNote,
+    ...leaveLine,
+    siteLink(ctx.siteUrl, payPath),
+  ]);
+}
+
+/** "Leave free until {time}." for the versions that add it (spec 0011). */
+function leaveUntil(freeUntil: string, ctx: TemplateContext): string {
+  const w = wordsFor(ctx);
+  return w.t("leaveUntil", { time: w.when(freeUntil) });
+}
+
+/** booking_received_until and booking_received_pay_until (spec 0011, AC-2). */
+function bookingReceivedUntil(
+  template: "booking_received_until" | "booking_received_pay_until",
+  values: BookingReceivedUntilValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  return bookingReceived(
+    template === "booking_received_until"
+      ? "booking_received"
+      : "booking_received_pay",
+    values,
+    ctx,
+    leaveUntil(values.free_until, ctx),
+  );
 }
 
 function bookingMoved(
@@ -252,6 +312,7 @@ function gameChanges(values: GameChangedValues, ctx: TemplateContext): string {
 function gameChanged(
   values: GameChangedValues,
   ctx: TemplateContext,
+  leave?: string,
 ): TemplateVariables {
   const w = wordsFor(ctx);
   return numbered([
@@ -259,12 +320,22 @@ function gameChanged(
     // Players know the game by the kickoff it had before the change.
     w.when(values.before.starts_at ?? values.starts_at),
     gameChanges(values, ctx),
+    ...(leave === undefined ? [] : [leave]),
     w.gameLink(),
   ]);
 }
 
-function gameReminder(
-  values: GameReminderValues,
+/** game_changed_until (spec 0011, AC-19): the change and the new free time. */
+function gameChangedUntil(
+  values: GameChangedUntilValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  return gameChanged(values, ctx, leaveUntil(values.free_until, ctx));
+}
+
+/** game_cancelled_credit (spec 0011, AC-15): what came back to the receiver. */
+function gameCancelledCredit(
+  values: GameCancelledCreditValues,
   ctx: TemplateContext,
 ): TemplateVariables {
   const w = wordsFor(ctx);
@@ -272,9 +343,127 @@ function gameReminder(
     w.who(values.about_name),
     w.when(values.starts_at),
     values.field_name,
-    w.spot(values.slot_no, values.slot_role),
+    w.money(values.credit_sen),
     w.gameLink(),
   ]);
+}
+
+/** booking_removed_owes (spec 0011, AC-8): a late removal and what is owed. */
+function bookingRemovedOwes(
+  values: BookingRemovedOwesValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.when(values.starts_at),
+    values.field_name,
+    w.money(values.owes_sen),
+    w.gameLink(),
+  ]);
+}
+
+/** late_drop_refilled (spec 0011, AC-6): what is not owed any more. */
+function lateDropRefilled(
+  values: LateDropRefilledValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.when(values.starts_at),
+    values.field_name,
+    w.money(values.amount_sen),
+    w.link("late_drop_refilled"),
+  ]);
+}
+
+/** no_show_marked (spec 0011, AC-10): the mark and what is still owed. */
+function noShowMarked(
+  values: NoShowMarkedValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.when(values.starts_at),
+    values.field_name,
+    values.owes_sen > 0
+      ? w.t("noShow.owes", { amount: w.money(values.owes_sen) })
+      : w.t("noShow.free"),
+    w.gameLink(),
+  ]);
+}
+
+/** game_stopped (spec 0011, AC-16): the new amount and what came back. */
+function gameStopped(
+  values: GameStoppedValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.when(values.starts_at),
+    values.field_name,
+    w.money(values.price_sen),
+    values.credit_sen > 0
+      ? w.t("stopped.credit", { amount: w.money(values.credit_sen) })
+      : w.t("stopped.noCredit"),
+    w.link("game_stopped"),
+  ]);
+}
+
+/** refund_sent (spec 0011, AC-22): the amount and how it was sent. */
+function refundSent(
+  values: RefundSentValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.money(values.amount_sen),
+    w.t(`refundMethod.${values.method}`),
+    w.link("refund_sent"),
+  ]);
+}
+
+/** moved_to_waitlist (spec 0011, AC-20): the game's new details and the place. */
+function movedToWaitlist(
+  values: MovedToWaitlistValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.when(values.starts_at),
+    values.field_name,
+    String(values.rank),
+    w.gameLink(),
+  ]);
+}
+
+function gameReminder(
+  values: GameReminderValues,
+  ctx: TemplateContext,
+  leave?: string,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    w.when(values.starts_at),
+    values.field_name,
+    w.spot(values.slot_no, values.slot_role),
+    ...(leave === undefined ? [] : [leave]),
+    w.gameLink(),
+  ]);
+}
+
+/** game_reminder_free (spec 0011, AC-29): the reminder while leaving is still free. */
+function gameReminderFree(
+  values: GameReminderFreeValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  return gameReminder(values, ctx, leaveUntil(values.free_until, ctx));
 }
 
 function nextGameOpen(
@@ -434,9 +623,30 @@ function waitlistOffer(
     w.spot(values.slot_no, values.slot_role),
     w.money(values.price_sen),
     w.when(values.expires_at),
-    w.t("leaveRule"),
+    waitlistLeaveRule(values, ctx),
     values.entry_id,
   ]);
+}
+
+/**
+ * The waitlist offer's leaving sentence (spec 0011): the cutoff when it is
+ * more than 30 minutes after the offer ends, else the 30 free minutes a
+ * late booking gets. Without a cutoff (a notice made before spec 0011) the
+ * old sentence.
+ */
+function waitlistLeaveRule(
+  values: WaitlistOfferValues,
+  ctx: TemplateContext,
+): string {
+  const w = wordsFor(ctx);
+  if (values.cutoff === undefined) {
+    return w.t("leaveRule");
+  }
+  const roomMs =
+    new Date(values.cutoff).getTime() - new Date(values.expires_at).getTime();
+  return roomMs > 30 * 60_000
+    ? w.t("leaveRuleUntil", { time: w.when(values.cutoff) })
+    : w.t("leaveRuleHalfHour");
 }
 
 /** waitlist_rush (spec 0010, AC-10): the last variable is the waiting place. */
@@ -529,6 +739,43 @@ export function templateVariables(
     case "booking_received_pay":
       return build(bookingReceivedValuesSchema, values, (v) =>
         bookingReceived(template, v, ctx),
+      );
+    case "booking_received_until":
+    case "booking_received_pay_until":
+      return build(bookingReceivedUntilValuesSchema, values, (v) =>
+        bookingReceivedUntil(template, v, ctx),
+      );
+    case "game_reminder_free":
+      return build(gameReminderFreeValuesSchema, values, (v) =>
+        gameReminderFree(v, ctx),
+      );
+    case "game_changed_until":
+      return build(gameChangedUntilValuesSchema, values, (v) =>
+        gameChangedUntil(v, ctx),
+      );
+    case "game_cancelled_credit":
+      return build(gameCancelledCreditValuesSchema, values, (v) =>
+        gameCancelledCredit(v, ctx),
+      );
+    case "booking_removed_owes":
+      return build(bookingRemovedOwesValuesSchema, values, (v) =>
+        bookingRemovedOwes(v, ctx),
+      );
+    case "late_drop_refilled":
+      return build(lateDropRefilledValuesSchema, values, (v) =>
+        lateDropRefilled(v, ctx),
+      );
+    case "no_show_marked":
+      return build(noShowMarkedValuesSchema, values, (v) =>
+        noShowMarked(v, ctx),
+      );
+    case "game_stopped":
+      return build(gameStoppedValuesSchema, values, (v) => gameStopped(v, ctx));
+    case "refund_sent":
+      return build(refundSentValuesSchema, values, (v) => refundSent(v, ctx));
+    case "moved_to_waitlist":
+      return build(movedToWaitlistValuesSchema, values, (v) =>
+        movedToWaitlist(v, ctx),
       );
     case "booking_moved":
       return build(bookingMovedValuesSchema, values, (v) =>

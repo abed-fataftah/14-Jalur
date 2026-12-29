@@ -515,6 +515,12 @@ describe("game reminders from the sweep (AC-5, AC-13)", () => {
         "update public.clubs set game_reminder_hours = 2 where id = $1",
         [clubId],
       );
+      // A cutoff of 0 keeps the club's own time (spec 0011 AC-29 moves it
+      // earlier only for a cutoff of 1 to 48 hours).
+      await db.query(
+        "update public.games set cancel_hours = 0 where club_id = $1",
+        [clubId],
+      );
       await sweepNow();
       const early = await noticesOf(db, clubId, "game_reminder");
       await db.query("select app.notice_sweep(now() + interval '18.5 hours')");

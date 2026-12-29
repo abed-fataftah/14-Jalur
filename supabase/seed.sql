@@ -90,6 +90,9 @@ select t.kind, 'en', 'HX' || md5('seed-template-' || t.kind)
     'receipt_approved', 'receipt_rejected', 'hold_expired', 'payment_overdue',
     'block_warning', 'unpaid_reminder', 'waitlist_offer', 'waitlist_rush',
     'waitlist_withdrawn', 'waitlist_removed', 'waitlist_not_filled',
-    'handover_offered', 'handover_answered'
+    'handover_offered', 'handover_answered', 'late_drop_refilled', 'no_show_marked',
+    'game_stopped', 'refund_sent', 'moved_to_waitlist', 'booking_received_until',
+    'booking_received_pay_until', 'game_reminder_free', 'game_changed_until',
+    'game_cancelled_credit', 'booking_removed_owes'
   ]) as t(kind)
 on conflict (kind, locale) do nothing;

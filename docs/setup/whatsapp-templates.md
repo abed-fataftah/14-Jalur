@@ -213,7 +213,7 @@ Buttons: `Yes, book me` with the id `waitlist:yes:{{8}}`, and `No, pass` with th
 | 4 | the held spot | spot 2 (Defender) |
 | 5 | price | RM 15.00 |
 | 6 | when the offer ends, club time | Tue 29 Dec, 8:40 PM |
-| 7 | the leaving rule, one full sentence | You can leave free until kickoff. |
+| 7 | the leaving rule, one full sentence (spec 0011): `You can leave free until {cutoff}.` when the cutoff is more than 30 minutes after the offer ends, else `You can leave free for 30 minutes after you take it.` | You can leave free until Tue 29 Dec, 9:00 PM. |
 | 8 | the waiting place's id, only in the button ids | 6b0c2f0e-… |
 
 ## waitlist_rush
@@ -293,4 +293,146 @@ Sent to the player who offered their spot, when the friend says yes or no (spec 
 | 2 | the friend's name | Ali |
 | 3 | the answer: `took`, or `said no to` | took |
 | 4 | kickoff, club time | Wed 30 Dec, 9:00 PM |
+| 5 | link to the game page | https://…/g/<game> |
+
+## late_drop_refilled
+
+Sent to a late dropper when someone new takes a spot and they owe nothing any more (spec 0011, AC-6).
+
+> Good news for {{1}}: someone took a spot in the game on {{2}} at {{3}}, so the {{4}} for dropping out late is not owed any more. See the money page at {{5}} any time.
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | kickoff, club time | Wed 30 Dec, 9:00 PM |
+| 3 | field name | Seed Field |
+| 4 | what is no longer owed | RM 15.00 |
+| 5 | link to the money page | https://…/me/money |
+
+## no_show_marked
+
+Sent when an admin marks a player as a no show (spec 0011, AC-10). Not sent if the mark is taken off first.
+
+> No show for {{1}}: the game on {{2}} at {{3}} was marked as missed. {{4}} See the game at {{5}} any time.
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | kickoff, club time | Wed 30 Dec, 9:00 PM |
+| 3 | field name | Seed Field |
+| 4 | what is owed, one full sentence: `{amount} is still owed for it.` or `Nothing is owed for it.` | RM 15.00 is still owed for it. |
+| 5 | link to the game page | https://…/g/<game> |
+
+## game_stopped
+
+Sent to each person whose charge a stopped game changed (spec 0011, AC-16). Not sent if the stop price changed again first.
+
+> Game stopped early for {{1}}: the game on {{2}} at {{3}} now costs {{4}}. {{5}} See the money page at {{6}} any time.
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | kickoff, club time | Wed 30 Dec, 9:00 PM |
+| 3 | field name | Seed Field |
+| 4 | the new amount for this person | RM 7.50 |
+| 5 | what came back, one full sentence: `{amount} is back on your balance.` or `Nothing else changes.` | RM 7.50 is back on your balance. |
+| 6 | link to the money page | https://…/me/money |
+
+## refund_sent
+
+Sent when an admin records money sent back (spec 0011, AC-22). Not sent if the refund is undone first.
+
+> Refund for {{1}}: the club sent back {{2}} by {{3}}. See the money page at {{4}} any time.
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | the amount | RM 20.00 |
+| 3 | how: `bank transfer` or `cash` | bank transfer |
+| 4 | link to the money page | https://…/me/money |
+
+## moved_to_waitlist
+
+Sent when fewer spots move a booking to the top of the waitlist (spec 0011, AC-20). Urgent when kickoff is within 12 hours.
+
+> Game update for {{1}}: the game on {{2}} at {{3}} now has fewer spots, so the booking moved to place {{4}} on the waitlist. Nothing is owed for it. See the game at {{5}} any time.
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | kickoff after the change, club time | Wed 30 Dec, 9:00 PM |
+| 3 | field name after the change | Seed Field |
+| 4 | place on the waitlist | 1 |
+| 5 | link to the game page | https://…/g/<game> |
+
+## booking_received_until
+
+`booking_received` while the free leaving time is still ahead and the booking has a price (spec 0011). This and the five versions below are each sent instead of the plain message only when their line applies, and only once their template is approved; until then the plain message goes.
+
+> Booking received for {{1}}. {{2}} at {{3}}, {{4}}. Price {{5}}. {{6}} Game details: {{7}}
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 to 5 | as in `booking_received` | |
+| 6 | the free leaving time, one full sentence | Leave free until Tue 29 Dec, 9:00 PM. |
+| 7 | link to the game page | https://…/g/<game> |
+
+## booking_received_pay_until
+
+`booking_received_pay` with the free leaving time.
+
+> Booking received for {{1}}. {{2}} at {{3}}, {{4}}. {{5}} to pay. {{6}} {{7}} Pay here: {{8}}
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 to 6 | as in `booking_received_pay` | |
+| 7 | the free leaving time, one full sentence | Leave free until Tue 29 Dec, 9:00 PM. |
+| 8 | link to the pay screen for this booking | https://…/pay?booking=<booking> |
+
+## game_reminder_free
+
+`game_reminder` while the person can still leave free (AC-29).
+
+> Game reminder for {{1}}. {{2}} at {{3}}, {{4}}. {{5}} Game details: {{6}}
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 to 4 | as in `game_reminder` | |
+| 5 | the free leaving time, one full sentence | Leave free until Tue 29 Dec, 9:00 PM. |
+| 6 | link to the game page | https://…/g/<game> |
+
+## game_changed_until
+
+`game_changed` when the change moved the free leaving time (AC-19).
+
+> Game changed for {{1}}. The game on {{2}} now has {{3}}. {{4}} Game details: {{5}}
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 to 3 | as in `game_changed` | |
+| 4 | the free leaving time, one full sentence | Leave free until Tue 29 Dec, 9:00 PM. |
+| 5 | link to the game page | https://…/g/<game> |
+
+## game_cancelled_credit
+
+`game_cancelled` when the receiver's own payment came back (AC-15).
+
+> Game cancelled for {{1}}. The game on {{2}} at {{3}} will not go ahead. {{4}} is back on your balance. Game details: {{5}}
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 to 3 | as in `game_cancelled` | |
+| 4 | what came back | RM 15.00 |
+| 5 | link to the game page | https://…/g/<game> |
+
+## booking_removed_owes
+
+`booking_removed` when an admin marked the removal as a late drop (AC-8).
+
+> Booking removed for {{1}}. An admin removed the booking for {{2}} at {{3}} after the free leaving time, so {{4}} is still owed. Game details: {{5}}
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 to 3 | as in `booking_removed` | |
+| 4 | what is owed | RM 15.00 |
 | 5 | link to the game page | https://…/g/<game> |

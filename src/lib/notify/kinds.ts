@@ -24,12 +24,45 @@ export const NOTICE_KINDS = [
   // Cancel rules, no shows and credits (spec 0011).
   "handover_offered",
   "handover_answered",
+  "late_drop_refilled",
+  "no_show_marked",
+  "game_stopped",
+  "refund_sent",
+  "moved_to_waitlist",
+  // The owner's notice of a late drop: in the app only, never sent (AC-30).
+  "late_drop",
 ] as const;
 
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
-/** A template name: a kind, or the pay version of booking_received. */
-export type TemplateName = NoticeKind | "booking_received_pay";
+/**
+ * Every WhatsApp template: each kind sent by WhatsApp, the pay version of
+ * booking_received, and the versions of spec 0011 that add the free leaving
+ * time or the money involved. Matches notice_templates_kind_check.
+ */
+export const TEMPLATE_NAMES = [
+  ...NOTICE_KINDS.filter(
+    (kind): kind is Exclude<NoticeKind, "late_drop"> => kind !== "late_drop",
+  ),
+  "booking_received_pay",
+  "booking_received_until",
+  "booking_received_pay_until",
+  "game_reminder_free",
+  "game_changed_until",
+  "game_cancelled_credit",
+  "booking_removed_owes",
+] as const;
+
+/** A template name (TEMPLATE_NAMES). */
+export type TemplateName =
+  | Exclude<NoticeKind, "late_drop">
+  | "booking_received_pay"
+  | "booking_received_until"
+  | "booking_received_pay_until"
+  | "game_reminder_free"
+  | "game_changed_until"
+  | "game_cancelled_credit"
+  | "booking_removed_owes";
 
 /** Where a notice's WhatsApp copy stands. Matches notices_whatsapp_status_check. */
 export const NOTICE_STATUSES = [
@@ -93,6 +126,17 @@ const gameValuesSchema = routedSchema.extend({
   field_name: z.string().min(1),
 });
 
+/** The free leaving time a version adds, read at send time (spec 0011). */
+const freeUntilSchema = z.object({ free_until: z.string().min(1) });
+
+/** booking_received_until and booking_received_pay_until values. */
+export const bookingReceivedUntilValuesSchema =
+  bookingReceivedValuesSchema.extend(freeUntilSchema.shape);
+
+export type BookingReceivedUntilValues = z.infer<
+  typeof bookingReceivedUntilValuesSchema
+>;
+
 /** booking_moved values (AC-2): the spot before and after the move. */
 export const bookingMovedValuesSchema = gameValuesSchema.extend({
   from_slot_no: z.number().int().positive(),
@@ -103,8 +147,14 @@ export const bookingMovedValuesSchema = gameValuesSchema.extend({
 
 export type BookingMovedValues = z.infer<typeof bookingMovedValuesSchema>;
 
-/** booking_removed and game_cancelled values (AC-2, AC-4): the game only. */
-export const gameOnlyValuesSchema = gameValuesSchema;
+/**
+ * booking_removed and game_cancelled values (AC-2, AC-4): the game, and
+ * (spec 0011) what a late removal owes or what a cancel gave back.
+ */
+export const gameOnlyValuesSchema = gameValuesSchema.extend({
+  owes_sen: z.number().int().nonnegative().optional(),
+  credit_sen: z.number().int().nonnegative().optional(),
+});
 
 export type GameOnlyValues = z.infer<typeof gameOnlyValuesSchema>;
 
@@ -115,6 +165,15 @@ export const gameReminderValuesSchema = gameValuesSchema.extend({
 });
 
 export type GameReminderValues = z.infer<typeof gameReminderValuesSchema>;
+
+/** game_reminder_free values (spec 0011, AC-29): the reminder and the free time. */
+export const gameReminderFreeValuesSchema = gameReminderValuesSchema.extend(
+  freeUntilSchema.shape,
+);
+
+export type GameReminderFreeValues = z.infer<
+  typeof gameReminderFreeValuesSchema
+>;
 
 /** next_game_open values (AC-6): the game and its price. */
 export const nextGameOpenValuesSchema = gameValuesSchema.extend({
@@ -141,6 +200,33 @@ export const gameChangedValuesSchema = routedSchema.extend({
 });
 
 export type GameChangedValues = z.infer<typeof gameChangedValuesSchema>;
+
+/** game_changed_until values (spec 0011, AC-19): the change and the new free time. */
+export const gameChangedUntilValuesSchema = gameChangedValuesSchema.extend(
+  freeUntilSchema.shape,
+);
+
+export type GameChangedUntilValues = z.infer<
+  typeof gameChangedUntilValuesSchema
+>;
+
+/** game_cancelled_credit values (spec 0011, AC-15): what came back. */
+export const gameCancelledCreditValuesSchema = gameValuesSchema.extend({
+  credit_sen: z.number().int().positive(),
+});
+
+export type GameCancelledCreditValues = z.infer<
+  typeof gameCancelledCreditValuesSchema
+>;
+
+/** booking_removed_owes values (spec 0011, AC-8): what a late removal owes. */
+export const bookingRemovedOwesValuesSchema = gameValuesSchema.extend({
+  owes_sen: z.number().int().positive(),
+});
+
+export type BookingRemovedOwesValues = z.infer<
+  typeof bookingRemovedOwesValuesSchema
+>;
 
 /** One game a payment notice names: its kickoff and the amount. */
 const gameAmountSchema = z.object({
@@ -216,6 +302,8 @@ export const waitlistOfferValuesSchema = gameValuesSchema.extend({
   slot_role: z.enum(SPOT_ROLES),
   expires_at: z.string().min(1),
   entry_id: z.uuid(),
+  /** The game's cutoff, added at send time (spec 0011). */
+  cutoff: z.string().min(1).optional(),
 });
 
 export type WaitlistOfferValues = z.infer<typeof waitlistOfferValuesSchema>;
@@ -250,6 +338,60 @@ export const handoverAnsweredValuesSchema = gameValuesSchema.extend({
 export type HandoverAnsweredValues = z.infer<
   typeof handoverAnsweredValuesSchema
 >;
+
+/** late_drop_refilled values (spec 0011, AC-6): what is no longer owed. */
+export const lateDropRefilledValuesSchema = gameValuesSchema.extend({
+  amount_sen: z.number().int().nonnegative(),
+});
+
+export type LateDropRefilledValues = z.infer<
+  typeof lateDropRefilledValuesSchema
+>;
+
+/** no_show_marked values (spec 0011, AC-10): what is still owed. */
+export const noShowMarkedValuesSchema = gameValuesSchema.extend({
+  owes_sen: z.number().int().nonnegative(),
+});
+
+export type NoShowMarkedValues = z.infer<typeof noShowMarkedValuesSchema>;
+
+/**
+ * game_stopped values (spec 0011, AC-16): the person's new amount, the stop
+ * price, and what came back to them as sender.
+ */
+export const gameStoppedValuesSchema = gameValuesSchema.extend({
+  price_sen: z.number().int().nonnegative(),
+  stop_price_sen: z.number().int().nonnegative(),
+  credit_sen: z.number().int().nonnegative(),
+});
+
+export type GameStoppedValues = z.infer<typeof gameStoppedValuesSchema>;
+
+/** refund_sent values (spec 0011, AC-22): the amount and how it was sent. */
+export const refundSentValuesSchema = routedSchema.extend({
+  amount_sen: z.number().int().positive(),
+  method: z.enum(["transfer", "cash"]),
+  payment_id: z.uuid(),
+});
+
+export type RefundSentValues = z.infer<typeof refundSentValuesSchema>;
+
+/** moved_to_waitlist values (spec 0011, AC-20): the place on the waitlist. */
+export const movedToWaitlistValuesSchema = gameValuesSchema.extend({
+  rank: z.number().int().positive(),
+  entry_id: z.uuid(),
+});
+
+export type MovedToWaitlistValues = z.infer<typeof movedToWaitlistValuesSchema>;
+
+/** late_drop values (spec 0011, AC-30): who dropped, the rule, what they owe. */
+export const lateDropValuesSchema = gameValuesSchema.extend({
+  person_name: z.string().min(1),
+  rule: z.enum(["free_if_refilled", "full", "part"]),
+  owes_sen: z.number().int().nonnegative(),
+});
+
+export type LateDropValues = z.infer<typeof lateDropValuesSchema>;
 
 /** A notice's values read for its kind. */
 export type NoticeValues =
@@ -287,7 +429,19 @@ export type NoticeValues =
   | {
       readonly kind: "handover_answered";
       readonly values: HandoverAnsweredValues;
-    };
+    }
+  | {
+      readonly kind: "late_drop_refilled";
+      readonly values: LateDropRefilledValues;
+    }
+  | { readonly kind: "no_show_marked"; readonly values: NoShowMarkedValues }
+  | { readonly kind: "game_stopped"; readonly values: GameStoppedValues }
+  | { readonly kind: "refund_sent"; readonly values: RefundSentValues }
+  | {
+      readonly kind: "moved_to_waitlist";
+      readonly values: MovedToWaitlistValues;
+    }
+  | { readonly kind: "late_drop"; readonly values: LateDropValues };
 
 /** Parses a notice's stored values for its kind. Undefined when they do not parse. Pure. */
 export function parseNoticeValues(
@@ -361,6 +515,30 @@ export function parseNoticeValues(
     }
     case "handover_answered": {
       const parsed = handoverAnsweredValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "late_drop_refilled": {
+      const parsed = lateDropRefilledValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "no_show_marked": {
+      const parsed = noShowMarkedValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "game_stopped": {
+      const parsed = gameStoppedValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "refund_sent": {
+      const parsed = refundSentValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "moved_to_waitlist": {
+      const parsed = movedToWaitlistValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "late_drop": {
+      const parsed = lateDropValuesSchema.safeParse(values);
       return parsed.success ? { kind, values: parsed.data } : undefined;
     }
   }

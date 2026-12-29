@@ -159,9 +159,18 @@ export function useNoticeSentence(
       case "game_cancelled": {
         const v = values.values;
         const words = { when: when(v.starts_at), field: v.field_name };
-        return v.about_name === undefined
-          ? t(`${values.kind}.self`, words)
-          : t(`${values.kind}.other`, { ...words, name: v.about_name });
+        const main =
+          v.about_name === undefined
+            ? t(`${values.kind}.self`, words)
+            : t(`${values.kind}.other`, { ...words, name: v.about_name });
+        // Spec 0011: what a cancel gave back, what a late removal owes.
+        const moneyLine =
+          values.kind === "game_cancelled" && (v.credit_sen ?? 0) > 0
+            ? t("creditBack", { amount: money(v.credit_sen ?? 0) })
+            : values.kind === "booking_removed" && (v.owes_sen ?? 0) > 0
+              ? t("stillOwed", { amount: money(v.owes_sen ?? 0) })
+              : undefined;
+        return moneyLine === undefined ? main : `${main} ${moneyLine}`;
       }
       case "game_changed": {
         const v = values.values;
@@ -298,6 +307,66 @@ export function useNoticeSentence(
         return v.about_name === undefined
           ? t("handover_offered.self", words)
           : t("handover_offered.other", { ...words, name: v.about_name });
+      }
+      case "late_drop_refilled": {
+        const v = values.values;
+        const words = { when: when(v.starts_at), amount: money(v.amount_sen) };
+        return v.about_name === undefined
+          ? t("late_drop_refilled.self", words)
+          : t("late_drop_refilled.other", { ...words, name: v.about_name });
+      }
+      case "no_show_marked": {
+        const v = values.values;
+        const words = { when: when(v.starts_at), field: v.field_name };
+        const main =
+          v.about_name === undefined
+            ? t("no_show_marked.self", words)
+            : t("no_show_marked.other", { ...words, name: v.about_name });
+        return v.owes_sen > 0
+          ? `${main} ${t("stillOwed", { amount: money(v.owes_sen) })}`
+          : `${main} ${t("nothingOwed")}`;
+      }
+      case "game_stopped": {
+        const v = values.values;
+        const words = { when: when(v.starts_at), price: money(v.price_sen) };
+        const main =
+          v.about_name === undefined
+            ? t("game_stopped.self", words)
+            : t("game_stopped.other", { ...words, name: v.about_name });
+        return v.credit_sen > 0
+          ? `${main} ${t("creditBack", { amount: money(v.credit_sen) })}`
+          : main;
+      }
+      case "refund_sent": {
+        const v = values.values;
+        const words = {
+          amount: money(v.amount_sen),
+          method: tNotify(`refundMethod.${v.method}`),
+        };
+        return v.about_name === undefined
+          ? t("refund_sent.self", words)
+          : t("refund_sent.other", { ...words, name: v.about_name });
+      }
+      case "moved_to_waitlist": {
+        const v = values.values;
+        const words = {
+          when: when(v.starts_at),
+          field: v.field_name,
+          rank: v.rank,
+        };
+        return v.about_name === undefined
+          ? t("moved_to_waitlist.self", words)
+          : t("moved_to_waitlist.other", { ...words, name: v.about_name });
+      }
+      case "late_drop": {
+        const v = values.values;
+        const main = t("late_drop.main", {
+          name: v.person_name,
+          when: when(v.starts_at),
+        });
+        return v.owes_sen > 0
+          ? `${main} ${t(`late_drop.owes.${v.rule}`, { amount: money(v.owes_sen) })}`
+          : main;
       }
       case "handover_answered": {
         const v = values.values;

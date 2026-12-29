@@ -30,7 +30,14 @@ export function noticePath(target: NoticeTarget): string {
     case "block_warning":
       return "/me/money";
     case "receipt_approved":
+    case "late_drop_refilled":
+    case "game_stopped":
+    case "refund_sent":
       return "/me/money";
+    case "late_drop":
+      return target.gameId === undefined
+        ? "/notices"
+        : `/admin/games/${target.gameId}`;
     case "booking_moved":
     case "booking_removed":
     case "game_changed":
@@ -45,6 +52,8 @@ export function noticePath(target: NoticeTarget): string {
     case "waitlist_not_filled":
     case "handover_offered":
     case "handover_answered":
+    case "no_show_marked":
+    case "moved_to_waitlist":
       return target.gameId === undefined ? "/notices" : `/g/${target.gameId}`;
   }
 }

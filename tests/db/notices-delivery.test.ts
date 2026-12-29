@@ -145,10 +145,25 @@ describe("the send job in log mode (AC-18)", () => {
         "select app.prepare_notice(app.system_actor(), $1) ->> 'template' as name",
         [notice.id],
       );
-      return [pay.rows[0]?.name, plain.rows[0]?.name];
+      // Spec 0011: once free leaving has ended, the plain message goes.
+      await db.query(
+        `update public.bookings set free_until = now() - interval '1 minute'
+          where id = (select booking_id from public.notices where id = $1)`,
+        [notice.id],
+      );
+      const late = await db.query(
+        "select app.prepare_notice(app.system_actor(), $1) ->> 'template' as name",
+        [notice.id],
+      );
+      return [pay.rows[0]?.name, plain.rows[0]?.name, late.rows[0]?.name];
     });
 
-    expect(templates).toEqual(["booking_received_pay", "booking_received"]);
+    // While free leaving is ahead, the versions that say until when (spec 0011).
+    expect(templates).toEqual([
+      "booking_received_pay_until",
+      "booking_received_until",
+      "booking_received",
+    ]);
   });
 
   it("falls back to the English template for a language with none", async () => {
@@ -180,7 +195,7 @@ describe("the send job in log mode (AC-18)", () => {
 
     const result = await rolledBack(db, async () => {
       await db.query(
-        "delete from public.notice_templates where kind = 'booking_received_pay'",
+        "delete from public.notice_templates where kind in ('booking_received_pay', 'booking_received_pay_until')",
       );
       const prepared = await db.query(
         "select app.prepare_notice(app.system_actor(), $1) as data",

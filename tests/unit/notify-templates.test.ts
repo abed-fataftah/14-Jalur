@@ -196,6 +196,60 @@ const CASES: Readonly<Record<TemplateName, readonly [unknown, string]>> = {
     { ...game, to_name: "Ali", accepted: true },
     `Spot offer update for you: Ali took the spot on Wed 30 Dec, 9:00 PM. See the game at https://club.test/g/${GAME} any time.`,
   ],
+  late_drop_refilled: [
+    { ...game, amount_sen: 1500 },
+    `Good news for you: someone took a spot in the game on Wed 30 Dec, 9:00 PM at Seed Field, so the RM 15.00 for dropping out late is not owed any more. See the money page at https://club.test/me/money any time.`,
+  ],
+  no_show_marked: [
+    { ...game, owes_sen: 1500 },
+    `No show for you: the game on Wed 30 Dec, 9:00 PM at Seed Field was marked as missed. RM 15.00 is still owed for it. See the game at https://club.test/g/${GAME} any time.`,
+  ],
+  game_stopped: [
+    { ...game, price_sen: 750, stop_price_sen: 750, credit_sen: 750 },
+    `Game stopped early for you: the game on Wed 30 Dec, 9:00 PM at Seed Field now costs RM 7.50. RM 7.50 is back on your balance. See the money page at https://club.test/me/money any time.`,
+  ],
+  refund_sent: [
+    { amount_sen: 2000, method: "transfer", payment_id: ENTRY },
+    `Refund for you: the club sent back RM 20.00 by bank transfer. See the money page at https://club.test/me/money any time.`,
+  ],
+  moved_to_waitlist: [
+    { ...game, rank: 1, entry_id: ENTRY },
+    `Game update for you: the game on Wed 30 Dec, 9:00 PM at Seed Field now has fewer spots, so the booking moved to place 1 on the waitlist. Nothing is owed for it. See the game at https://club.test/g/${GAME} any time.`,
+  ],
+  booking_received_until: [
+    { ...booking, free_until: "2026-12-29T13:00:00Z" },
+    `Booking received for you. Wed 30 Dec, 9:00 PM at Seed Field, spot 2 (Defender). Price RM 15.00. Leave free until Tue 29 Dec, 9:00 PM. Game details: https://club.test/g/${GAME}`,
+  ],
+  booking_received_pay_until: [
+    { ...booking, payable: true, free_until: "2026-12-29T13:00:00Z" },
+    `Booking received for you. Wed 30 Dec, 9:00 PM at Seed Field, spot 2 (Defender). RM 15.00 to pay. Pay before or after the game, whichever suits you. Leave free until Tue 29 Dec, 9:00 PM. Pay here: https://club.test/pay?booking=${BOOKING}`,
+  ],
+  game_reminder_free: [
+    {
+      ...game,
+      slot_no: 2,
+      slot_role: "defender",
+      free_until: "2026-12-29T13:00:00Z",
+    },
+    `Game reminder for you. Wed 30 Dec, 9:00 PM at Seed Field, spot 2 (Defender). Leave free until Tue 29 Dec, 9:00 PM. Game details: https://club.test/g/${GAME}`,
+  ],
+  game_changed_until: [
+    {
+      starts_at: KICKOFF,
+      before: { price_sen: 1500 },
+      after: { price_sen: 2000 },
+      free_until: "2026-12-29T13:00:00Z",
+    },
+    `Game changed for you. The game on Wed 30 Dec, 9:00 PM now has price RM 20.00 (was RM 15.00). Leave free until Tue 29 Dec, 9:00 PM. Game details: https://club.test/g/${GAME}`,
+  ],
+  game_cancelled_credit: [
+    { ...game, credit_sen: 1500 },
+    `Game cancelled for you. The game on Wed 30 Dec, 9:00 PM at Seed Field will not go ahead. RM 15.00 is back on your balance. Game details: https://club.test/g/${GAME}`,
+  ],
+  booking_removed_owes: [
+    { ...game, owes_sen: 1500 },
+    `Booking removed for you. An admin removed the booking for Wed 30 Dec, 9:00 PM at Seed Field after the free leaving time, so RM 15.00 is still owed. Game details: https://club.test/g/${GAME}`,
+  ],
   waitlist_not_filled: [
     game,
     `Waitlist update for you: no spot opened on Wed 30 Dec, 9:00 PM at Seed Field. See the game at https://club.test/g/${GAME} any time.`,
@@ -323,7 +377,8 @@ describe("noticePath", () => {
 
   it("gives every kind a path inside the app", () => {
     for (const kind of NOTICE_KINDS) {
-      expect(path(kind)).toMatch(/^\/(g|pay|me|notices)/);
+      // The owner's late drop notice (spec 0011, AC-30) opens the owner's game page.
+      expect(path(kind)).toMatch(/^\/(g|pay|me|notices|admin\/games)/);
     }
     expect(siteLink("https://club.test//", "/pay")).toBe(
       "https://club.test/pay",

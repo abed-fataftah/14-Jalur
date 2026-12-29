@@ -1505,6 +1505,21 @@
       "leaveAny": "Leaving costs nothing.",
       "accepted": "took",
       "declined": "said no to"
+    },
+    "leaveUntil": "Leave free until {time}.",
+    "leaveRuleUntil": "You can leave free until {time}.",
+    "leaveRuleHalfHour": "You can leave free for 30 minutes after you take it.",
+    "noShow": {
+      "owes": "{amount} is still owed for it.",
+      "free": "Nothing is owed for it."
+    },
+    "stopped": {
+      "credit": "{amount} is back on your balance.",
+      "noCredit": "Nothing else changes."
+    },
+    "refundMethod": {
+      "transfer": "bank transfer",
+      "cash": "cash"
     }
   },
   "notices": {
@@ -1614,6 +1629,37 @@
           "self": "{to} said no to your spot on {when}.",
           "other": "{to} said no to the spot of {name} on {when}."
         }
+      },
+      "creditBack": "{amount} is back on your balance.",
+      "stillOwed": "{amount} is still owed.",
+      "nothingOwed": "Nothing is owed for it.",
+      "late_drop_refilled": {
+        "self": "Someone took a spot in your game on {when}, so you no longer owe {amount} for dropping out late.",
+        "other": "Someone took a spot in the game on {when}, so {name} no longer owes {amount} for dropping out late."
+      },
+      "no_show_marked": {
+        "self": "You were marked as a no show for {when} at {field}.",
+        "other": "{name} was marked as a no show for {when} at {field}."
+      },
+      "game_stopped": {
+        "self": "Your game on {when} stopped early. It now costs you {price}.",
+        "other": "The game for {name} on {when} stopped early. It now costs {price}."
+      },
+      "refund_sent": {
+        "self": "The club sent you back {amount} by {method}.",
+        "other": "The club sent back {amount} for {name} by {method}."
+      },
+      "moved_to_waitlist": {
+        "self": "Your game on {when} at {field} has fewer spots now, so you are at place {rank} on the waitlist. Nothing is owed for the booking.",
+        "other": "The game for {name} on {when} at {field} has fewer spots now, so {name} is at place {rank} on the waitlist. Nothing is owed for the booking."
+      },
+      "late_drop": {
+        "main": "{name} dropped out late from the game on {when}.",
+        "owes": {
+          "free_if_refilled": "They owe {amount} unless someone books after them.",
+          "full": "They owe {amount}.",
+          "part": "They owe {amount}, part of their price."
+        }
       }
     },
     "separator": " · ",
@@ -1692,7 +1738,13 @@
       "waitlist_removed": "Removed from the waitlist",
       "waitlist_not_filled": "Waitlist, no spot opened",
       "handover_offered": "Spot offered by a friend",
-      "handover_answered": "Answer to a spot offer"
+      "handover_answered": "Answer to a spot offer",
+      "late_drop_refilled": "Late drop no longer owed",
+      "no_show_marked": "Marked as a no show",
+      "game_stopped": "Game stopped early",
+      "refund_sent": "Refund sent",
+      "moved_to_waitlist": "Moved to the waitlist",
+      "late_drop": "Dropped out late"
     },
     "status": {
       "waiting": "Waiting",

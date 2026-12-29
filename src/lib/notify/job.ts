@@ -5,7 +5,7 @@ import { publicEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { sendWhatsApp } from "./index";
-import { NOTICE_KINDS, type FailureReason } from "./kinds";
+import { NOTICE_KINDS, TEMPLATE_NAMES, type FailureReason } from "./kinds";
 import { siteLink } from "./links";
 import { templateVariables } from "./templates";
 
@@ -17,7 +17,7 @@ const LAST_TRY = 5;
 const preparedSchema = z.object({
   notice_id: z.uuid(),
   kind: z.enum(NOTICE_KINDS),
-  template: z.enum([...NOTICE_KINDS, "booking_received_pay"]),
+  template: z.enum(TEMPLATE_NAMES),
   locale: z.string().min(2),
   phone: z.string().regex(/^\+[1-9][0-9]{7,14}$/),
   values: z.record(z.string(), z.unknown()),

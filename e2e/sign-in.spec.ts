@@ -192,26 +192,33 @@ test.describe("admin pages (AC-14)", () => {
 test.describe("players list (AC-18)", () => {
   test.use({ storageState: OWNER_STATE });
 
-  test("shows display names with the last 4 digits only, and finds by digits", async ({
+  test("shows display names with the last 4 digits only, and finds by name and digits", async ({
     page,
   }) => {
-    await page.goto("/admin/players");
     const main = page.getByRole("main");
+    const last4 = (digits: string) => players.last4.replace("{digits}", digits);
+    const search = async (text: string) => {
+      await page.getByLabel(players.search.label).fill(text);
+      await page.getByRole("button", { name: players.search.submit }).click();
+      await expect(page).toHaveURL(new RegExp(`q=${text}`));
+    };
 
+    await page.goto("/admin/players");
+    await expect(page.getByLabel(players.search.label)).toBeVisible();
+    await expect(main).not.toContainText(/\d{9}/);
+
+    // By name, not from the first page: people left by other tests can push
+    // the seed player off it.
+    await search("Player");
     await expect(
       main.getByText("Player", { exact: true }).first(),
     ).toBeVisible();
-    await expect(main).toContainText(players.last4.replace("{digits}", "6702"));
+    await expect(main).toContainText(last4("6702"));
     await expect(main).not.toContainText("123456702");
 
-    await page.getByLabel(players.search.label).fill("6702");
-    await page.getByRole("button", { name: players.search.submit }).click();
-
-    await expect(page).toHaveURL(/6702/);
-    await expect(main).toContainText(players.last4.replace("{digits}", "6702"));
-    await expect(main).not.toContainText(
-      players.last4.replace("{digits}", "6701"),
-    );
+    await search("6701");
+    await expect(main).toContainText(last4("6701"));
+    await expect(main).not.toContainText(last4("6702"));
   });
 
   test("the owner's own page has no Move control", async ({ page }) => {

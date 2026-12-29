@@ -274,6 +274,10 @@ function WaitingItem({
       dragListener={false}
       dragControls={controls}
       onDragEnd={onDrop}
+      // Motion makes each row a tab stop that Space and the arrows reorder,
+      // and never calls onDragEnd for it, so that order would not be saved.
+      // Move up and Move down are the keyboard way.
+      tabIndex={undefined}
       transition={{ layout: reduceMotion ? { duration: 0 } : LAYOUT_SPRING }}
       className="flex flex-col gap-2 bg-background py-3"
     >

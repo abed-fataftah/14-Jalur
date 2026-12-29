@@ -107,3 +107,34 @@ export function suggestedStopPriceSen(
   const share = Math.max(0, played) / durationMinutes;
   return Math.min(priceSen, Math.round((priceSen * share) / 10) * 10);
 }
+
+/** The most offers one player may make in one game (AC-25). */
+export const MAX_HANDOVERS = 5;
+
+/** Offer your spot to one active member (AC-25). */
+export const offerSpotSchema = z.object({
+  requestId: z.uuid(),
+  gameId: z.uuid(),
+  toPersonId: z.uuid(),
+});
+
+export type OfferSpotInput = z.infer<typeof offerSpotSchema>;
+
+/** Take back an offer that still waits (AC-25). */
+export const withdrawHandoverSchema = z.object({
+  requestId: z.uuid(),
+  gameId: z.uuid(),
+  handoverId: z.uuid(),
+});
+
+export type WithdrawHandoverInput = z.infer<typeof withdrawHandoverSchema>;
+
+/** The friend's answer to an offer (AC-26). */
+export const answerHandoverSchema = z.object({
+  requestId: z.uuid(),
+  gameId: z.uuid(),
+  handoverId: z.uuid(),
+  accept: z.boolean(),
+});
+
+export type AnswerHandoverInput = z.infer<typeof answerHandoverSchema>;

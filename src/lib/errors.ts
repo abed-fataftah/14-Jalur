@@ -111,6 +111,10 @@ export const ERROR_MESSAGE_KEYS = {
   game_not_started: "errors.game_not_started",
   mark_window_closed: "errors.mark_window_closed",
   nothing_owed: "errors.nothing_owed",
+  hand_over_off: "errors.hand_over_off",
+  already_offered: "errors.already_offered",
+  too_many_handovers: "errors.too_many_handovers",
+  handover_ended: "errors.handover_ended",
 } as const;
 
 export type ErrorName = keyof typeof ERROR_MESSAGE_KEYS;

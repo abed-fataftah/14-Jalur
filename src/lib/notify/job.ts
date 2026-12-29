@@ -78,6 +78,7 @@ export async function runSendNotice(job: Job): Promise<void> {
     siteUrl: publicEnv.NEXT_PUBLIC_SITE_URL,
     gameId: notice.game_id ?? undefined,
     bookingId: notice.booking_id ?? undefined,
+    now: new Date(),
   });
   if (!build.ok) {
     logger.error("notify.values_unreadable", {

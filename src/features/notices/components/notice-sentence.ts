@@ -287,6 +287,29 @@ export function useNoticeSentence(
           ? t("waitlist_rush.self", words)
           : t("waitlist_rush.other", { ...words, name: v.about_name });
       }
+      case "handover_offered": {
+        const v = values.values;
+        const words = {
+          from: v.from_name,
+          when: when(v.starts_at),
+          field: v.field_name,
+          price: money(v.price_sen),
+        };
+        return v.about_name === undefined
+          ? t("handover_offered.self", words)
+          : t("handover_offered.other", { ...words, name: v.about_name });
+      }
+      case "handover_answered": {
+        const v = values.values;
+        const words = { to: v.to_name, when: when(v.starts_at) };
+        const answer = v.accepted ? "accepted" : "declined";
+        return v.about_name === undefined
+          ? t(`handover_answered.${answer}.self`, words)
+          : t(`handover_answered.${answer}.other`, {
+              ...words,
+              name: v.about_name,
+            });
+      }
     }
   };
 }

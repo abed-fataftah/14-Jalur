@@ -15,6 +15,8 @@ import {
 
 const GAME = "00000000-0000-4000-8000-0000000000a1";
 const BOOKING = "00000000-0000-4000-8000-0000000000b1";
+/** The moment the messages are made, before every kickoff below. */
+const NOW = new Date("2026-12-29T00:00:00Z");
 const ENTRY = "00000000-0000-4000-8000-0000000000e1";
 const KICKOFF = "2026-12-30T13:00:00Z";
 const DOC = readFileSync("docs/setup/whatsapp-templates.md", "utf8");
@@ -46,6 +48,7 @@ function build(template: TemplateName, values: unknown) {
     siteUrl: "https://club.test/",
     gameId: GAME,
     bookingId: BOOKING,
+    now: NOW,
   });
 }
 
@@ -178,6 +181,20 @@ const CASES: Readonly<Record<TemplateName, readonly [unknown, string]>> = {
   waitlist_removed: [
     game,
     `Waitlist update for you: an admin removed the place on the waitlist on Wed 30 Dec, 9:00 PM at Seed Field. See the game at https://club.test/g/${GAME} any time.`,
+  ],
+  handover_offered: [
+    {
+      ...game,
+      from_name: "Ali",
+      price_sen: 1500,
+      free_until: "2026-12-29T13:00:00Z",
+      handover_id: ENTRY,
+    },
+    `Spot offer for you: Ali offers their spot on Wed 30 Dec, 9:00 PM at Seed Field, for RM 15.00. Leave free until Tue 29 Dec, 9:00 PM. Answer in the app at https://club.test/g/${GAME} before kickoff.`,
+  ],
+  handover_answered: [
+    { ...game, to_name: "Ali", accepted: true },
+    `Spot offer update for you: Ali took the spot on Wed 30 Dec, 9:00 PM. See the game at https://club.test/g/${GAME} any time.`,
   ],
   waitlist_not_filled: [
     game,

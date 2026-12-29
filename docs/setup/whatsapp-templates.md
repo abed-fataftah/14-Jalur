@@ -264,3 +264,33 @@ Sent at kickoff to everyone still waiting.
 | Variable | Value | Example |
 |---|---|---|
 | 1 to 4 | as in `waitlist_withdrawn` | |
+
+## handover_offered
+
+Sent to the friend a player offers their spot to (spec 0011). Urgent when kickoff is within 12 hours.
+
+> Spot offer for {{1}}: {{2}} offers their spot on {{3}} at {{4}}, for {{5}}. {{6}} Answer in the app at {{7}} before kickoff.
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | the name of the player offering | Ali |
+| 3 | kickoff, club time | Wed 30 Dec, 9:00 PM |
+| 4 | field name | Seed Field |
+| 5 | price, what the first player was charged | RM 15.00 |
+| 6 | the leaving rule, one full sentence: `Leave free until {time}.`, `It is too late to leave free.`, or for a free spot `Leaving costs nothing.` | Leave free until Tue 29 Dec, 9:00 PM. |
+| 7 | link to the game page | https://…/g/<game> |
+
+## handover_answered
+
+Sent to the player who offered their spot, when the friend says yes or no (spec 0011). Urgent when kickoff is within 12 hours.
+
+> Spot offer update for {{1}}: {{2}} {{3}} the spot on {{4}}. See the game at {{5}} any time.
+
+| Variable | Value | Example |
+|---|---|---|
+| 1 | `you`, or the name of the person it is for | you |
+| 2 | the friend's name | Ali |
+| 3 | the answer: `took`, or `said no to` | took |
+| 4 | kickoff, club time | Wed 30 Dec, 9:00 PM |
+| 5 | link to the game page | https://…/g/<game> |

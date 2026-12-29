@@ -21,6 +21,9 @@ export const NOTICE_KINDS = [
   "waitlist_withdrawn",
   "waitlist_removed",
   "waitlist_not_filled",
+  // Cancel rules, no shows and credits (spec 0011).
+  "handover_offered",
+  "handover_answered",
 ] as const;
 
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
@@ -225,6 +228,29 @@ export const waitlistRushValuesSchema = gameValuesSchema.extend({
 
 export type WaitlistRushValues = z.infer<typeof waitlistRushValuesSchema>;
 
+/**
+ * handover_offered values (spec 0011): who offers, the price, the free
+ * leaving time the friend would take over, and the offer.
+ */
+export const handoverOfferedValuesSchema = gameValuesSchema.extend({
+  from_name: z.string().min(1),
+  price_sen: z.number().int().nonnegative(),
+  free_until: z.string().min(1),
+  handover_id: z.uuid(),
+});
+
+export type HandoverOfferedValues = z.infer<typeof handoverOfferedValuesSchema>;
+
+/** handover_answered values (spec 0011): the friend's name and their answer. */
+export const handoverAnsweredValuesSchema = gameValuesSchema.extend({
+  to_name: z.string().min(1),
+  accepted: z.boolean(),
+});
+
+export type HandoverAnsweredValues = z.infer<
+  typeof handoverAnsweredValuesSchema
+>;
+
 /** A notice's values read for its kind. */
 export type NoticeValues =
   | {
@@ -253,7 +279,15 @@ export type NoticeValues =
   | { readonly kind: "waitlist_rush"; readonly values: WaitlistRushValues }
   | { readonly kind: "waitlist_withdrawn"; readonly values: GameOnlyValues }
   | { readonly kind: "waitlist_removed"; readonly values: GameOnlyValues }
-  | { readonly kind: "waitlist_not_filled"; readonly values: GameOnlyValues };
+  | { readonly kind: "waitlist_not_filled"; readonly values: GameOnlyValues }
+  | {
+      readonly kind: "handover_offered";
+      readonly values: HandoverOfferedValues;
+    }
+  | {
+      readonly kind: "handover_answered";
+      readonly values: HandoverAnsweredValues;
+    };
 
 /** Parses a notice's stored values for its kind. Undefined when they do not parse. Pure. */
 export function parseNoticeValues(
@@ -319,6 +353,14 @@ export function parseNoticeValues(
     }
     case "waitlist_rush": {
       const parsed = waitlistRushValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "handover_offered": {
+      const parsed = handoverOfferedValuesSchema.safeParse(values);
+      return parsed.success ? { kind, values: parsed.data } : undefined;
+    }
+    case "handover_answered": {
+      const parsed = handoverAnsweredValuesSchema.safeParse(values);
       return parsed.success ? { kind, values: parsed.data } : undefined;
     }
   }

@@ -271,7 +271,11 @@
     "own_mark_not_allowed": "You can't mark your own booking. Ask the owner or another helper.",
     "game_not_started": "This game hasn't started yet. Until kickoff, use Remove instead.",
     "mark_window_closed": "This game started more than 7 days ago, so it can't be changed here any more.",
-    "nothing_owed": "They don't owe anything for this game now."
+    "nothing_owed": "They don't owe anything for this game now.",
+    "hand_over_off": "Handing a spot to a friend is switched off for this club.",
+    "already_offered": "Your spot is already offered to someone. Take that offer back first.",
+    "too_many_handovers": "You have made 5 offers for this game, the most allowed.",
+    "handover_ended": "This offer has ended."
   },
   "signIn": {
     "title": "Sign in to book",
@@ -457,7 +461,8 @@
       "retry": "Try again"
     },
     "metaDescription": "Upcoming social football games at 14 Jalur, Petaling. See open spots and book yours.",
-    "date": "{weekday} {day} {month}"
+    "date": "{weekday} {day} {month}",
+    "handOverOffered": "A friend offered you their spot for {weekday} {time}. See the game."
   },
   "game": {
     "back": "All games",
@@ -930,6 +935,13 @@
       "game_stopped": {
         "first": "Game stopped early: each player pays {price} at most ({count, plural, one {# charge} other {# charges}} changed)",
         "again": "Stop price changed to {price} ({count, plural, one {# charge} other {# charges}} changed)"
+      },
+      "handover_offered": "Offered their spot to {name}",
+      "handover_withdrawn": "Took back the offer of their spot",
+      "handover_declined": "Said no to a spot offered to them",
+      "handover_accepted": {
+        "paid": "Took over a friend's spot for {amount}",
+        "free": "Took over a friend's spot"
       }
     },
     "confirm": {
@@ -1486,6 +1498,13 @@
       "game_cancelled": "This game was cancelled. See it here: {link}",
       "game_started": "This game has already started, so booking is closed. See it here: {link}",
       "failed": "Something went wrong, please use the app: {link}"
+    },
+    "handOver": {
+      "leaveUntil": "Leave free until {time}.",
+      "tooLate": "It is too late to leave free.",
+      "leaveAny": "Leaving costs nothing.",
+      "accepted": "took",
+      "declined": "said no to"
     }
   },
   "notices": {
@@ -1581,6 +1600,20 @@
       "waitlist_not_filled": {
         "self": "No spot opened for you for {when} at {field}. Maybe next time.",
         "other": "No spot opened for {name} for {when} at {field}. Maybe next time."
+      },
+      "handover_offered": {
+        "self": "{from} offers you their spot on {when} at {field}, for {price}.",
+        "other": "{from} offers {name} their spot on {when} at {field}, for {price}."
+      },
+      "handover_answered": {
+        "accepted": {
+          "self": "{to} took your spot on {when}.",
+          "other": "{to} took the spot of {name} on {when}."
+        },
+        "declined": {
+          "self": "{to} said no to your spot on {when}.",
+          "other": "{to} said no to the spot of {name} on {when}."
+        }
       }
     },
     "separator": " · ",
@@ -1657,7 +1690,9 @@
       "waitlist_rush": "Waitlist, first to book",
       "waitlist_withdrawn": "Waitlist offer taken back",
       "waitlist_removed": "Removed from the waitlist",
-      "waitlist_not_filled": "Waitlist, no spot opened"
+      "waitlist_not_filled": "Waitlist, no spot opened",
+      "handover_offered": "Spot offered by a friend",
+      "handover_answered": "Answer to a spot offer"
     },
     "status": {
       "waiting": "Waiting",
@@ -1829,6 +1864,37 @@
       "older": "Older games",
       "newer": "Newer games",
       "date": "{weekday} {day} {month}"
+    },
+    "handOver": {
+      "give": "Give my spot to a friend",
+      "title": "Give your spot to a friend",
+      "body": "Pick a club member. You keep your spot, and pay for it, until they say yes.",
+      "search": "Friend's name",
+      "searchPlaceholder": "Type a name",
+      "pick": "Offer to {name}",
+      "confirm": "Offer your spot to {name}?",
+      "send": "Offer my spot",
+      "sending": "Offering",
+      "pickAgain": "Pick someone else",
+      "offered": "Your spot is offered to {name}.",
+      "offersLeft": "{n, plural, =0 {No offers left for this game.} one {# offer left for this game.} other {# offers left for this game.}}",
+      "noOffersLeft": "You have used all 5 offers for this game.",
+      "sentTitle": "Your spot is offered to {name}",
+      "sentBody": "You keep the spot and the bill until they say yes.",
+      "withdraw": "Take the offer back",
+      "withdrawing": "Taking it back",
+      "withdrawn": "Offer taken back. The spot is still yours.",
+      "offeredTitle": "{name} offers you their spot",
+      "spotLine": "Spot {slot}, {price}",
+      "spotLineFree": "Spot {slot}, free",
+      "leaveUntil": "Free to leave until {when}.",
+      "tooLate": "It is too late to leave free.",
+      "leaveAny": "Leaving costs nothing.",
+      "takeIt": "Take it",
+      "taking": "Taking it",
+      "noThanks": "No thanks",
+      "tookIt": "The spot is yours.",
+      "declined": "Offer turned down."
     }
   }
 }

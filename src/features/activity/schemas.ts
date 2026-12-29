@@ -391,6 +391,22 @@ const lateDropRefilled = z.object({
   }),
 });
 
+const handoverOffered = z.object({
+  after: z.object({ handover_id: z.uuid(), to_person_id: z.uuid() }),
+});
+
+const handoverEnded = z.object({
+  after: z.object({ handover_id: z.uuid() }),
+});
+
+const handoverAccepted = z.object({
+  after: z.object({
+    handover_id: z.uuid(),
+    new_booking_id: z.uuid(),
+    amount_sen: sen,
+  }),
+});
+
 const cancelSettings = z.object({
   cancel_hours: z.number().int().min(0).max(168),
   late_rule: z.enum(["free_if_refilled", "full", "part"]),
@@ -668,6 +684,16 @@ export type ActivityChange =
       readonly changedCount: number;
     }
   | {
+      readonly action: "handover_offered";
+      readonly toPersonId: string;
+    }
+  | { readonly action: "handover_withdrawn" }
+  | { readonly action: "handover_declined" }
+  | {
+      readonly action: "handover_accepted";
+      readonly amountSen: number;
+    }
+  | {
       readonly action: "cancel_settings_changed";
       readonly cancelHours: number;
       readonly lateRule: "free_if_refilled" | "full" | "part";
@@ -765,6 +791,10 @@ export const ACTIVITY_ACTIONS = [
   "no_show_cleared",
   "charge_let_off",
   "game_stopped",
+  "handover_offered",
+  "handover_withdrawn",
+  "handover_declined",
+  "handover_accepted",
   "undo",
 ] as const;
 
@@ -1120,6 +1150,29 @@ export function toActivityChange(
             priceSen: shape.data.after.stopped_price_sen,
             previousPriceSen: shape.data.before.stopped_price_sen,
             changedCount: shape.data.after.changed_count,
+          }
+        : undefined;
+    }
+    case "handover_offered": {
+      const shape = handoverOffered.safeParse({ after });
+      return shape.success
+        ? {
+            action: "handover_offered",
+            toPersonId: shape.data.after.to_person_id,
+          }
+        : undefined;
+    }
+    case "handover_withdrawn":
+    case "handover_declined":
+      return handoverEnded.safeParse({ after }).success
+        ? { action }
+        : undefined;
+    case "handover_accepted": {
+      const shape = handoverAccepted.safeParse({ after });
+      return shape.success
+        ? {
+            action: "handover_accepted",
+            amountSen: shape.data.after.amount_sen,
           }
         : undefined;
     }

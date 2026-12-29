@@ -4,6 +4,8 @@ import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { cn } from "cn";
 import { buttonVariants } from "@/components/ui/button";
+import { HandshakeIcon } from "lucide-react";
+import { gamesWithHandoverFor } from "@/features/cancellations/queries";
 import { GameCard, NextGameCard } from "@/features/games/components/game-card";
 import { GamesSkeleton } from "@/features/games/components/games-skeleton";
 import { listUpcomingGames, type ListedGame } from "@/features/games/queries";
@@ -11,7 +13,7 @@ import { OweBanner } from "@/features/payments/components/owe-banner";
 import { holdsPower } from "@/lib/auth/admin-gate";
 import { getCaller } from "@/lib/auth/caller";
 import { getClubSettings } from "@/lib/club";
-import { calendarWords, weekStart } from "@/lib/game-time";
+import { calendarWords, dateWords, weekStart } from "@/lib/game-time";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("games");
@@ -53,12 +55,15 @@ export default async function GamesPage() {
 
 async function GamesList() {
   const caller = await getCaller();
-  const [games, { timeZone, currency }, locale, t] = await Promise.all([
-    listUpcomingGames(caller),
-    getClubSettings(),
-    getLocale(),
-    getTranslations("games"),
-  ]);
+  const [games, { timeZone, currency }, locale, t, offered] = await Promise.all(
+    [
+      listUpcomingGames(caller),
+      getClubSettings(),
+      getLocale(),
+      getTranslations("games"),
+      gamesWithHandoverFor(caller),
+    ],
+  );
   const canCreate = caller.kind === "person" && holdsPower(caller, "games");
   const next = games.find((game) => game.status === "open");
   const rest = games.filter((game) => game !== next);
@@ -87,9 +92,33 @@ async function GamesList() {
     );
   }
 
+  // Spec 0011, AC-26: a friend offered the caller their spot.
+  const offeredGames = games.filter((game) => offered.has(game.id));
+
   return (
     <>
       <OweBanner caller={caller} />
+      {offeredGames.map((game) => {
+        const words = dateWords(game.startsAt, timeZone, locale);
+        return (
+          <Link
+            key={game.id}
+            href={`/g/${game.id}`}
+            className="flex min-h-12 items-center gap-3 rounded-lg border border-highlight bg-surface-1 p-4 hover:bg-surface-2"
+          >
+            <HandshakeIcon
+              aria-hidden="true"
+              className="size-5 shrink-0 text-highlight"
+            />
+            <span>
+              {t("handOverOffered", {
+                weekday: words.weekdayShort,
+                time: words.time,
+              })}
+            </span>
+          </Link>
+        );
+      })}
       {newGame}
       {next === undefined ? undefined : (
         <NextGameCard game={next} {...cardProps} />

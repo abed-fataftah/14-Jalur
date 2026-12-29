@@ -278,6 +278,20 @@ export function useActivitySentence(currency: string): SentenceOf {
         return t("sentence.notice_settings_changed");
       case "waitlist_joined":
         return t("sentence.waitlist_joined", { name });
+      case "handover_offered":
+        return t("sentence.handover_offered", {
+          name: nameOf(change.toPersonId),
+        });
+      case "handover_withdrawn":
+        return t("sentence.handover_withdrawn");
+      case "handover_declined":
+        return t("sentence.handover_declined");
+      case "handover_accepted":
+        return change.amountSen === 0
+          ? t("sentence.handover_accepted.free")
+          : t("sentence.handover_accepted.paid", {
+              amount: money(change.amountSen),
+            });
       case "waitlist_left":
         return t(`sentence.waitlist_left.${change.status}`, { name });
       case "waitlist_moved":

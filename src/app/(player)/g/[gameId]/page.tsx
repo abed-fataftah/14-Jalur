@@ -12,6 +12,14 @@ import {
   type LeaveWords,
 } from "@/features/booking/components/game-booking";
 import { spotFromAddress } from "@/features/booking/schemas";
+import {
+  HandOverPanel,
+  type ReceivedOfferWords,
+} from "@/features/cancellations/components/hand-over-panel";
+import {
+  getHandOver,
+  type ReceivedHandover,
+} from "@/features/cancellations/queries";
 import { getGame, type BookingGameView } from "@/features/games/queries";
 import { gameIdSchema } from "@/features/games/schemas";
 import { OweBanner } from "@/features/payments/components/owe-banner";
@@ -71,7 +79,7 @@ export default async function GamePage({
     notFound();
   }
 
-  const [caller, { timeZone, currency }, locale, t, tPay, tBlocked] =
+  const [caller, { timeZone, currency }, locale, t, tPay, tBlocked, tHand] =
     await Promise.all([
       getCaller(),
       getClubSettings(),
@@ -79,12 +87,14 @@ export default async function GamePage({
       getTranslations("game"),
       getTranslations("payments.spot"),
       getTranslations("payments.blocked"),
+      getTranslations("cancellations.handOver"),
     ]);
   // The money state of the caller's own booking (spec 0008, AC-8), its pay
   // first hold (AC-32) and whether they may book themselves (AC-38).
-  const [myPay, payStatus] = await Promise.all([
+  const [myPay, payStatus, handOver] = await Promise.all([
     getMyBookingPay(caller, game.id),
     getMyPayStatus(caller),
+    getHandOver(caller, game.id),
   ]);
   const myHold =
     myPay === undefined
@@ -128,6 +138,12 @@ export default async function GamePage({
     when: (at) => t("freeWhen", whenParts(dateWords(at, timeZone, locale))),
     money: (sen) => formatMoney(sen, currency, locale),
     t,
+  });
+  // Handing a spot to a friend (spec 0011, AC-25, AC-26).
+  const received = receivedOfferWords(handOver?.received ?? [], {
+    when: (at) => t("freeWhen", whenParts(dateWords(at, timeZone, locale))),
+    money: (sen) => formatMoney(sen, currency, locale),
+    tHand,
   });
   const started = game.started;
   const cancelled = game.status === "cancelled";
@@ -227,6 +243,16 @@ export default async function GamePage({
               </Link>
             ) : undefined}
           </section>
+        )}
+
+        {handOver === undefined || game.status !== "open" ? undefined : (
+          <HandOverPanel
+            gameId={game.id}
+            canOffer={handOver.canOffer}
+            offersLeft={handOver.offersLeft}
+            sentTo={handOver.sent}
+            received={received}
+          />
         )}
 
         {blockedLine === undefined ? undefined : (
@@ -398,4 +424,41 @@ function leaveWordsFor(
     leftLate:
       owes === 0 ? t("leftLateFree") : t("leftLate", { amount: money(owes) }),
   };
+}
+
+type OfferTools = {
+  readonly when: (at: string) => string;
+  readonly money: (sen: number) => string;
+  readonly tHand: Awaited<
+    ReturnType<typeof getTranslations<"cancellations.handOver">>
+  >;
+};
+
+/**
+ * The words of each offer waiting for the caller (spec 0011, AC-26): the
+ * spot and price, and the free leaving time they would take over, or that
+ * it is too late to leave free.
+ */
+function receivedOfferWords(
+  offers: readonly ReceivedHandover[],
+  { when, money, tHand }: OfferTools,
+): readonly ReceivedOfferWords[] {
+  const now = Date.now();
+  return offers.map((offer) => ({
+    handoverId: offer.handoverId,
+    fromName: offer.fromName,
+    spotLine:
+      offer.priceSen === 0
+        ? tHand("spotLineFree", { slot: offer.slotNo })
+        : tHand("spotLine", {
+            slot: offer.slotNo,
+            price: money(offer.priceSen),
+          }),
+    leaveLine:
+      offer.priceSen === 0
+        ? tHand("leaveAny")
+        : new Date(offer.freeUntil).getTime() > now
+          ? tHand("leaveUntil", { when: when(offer.freeUntil) })
+          : tHand("tooLate"),
+  }));
 }

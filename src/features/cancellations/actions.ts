@@ -6,16 +6,22 @@ import { fail, failFromDatabase, ok, type ActionResult } from "@/lib/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { trackEvent } from "@/lib/track";
 import {
+  answerHandoverSchema,
   clearNoShowSchema,
   letOffSchema,
   markNoShowSchema,
+  offerSpotSchema,
   saveCancelSettingsSchema,
   stopGameSchema,
+  withdrawHandoverSchema,
+  type AnswerHandoverInput,
   type ClearNoShowInput,
   type LetOffInput,
   type MarkNoShowInput,
+  type OfferSpotInput,
   type SaveCancelSettingsInput,
   type StopGameInput,
+  type WithdrawHandoverInput,
 } from "./schemas";
 
 /** The activity row a write recorded, or undefined when it changed nothing (spec 0007). */
@@ -207,4 +213,94 @@ export async function stopGame(input: StopGameInput): Promise<
     activityId: activityIdOf(data),
     changedCount: whole(data, "changed_count"),
   });
+}
+
+/**
+ * Offers the caller's spot to one active member (spec 0011, AC-25), when
+ * the club allows hand overs, until kickoff. The caller keeps the spot and
+ * the bill until the friend accepts. One waiting offer per booking, at most
+ * five per player per game.
+ */
+export async function offerSpot(
+  input: OfferSpotInput,
+): Promise<ActionResult<{ readonly activityId: string | undefined }>> {
+  const parsed = offerSpotSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+  if (!(await signedIn())) {
+    return fail("not_signed_in");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("offer_spot", {
+    request_id: parsed.data.requestId,
+    game_id: parsed.data.gameId,
+    to_person_id: parsed.data.toPersonId,
+  });
+  if (error) {
+    return failFromDatabase(error, "offerSpot");
+  }
+  trackEvent("handover_offered");
+  revalidatePath(`/g/${parsed.data.gameId}`);
+  return ok({ activityId: activityIdOf(data) });
+}
+
+/** Takes back the caller's offer that still waits (spec 0011, AC-25). */
+export async function withdrawHandover(
+  input: WithdrawHandoverInput,
+): Promise<ActionResult<{ readonly activityId: string | undefined }>> {
+  const parsed = withdrawHandoverSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+  if (!(await signedIn())) {
+    return fail("not_signed_in");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("withdraw_handover", {
+    request_id: parsed.data.requestId,
+    handover_id: parsed.data.handoverId,
+  });
+  if (error) {
+    return failFromDatabase(error, "withdrawHandover");
+  }
+  trackEvent("handover_withdrawn");
+  revalidatePath(`/g/${parsed.data.gameId}`);
+  return ok({ activityId: activityIdOf(data) });
+}
+
+/**
+ * The friend's answer to an offer (spec 0011, AC-26). Yes runs the usual
+ * booking checks, then ends the first booking with its charge reversed and
+ * books the friend on that spot for the same amount and free leaving time.
+ * A refused check is shown only to the friend; the offer keeps waiting.
+ */
+export async function answerHandover(
+  input: AnswerHandoverInput,
+): Promise<ActionResult<{ readonly activityId: string | undefined }>> {
+  const parsed = answerHandoverSchema.safeParse(input);
+  if (!parsed.success) {
+    return fail("invalid_input");
+  }
+  if (!(await signedIn())) {
+    return fail("not_signed_in");
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("answer_handover", {
+    request_id: parsed.data.requestId,
+    handover_id: parsed.data.handoverId,
+    accept: parsed.data.accept,
+  });
+  if (error) {
+    return failFromDatabase(error, "answerHandover");
+  }
+  trackEvent("handover_answered", {
+    answer: parsed.data.accept ? "yes" : "no",
+  });
+  refreshGame(parsed.data.gameId);
+  revalidatePath("/");
+  return ok({ activityId: activityIdOf(data) });
 }

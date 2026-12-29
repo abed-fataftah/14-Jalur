@@ -10,6 +10,8 @@ import {
   gameChangedValuesSchema,
   gameOnlyValuesSchema,
   gameReminderValuesSchema,
+  handoverAnsweredValuesSchema,
+  handoverOfferedValuesSchema,
   nextGameOpenValuesSchema,
   paymentOverdueValuesSchema,
   receiptApprovedValuesSchema,
@@ -23,6 +25,8 @@ import {
   type GameChangedValues,
   type GameOnlyValues,
   type GameReminderValues,
+  type HandoverAnsweredValues,
+  type HandoverOfferedValues,
   type NextGameOpenValues,
   type NoticeKind,
   type PaymentOverdueValues,
@@ -45,6 +49,8 @@ export type TemplateContext = {
   readonly siteUrl: string;
   readonly gameId: string | undefined;
   readonly bookingId: string | undefined;
+  /** When the message is made: a "leave free until" line needs that time ahead. */
+  readonly now: Date;
 };
 
 /** Twilio's numbered template variables: "1", "2", ... */
@@ -75,12 +81,14 @@ export const TEMPLATE_VARIABLE_COUNTS: Readonly<Record<TemplateName, number>> =
     waitlist_withdrawn: 4,
     waitlist_removed: 4,
     waitlist_not_filled: 4,
+    handover_offered: 7,
+    handover_answered: 5,
   };
 
 type SpotRole = BookingReceivedValues["slot_role"];
 
 /** The words every template and WhatsApp answer is made of, in the receiver's language. Pure. */
-export function wordsFor(ctx: TemplateContext) {
+export function wordsFor(ctx: Omit<TemplateContext, "now">) {
   // English is the only language in this slice (design.md, Languages).
   const t = createTranslator({ locale: "en", messages, namespace: "notify" });
   const tRole = createTranslator({ locale: "en", messages, namespace: "role" });
@@ -446,6 +454,49 @@ function waitlistRush(
   ]);
 }
 
+/**
+ * handover_offered (spec 0011): the leaving line is one variable, "Leave
+ * free until {time}." while that time is still ahead when the message is
+ * made, else "It is too late to leave free.". A free spot has nothing to
+ * leave free from, so it says leaving costs nothing.
+ */
+function handoverOffered(
+  values: HandoverOfferedValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  const leave =
+    values.price_sen === 0
+      ? w.t("handOver.leaveAny")
+      : new Date(values.free_until).getTime() > ctx.now.getTime()
+        ? w.t("handOver.leaveUntil", { time: w.when(values.free_until) })
+        : w.t("handOver.tooLate");
+  return numbered([
+    w.who(values.about_name),
+    values.from_name,
+    w.when(values.starts_at),
+    values.field_name,
+    w.money(values.price_sen),
+    leave,
+    w.gameLink(),
+  ]);
+}
+
+/** handover_answered (spec 0011): the friend's answer, as one word set. */
+function handoverAnswered(
+  values: HandoverAnsweredValues,
+  ctx: TemplateContext,
+): TemplateVariables {
+  const w = wordsFor(ctx);
+  return numbered([
+    w.who(values.about_name),
+    values.to_name,
+    values.accepted ? w.t("handOver.accepted") : w.t("handOver.declined"),
+    w.when(values.starts_at),
+    w.gameLink(),
+  ]);
+}
+
 /** The result of building a template's variables. */
 export type TemplateBuild =
   | { readonly ok: true; readonly variables: TemplateVariables }
@@ -528,6 +579,14 @@ export function templateVariables(
     case "waitlist_rush":
       return build(waitlistRushValuesSchema, values, (v) =>
         waitlistRush(v, ctx),
+      );
+    case "handover_offered":
+      return build(handoverOfferedValuesSchema, values, (v) =>
+        handoverOffered(v, ctx),
+      );
+    case "handover_answered":
+      return build(handoverAnsweredValuesSchema, values, (v) =>
+        handoverAnswered(v, ctx),
       );
   }
 }

@@ -89,6 +89,7 @@ select t.kind, 'en', 'HX' || md5('seed-template-' || t.kind)
     'game_changed', 'game_cancelled', 'game_reminder', 'next_game_open',
     'receipt_approved', 'receipt_rejected', 'hold_expired', 'payment_overdue',
     'block_warning', 'unpaid_reminder', 'waitlist_offer', 'waitlist_rush',
-    'waitlist_withdrawn', 'waitlist_removed', 'waitlist_not_filled'
+    'waitlist_withdrawn', 'waitlist_removed', 'waitlist_not_filled',
+    'handover_offered', 'handover_answered'
   ]) as t(kind)
 on conflict (kind, locale) do nothing;

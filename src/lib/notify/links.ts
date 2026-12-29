@@ -43,6 +43,8 @@ export function noticePath(target: NoticeTarget): string {
     case "waitlist_withdrawn":
     case "waitlist_removed":
     case "waitlist_not_filled":
+    case "handover_offered":
+    case "handover_answered":
       return target.gameId === undefined ? "/notices" : `/g/${target.gameId}`;
   }
 }

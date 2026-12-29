@@ -55,7 +55,10 @@ export type TrackEventName =
   | "no_show_marked"
   | "no_show_cleared"
   | "charge_let_off"
-  | "game_stopped";
+  | "game_stopped"
+  | "handover_offered"
+  | "handover_withdrawn"
+  | "handover_answered";
 
 /** What an event may carry besides its name: codes, never personal data. */
 export type TrackEventDetail = Readonly<Record<string, string>>;

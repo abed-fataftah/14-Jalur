@@ -32,6 +32,9 @@ export type Database = {
 "admin_remove_waiting":
 { Args: { "entry_id": string,"request_id": string }; Returns: Json
                            },
+"answer_handover":
+{ Args: { "accept": boolean,"handover_id": string,"request_id": string }; Returns: Json
+                           },
 "approve_proof":
 { Args: { "amount_sen": number,"proof_id": string,"request_id": string,"version": number }; Returns: Json
                            },
@@ -107,6 +110,9 @@ export type Database = {
                            },
 "my_record":
 { Args: { "page"?: number }; Returns: Json
+                           },
+"offer_spot":
+{ Args: { "game_id": string,"request_id": string,"to_person_id": string }; Returns: Json
                            },
 "owed_list":
 { Args: { "page"?: number }; Returns: Json
@@ -224,6 +230,12 @@ export type Database = {
 "system_finish_job":
 { Args: { "error"?: string,"job_id": string,"ok": boolean }; Returns: string
                            },
+"system_handover_view":
+{ Args: { "game_id": string,"viewer_person_id": string }; Returns: Json
+                           },
+"system_handovers_waiting_for":
+{ Args: { "person_id": string }; Returns: (string)[]
+                           },
 "system_leave_terms":
 { Args: { "game_id": string,"viewer_person_id": string }; Returns: Json
                            },
@@ -311,6 +323,9 @@ export type Database = {
                            },
 "update_game":
 { Args: { "apply_to": string,"cancel_hours"?: number,"duration_minutes": number,"expected_version": number,"field_cost_sen"?: number,"field_id": string,"formation": string,"game_id": string,"hold_minutes"?: number,"keepers_open_hours": number,"local_date": string,"local_start": string,"move_booking_ids"?: (string)[],"name"?: string,"payment_timing"?: string,"player_limit": number,"players_per_side": number,"positions_matter": boolean,"price_sen": number,"repeat_weekly": boolean,"reprice_booked"?: boolean,"request_id": string }; Returns: Json
+                           },
+"withdraw_handover":
+{ Args: { "handover_id": string,"request_id": string }; Returns: Json
                            },
 "withdraw_proof":
 { Args: { "proof_id": string,"request_id": string,"version": number }; Returns: Json
@@ -1269,6 +1284,56 @@ isOneToOne: false
       columns: ["member_id"]
 isOneToOne: false
       referencedRelation: "club_members"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"spot_handovers": {
+                  Row: {
+                    "booking_id": string,"club_id": string,"created_at": string,"ended_at": string | null,"from_person_id": string,"game_id": string,"id": string,"new_booking_id": string | null,"status": string,"to_person_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "booking_id": string,"club_id": string,"created_at"?: string,"ended_at"?: string | null,"from_person_id": string,"game_id": string,"id"?: string,"new_booking_id"?: string | null,"status"?: string,"to_person_id": string
+                  }
+                  Update: {
+                    "booking_id"?: string,"club_id"?: string,"created_at"?: string,"ended_at"?: string | null,"from_person_id"?: string,"game_id"?: string,"id"?: string,"new_booking_id"?: string | null,"status"?: string,"to_person_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "spot_handovers_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "spot_handovers_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "spot_handovers_from_person_id_fkey"
+      columns: ["from_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "spot_handovers_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "spot_handovers_new_booking_id_fkey"
+      columns: ["new_booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "spot_handovers_to_person_id_fkey"
+      columns: ["to_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
       referencedColumns: ["id"]
     }
                   ]

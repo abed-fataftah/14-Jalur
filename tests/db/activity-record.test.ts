@@ -85,6 +85,9 @@ const RECORDED_WRAPPERS = [
   "clear_no_show",
   "let_off",
   "stop_game",
+  "offer_spot",
+  "withdraw_handover",
+  "answer_handover",
   "system_answer_waitlist",
   "save_notice_settings",
   "save_payment_settings",
@@ -212,6 +215,29 @@ async function markNoShow(owner: Client, bookingId: string): Promise<void> {
       still_owes: true,
     }),
   );
+}
+
+/**
+ * A game in a club that allows hand overs, a booked player, and a friend
+ * the player offered the spot to (spec 0011, AC-25).
+ */
+async function gameWithHandover() {
+  const game = await gameWithBooking();
+  must(
+    await system
+      .from("clubs")
+      .update({ hand_over_on: true })
+      .eq("id", game.clubId),
+  );
+  const friend = await newSignedInPerson(game.clubId);
+  const offered = must(
+    await game.player.client.schema("api").rpc("offer_spot", {
+      request_id: rid(),
+      game_id: game.gameId,
+      to_person_id: friend.personId,
+    }),
+  ) as { handover_id: string };
+  return { ...game, friend, handoverId: offered.handover_id };
 }
 
 /** A game with every spot booked, so players can wait for it (spec 0010). */
@@ -800,6 +826,42 @@ const SCENARIOS: Record<RecordedWrapper, () => Promise<Call>> = {
         game_id: gameId,
         expected_version: version,
         price_sen: 500,
+      }),
+    );
+  },
+  offer_spot: async () => {
+    const game = await gameWithBooking();
+    must(
+      await system
+        .from("clubs")
+        .update({ hand_over_on: true })
+        .eq("id", game.clubId),
+    );
+    const friend = await newSignedInPerson(game.clubId);
+    return run((request_id) =>
+      game.player.client.schema("api").rpc("offer_spot", {
+        request_id,
+        game_id: game.gameId,
+        to_person_id: friend.personId,
+      }),
+    );
+  },
+  withdraw_handover: async () => {
+    const { player, handoverId } = await gameWithHandover();
+    return run((request_id) =>
+      player.client.schema("api").rpc("withdraw_handover", {
+        request_id,
+        handover_id: handoverId,
+      }),
+    );
+  },
+  answer_handover: async () => {
+    const { friend, handoverId } = await gameWithHandover();
+    return run((request_id) =>
+      friend.client.schema("api").rpc("answer_handover", {
+        request_id,
+        handover_id: handoverId,
+        accept: true,
       }),
     );
   },

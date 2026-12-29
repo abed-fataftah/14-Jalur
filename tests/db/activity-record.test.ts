@@ -72,6 +72,13 @@ const RECORDED_WRAPPERS = [
   "reject_proof",
   "remind_unpaid",
   "retry_notice",
+  "admin_add_waiting",
+  "admin_move_waiting",
+  "admin_remove_waiting",
+  "join_waitlist",
+  "leave_waitlist",
+  "save_waitlist_settings",
+  "system_answer_waitlist",
   "save_notice_settings",
   "save_payment_settings",
   "send_proof",
@@ -175,6 +182,48 @@ async function gameWithBooking() {
   const player = await newSignedInPerson(club.clubId);
   const bookingId = await bookingOf(player.client, club.gameId, 1);
   return { ...club, player, bookingId };
+}
+
+/** A game with every spot booked, so players can wait for it (spec 0010). */
+async function fullGame() {
+  const club = await clubWithGame();
+  const spots = must(
+    await system
+      .from("spots")
+      .select("slot_no")
+      .eq("game_id", club.gameId)
+      .eq("status", "open"),
+  );
+  // One statement at a time: every booking locks the same game.
+  await spots.reduce(async (before, spot) => {
+    await before;
+    must(
+      await club.owner.client.schema("api").rpc("admin_add_booking", {
+        request_id: rid(),
+        game_id: club.gameId,
+        slot_no: spot.slot_no,
+        walk_up_name: uniqueName("Full"),
+      }),
+    );
+  }, Promise.resolve());
+  return club;
+}
+
+/** A full game with two signed in players on its waitlist, in order. */
+async function fullGameWithTwoWaiting() {
+  const club = await fullGame();
+  const join = async () => {
+    const player = await newSignedInPerson(club.clubId);
+    const joined = must(
+      await player.client
+        .schema("api")
+        .rpc("join_waitlist", { request_id: rid(), game_id: club.gameId }),
+    ) as { entry_id: string };
+    return { ...player, entryId: joined.entry_id };
+  };
+  const first = await join();
+  const second = await join();
+  return { ...club, waiting: [first, second] as const };
 }
 
 /** Runs one call with a fresh request id and fails on any error. */
@@ -609,6 +658,83 @@ const SCENARIOS: Record<RecordedWrapper, () => Promise<Call>> = {
       }),
     );
   },
+  join_waitlist: async () => {
+    const { gameId, clubId } = await fullGame();
+    const player = await newSignedInPerson(clubId);
+    return run((request_id) =>
+      player.client
+        .schema("api")
+        .rpc("join_waitlist", { request_id, game_id: gameId }),
+    );
+  },
+  leave_waitlist: async () => {
+    const { gameId, waiting } = await fullGameWithTwoWaiting();
+    return run((request_id) =>
+      waiting[0].client
+        .schema("api")
+        .rpc("leave_waitlist", { request_id, game_id: gameId }),
+    );
+  },
+  admin_add_waiting: async () => {
+    const { owner, gameId } = await fullGame();
+    return run((request_id) =>
+      owner.client.schema("api").rpc("admin_add_waiting", {
+        request_id,
+        game_id: gameId,
+        walk_up_name: uniqueName("Walkup"),
+        walk_up_phone: randomPhone(),
+      }),
+    );
+  },
+  admin_move_waiting: async () => {
+    const { owner, waiting } = await fullGameWithTwoWaiting();
+    return run((request_id) =>
+      owner.client.schema("api").rpc("admin_move_waiting", {
+        request_id,
+        entry_id: waiting[1].entryId,
+        before_entry_id: waiting[0].entryId,
+      }),
+    );
+  },
+  admin_remove_waiting: async () => {
+    const { owner, waiting } = await fullGameWithTwoWaiting();
+    return run((request_id) =>
+      owner.client.schema("api").rpc("admin_remove_waiting", {
+        request_id,
+        entry_id: waiting[0].entryId,
+      }),
+    );
+  },
+  save_waitlist_settings: async () => {
+    const { owner } = await clubWithOwner();
+    return run((request_id) =>
+      owner.client.schema("api").rpc("save_waitlist_settings", {
+        request_id,
+        offer_minutes: 30,
+        rush_hours: 4,
+      }),
+    );
+  },
+  system_answer_waitlist: async () => {
+    // "No, pass" in WhatsApp. The answer goes back to Twilio, not to a
+    // screen, so it carries no activity id; the row itself is still checked.
+    const { waiting } = await fullGameWithTwoWaiting();
+    const phone = must(
+      await system
+        .from("people")
+        .select("phone")
+        .eq("id", waiting[0].personId)
+        .single(),
+    ).phone;
+    return run((request_id) =>
+      system.schema("api").rpc("system_answer_waitlist", {
+        request_id,
+        phone: phone ?? "",
+        answer: "no",
+        entry_id: waiting[0].entryId,
+      }),
+    );
+  },
 };
 
 /** The activity rows written under a request id. */
@@ -648,7 +774,10 @@ describe("every api write records itself (AC-1)", () => {
       const key =
         wrapper === "undo_activity" ? "undo_activity_id" : "activity_id";
       expect(rows).toHaveLength(1);
-      expect((data as Record<string, unknown>)[key]).toBe(rows[0]?.id);
+      // An answer to Twilio carries no activity id (spec 0010, API surface).
+      if (wrapper !== "system_answer_waitlist") {
+        expect((data as Record<string, unknown>)[key]).toBe(rows[0]?.id);
+      }
       written.push(rows[0]?.id ?? "");
     },
   );

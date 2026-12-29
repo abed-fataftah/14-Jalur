@@ -15,13 +15,22 @@ export type Database = {
 { Args: { "address"?: string,"map_url"?: string,"name": string,"request_id": string }; Returns: Json
                            },
 "admin_add_booking":
-{ Args: { "game_id": string,"person_id"?: string,"request_id": string,"slot_no": number,"walk_up_name"?: string,"walk_up_phone"?: string }; Returns: Json
+{ Args: { "expected_offer_id"?: string,"game_id": string,"person_id"?: string,"request_id": string,"slot_no": number,"walk_up_name"?: string,"walk_up_phone"?: string }; Returns: Json
+                           },
+"admin_add_waiting":
+{ Args: { "game_id": string,"person_id"?: string,"request_id": string,"walk_up_name"?: string,"walk_up_phone"?: string }; Returns: Json
                            },
 "admin_move_booking":
-{ Args: { "booking_id": string,"expected_holder_booking_id"?: string,"request_id": string,"slot_no": number }; Returns: Json
+{ Args: { "booking_id": string,"expected_holder_booking_id"?: string,"expected_offer_id"?: string,"request_id": string,"slot_no": number }; Returns: Json
+                           },
+"admin_move_waiting":
+{ Args: { "before_entry_id"?: string,"entry_id": string,"request_id": string }; Returns: Json
                            },
 "admin_remove_booking":
 { Args: { "booking_id": string,"request_id": string }; Returns: Json
+                           },
+"admin_remove_waiting":
+{ Args: { "entry_id": string,"request_id": string }; Returns: Json
                            },
 "approve_proof":
 { Args: { "amount_sen": number,"proof_id": string,"request_id": string,"version": number }; Returns: Json
@@ -53,7 +62,13 @@ export type Database = {
 "import_statement":
 { Args: { "bank": string,"lines": Json,"pending_upload_id": string,"request_id": string }; Returns: Json
                            },
+"join_waitlist":
+{ Args: { "game_id": string,"request_id": string }; Returns: Json
+                           },
 "leave_game":
+{ Args: { "game_id": string,"request_id": string }; Returns: Json
+                           },
+"leave_waitlist":
 { Args: { "game_id": string,"request_id": string }; Returns: Json
                            },
 "mark_notices_read":
@@ -123,6 +138,9 @@ export type Database = {
 "save_payment_settings":
 { Args: { "bank_account_holder"?: string,"bank_account_no"?: string,"bank_name"?: string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names": (string)[],"qr_pending_upload_id"?: string,"remove_qr"?: boolean,"request_id": string }; Returns: Json
                            },
+"save_waitlist_settings":
+{ Args: { "offer_minutes": number,"request_id": string,"rush_hours": number }; Returns: Json
+                           },
 "search_members_for_pay":
 { Args: { "search": string }; Returns: {
               "display_name": string,"person_id": string
@@ -151,6 +169,9 @@ export type Database = {
                            },
 "system_add_charge":
 { Args: { "amount_sen": number,"booking_id"?: string,"club_id": string,"kind": string,"person_id": string,"pot": string,"reason"?: string,"request_id": string }; Returns: Json
+                           },
+"system_answer_waitlist":
+{ Args: { "answer": string,"entry_id": string,"phone": string,"request_id": string }; Returns: Json
                            },
 "system_auto_reply":
 { Args: { "phone": string }; Returns: Json
@@ -248,6 +269,12 @@ export type Database = {
                            },
 "system_unread_notice_count":
 { Args: { "club_id": string,"viewer_person_id": string }; Returns: number
+                           },
+"system_waitlist_queue":
+{ Args: { "game_id": string,"viewer_person_id": string }; Returns: Json
+                           },
+"system_waitlist_view":
+{ Args: { "game_id": string,"viewer_person_id": string }; Returns: Json
                            },
 "undo_activity":
 { Args: { "activity_id": string,"reason"?: string,"request_id": string }; Returns: Json
@@ -650,14 +677,14 @@ isOneToOne: false
                   ]
                 },"clubs": {
                   Row: {
-                    "allowed_phone_countries": (string)[],"bank_account_holder": string | null,"bank_account_no": string | null,"bank_name": string | null,"chase_every_days": number,"created_at": string,"currency": string,"game_reminder_hours": number,"id": string,"name": string,"pay_block_days": number,"pay_due_days": number,"payee_names": (string)[],"payment_qr_path": string | null,"quiet_end": string,"quiet_start": string,"slug": string,"time_zone": string
+                    "allowed_phone_countries": (string)[],"bank_account_holder": string | null,"bank_account_no": string | null,"bank_name": string | null,"chase_every_days": number,"created_at": string,"currency": string,"game_reminder_hours": number,"id": string,"name": string,"offer_minutes": number,"pay_block_days": number,"pay_due_days": number,"payee_names": (string)[],"payment_qr_path": string | null,"quiet_end": string,"quiet_start": string,"rush_hours": number,"slug": string,"time_zone": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"chase_every_days"?: number,"created_at"?: string,"currency"?: string,"game_reminder_hours"?: number,"id"?: string,"name": string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"quiet_end"?: string,"quiet_start"?: string,"slug": string,"time_zone"?: string
+                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"chase_every_days"?: number,"created_at"?: string,"currency"?: string,"game_reminder_hours"?: number,"id"?: string,"name": string,"offer_minutes"?: number,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"quiet_end"?: string,"quiet_start"?: string,"rush_hours"?: number,"slug": string,"time_zone"?: string
                   }
                   Update: {
-                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"chase_every_days"?: number,"created_at"?: string,"currency"?: string,"game_reminder_hours"?: number,"id"?: string,"name"?: string,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"quiet_end"?: string,"quiet_start"?: string,"slug"?: string,"time_zone"?: string
+                    "allowed_phone_countries"?: (string)[],"bank_account_holder"?: string | null,"bank_account_no"?: string | null,"bank_name"?: string | null,"chase_every_days"?: number,"created_at"?: string,"currency"?: string,"game_reminder_hours"?: number,"id"?: string,"name"?: string,"offer_minutes"?: number,"pay_block_days"?: number,"pay_due_days"?: number,"payee_names"?: (string)[],"payment_qr_path"?: string | null,"quiet_end"?: string,"quiet_start"?: string,"rush_hours"?: number,"slug"?: string,"time_zone"?: string
                   }
                   Relationships: [
                     
@@ -1208,14 +1235,14 @@ isOneToOne: false
                   ]
                 },"spots": {
                   Row: {
-                    "club_id": string,"created_at": string,"game_id": string,"id": string,"price_sen": number | null,"role": string,"slot_no": number,"status": string
+                    "club_id": string,"created_at": string,"freed_at": string | null,"game_id": string,"id": string,"price_sen": number | null,"role": string,"slot_no": number,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "club_id": string,"created_at"?: string,"game_id": string,"id"?: string,"price_sen"?: number | null,"role": string,"slot_no": number,"status"?: string
+                    "club_id": string,"created_at"?: string,"freed_at"?: string | null,"game_id": string,"id"?: string,"price_sen"?: number | null,"role": string,"slot_no": number,"status"?: string
                   }
                   Update: {
-                    "club_id"?: string,"created_at"?: string,"game_id"?: string,"id"?: string,"price_sen"?: number | null,"role"?: string,"slot_no"?: number,"status"?: string
+                    "club_id"?: string,"created_at"?: string,"freed_at"?: string | null,"game_id"?: string,"id"?: string,"price_sen"?: number | null,"role"?: string,"slot_no"?: number,"status"?: string
                   }
                   Relationships: [
                     {
@@ -1230,6 +1257,88 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "games"
       referencedColumns: ["id"]
+    }
+                  ]
+                },"waitlist_entries": {
+                  Row: {
+                    "added_by_person_id": string,"booking_id": string | null,"club_id": string,"created_at": string,"ended_at": string | null,"game_id": string,"id": string,"last_lapsed_at": string | null,"person_id": string,"position": number,"rush_told_at": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "added_by_person_id": string,"booking_id"?: string | null,"club_id": string,"created_at"?: string,"ended_at"?: string | null,"game_id": string,"id"?: string,"last_lapsed_at"?: string | null,"person_id": string,"position": number,"rush_told_at"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "added_by_person_id"?: string,"booking_id"?: string | null,"club_id"?: string,"created_at"?: string,"ended_at"?: string | null,"game_id"?: string,"id"?: string,"last_lapsed_at"?: string | null,"person_id"?: string,"position"?: number,"rush_told_at"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "waitlist_entries_added_by_person_id_fkey"
+      columns: ["added_by_person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "waitlist_entries_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "waitlist_entries_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "waitlist_entries_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "waitlist_entries_person_id_fkey"
+      columns: ["person_id"]
+isOneToOne: false
+      referencedRelation: "people"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"waitlist_offers": {
+                  Row: {
+                    "answered_via": string | null,"club_id": string,"created_at": string,"ended_at": string | null,"entry_id": string,"expires_at": string,"game_id": string,"id": string,"spot_id": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_via"?: string | null,"club_id": string,"created_at"?: string,"ended_at"?: string | null,"entry_id": string,"expires_at": string,"game_id": string,"id"?: string,"spot_id": string,"status"?: string
+                  }
+                  Update: {
+                    "answered_via"?: string | null,"club_id"?: string,"created_at"?: string,"ended_at"?: string | null,"entry_id"?: string,"expires_at"?: string,"game_id"?: string,"id"?: string,"spot_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "waitlist_offers_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "waitlist_offers_entry_id_fkey"
+      columns: ["entry_id"]
+isOneToOne: false
+      referencedRelation: "waitlist_entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "waitlist_offers_game_id_fkey"
+      columns: ["game_id"]
+isOneToOne: false
+      referencedRelation: "games"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "waitlist_offers_spot_game_fkey"
+      columns: ["spot_id","game_id"]
+isOneToOne: false
+      referencedRelation: "spots"
+      referencedColumns: ["id","game_id"]
     }
                   ]
                 },"whatsapp_auto_replies": {

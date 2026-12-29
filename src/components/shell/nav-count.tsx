@@ -19,15 +19,17 @@ export function NavCount({ link, counts }: NavCountProps) {
   if (count === undefined || link.countKey === undefined) {
     return undefined;
   }
+  // The words say what the eye sees, so the name holds "99+" (WCAG 2.5.3).
+  const shown = count > 99 ? "99+" : String(count);
   return (
     <>
       <span
         aria-hidden="true"
         className="ml-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-danger bg-surface-2 px-1.5 text-[12px] leading-none font-bold text-danger tabular-nums"
       >
-        {count > 99 ? "99+" : count}
+        {shown}
       </span>
-      <span className="sr-only">{t(link.countKey, { count })}</span>
+      <span className="sr-only">{t(link.countKey, { count: shown })}</span>
     </>
   );
 }

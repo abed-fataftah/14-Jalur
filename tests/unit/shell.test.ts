@@ -1,4 +1,9 @@
+import { NextIntlClientProvider } from "next-intl";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import messages from "../../messages/en.json" with { type: "json" };
+import { NavCount } from "@/components/shell/nav-count";
 import {
   OWNER_LINKS,
   PLAYER_LINKS,
@@ -125,5 +130,88 @@ describe("isCurrentPath", () => {
       isCurrentPath("/sign-in", link.href),
     );
     expect(current).toEqual([]);
+  });
+});
+
+// Spec 0009, AC-21 and AC-27: the failed count on the owner's Messages link.
+// The number is drawn for the eye and hidden from screen readers; the words
+// beside it are what a screen reader hears. Past 99 both say "99+", so the
+// link's name holds the text a speech user sees (WCAG 2.5.3).
+describe("NavCount", () => {
+  const MESSAGES_LINK = OWNER_LINKS.find(
+    (link) => link.href === "/admin/messages",
+  )!;
+  const GAMES_LINK = OWNER_LINKS.find((link) => link.href === "/admin")!;
+
+  /** The count as rendered: the drawn number and the words read aloud. */
+  const render = (
+    link: typeof MESSAGES_LINK,
+    counts: Readonly<Record<string, number>> | undefined,
+  ) => {
+    const html = renderToStaticMarkup(
+      // No JSX in a .test.ts file, and the provider's props type needs children.
+      // eslint-disable-next-line react/no-children-prop
+      createElement(NextIntlClientProvider, {
+        locale: "en",
+        messages,
+        children: createElement(NavCount, { link, counts }),
+      }),
+    );
+    return {
+      html,
+      drawn: /<span aria-hidden="true"[^>]*>([^<]*)<\/span>/.exec(html)?.[1],
+      heard: /<span class="sr-only">([^<]*)<\/span>/.exec(html)?.[1],
+    };
+  };
+
+  it.each([
+    [1, "1"],
+    [2, "2"],
+    [99, "99"],
+  ])("draws %i failed as %s and reads the same number", (failed, shown) => {
+    const { drawn, heard } = render(MESSAGES_LINK, {
+      "/admin/messages": failed,
+    });
+    expect(drawn).toBe(shown);
+    expect(heard).toBe(`, ${shown} failed`);
+  });
+
+  it.each([100, 150, 10_000])(
+    "draws %i failed as 99+ and reads 99+ too, never the raw number",
+    (failed) => {
+      const { drawn, heard } = render(MESSAGES_LINK, {
+        "/admin/messages": failed,
+      });
+      expect(drawn).toBe("99+");
+      expect(heard).toBe(", 99+ failed");
+      expect(heard).not.toContain(String(failed));
+    },
+  );
+
+  it("keeps the drawn number inside the words read aloud at every size", () => {
+    for (const failed of [1, 9, 10, 99, 100, 101, 999]) {
+      const { drawn, heard } = render(MESSAGES_LINK, {
+        "/admin/messages": failed,
+      });
+      expect(heard).toContain(drawn);
+    }
+  });
+
+  it("hides the drawn number from screen readers", () => {
+    const { html } = render(MESSAGES_LINK, { "/admin/messages": 150 });
+    expect(html).toMatch(/<span aria-hidden="true"[^>]*>99\+<\/span>/);
+  });
+
+  it.each([
+    ["no counts at all", undefined],
+    ["no count for this link", {}],
+    ["a count of 0", { "/admin/messages": 0 }],
+    ["a count below 0", { "/admin/messages": -3 }],
+  ])("draws nothing for %s", (_, counts) => {
+    expect(render(MESSAGES_LINK, counts).html).toBe("");
+  });
+
+  it("draws nothing on a link that can not carry a count", () => {
+    expect(render(GAMES_LINK, { "/admin": 150 }).html).toBe("");
   });
 });

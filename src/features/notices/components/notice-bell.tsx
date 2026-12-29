@@ -8,7 +8,10 @@ type NoticeBellProps = {
   readonly unread: number;
 };
 
-/** The count drawn on the bell; the label always says the exact number. Pure. */
+/**
+ * The count drawn on the bell. The label says this same text, so a speech
+ * user can say what they see ("99+"), as WCAG 2.5.3 asks. Pure.
+ */
 export function bellCount(unread: number): string | undefined {
   if (unread <= 0) {
     return undefined;
@@ -29,7 +32,7 @@ export function NoticeBell({ personId, unread }: NoticeBellProps) {
     <>
       <Link
         href="/notices"
-        aria-label={t("bell", { count: unread })}
+        aria-label={t("bell", { count: unread, shown: count ?? "" })}
         className="relative inline-flex size-11 items-center justify-center rounded-md text-text transition-colors duration-(--dur-fast-2) ease-(--ease-standard) hover:bg-surface-2 hover:text-highlight"
       >
         <BellIcon aria-hidden="true" className="size-6" />

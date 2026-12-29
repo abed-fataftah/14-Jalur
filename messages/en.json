@@ -1357,7 +1357,7 @@
   "notices": {
     "title": "Notices",
     "intro": "Updates about your games and payments. The same updates go to your WhatsApp.",
-    "bell": "{count, plural, =0 {Notices} one {Notices, # unread} other {Notices, # unread}}",
+    "bell": "{count, plural, =0 {Notices} other {Notices, {shown} unread}}",
     "empty": "No notices yet. When you book a game, its updates show here.",
     "emptyAction": "See games",
     "showMore": "Show more",

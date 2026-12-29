@@ -1,7 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createTranslator } from "next-intl";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
+import messages from "../../messages/en.json" with { type: "json" };
 
 vi.mock("server-only", () => ({}));
 
@@ -78,5 +80,22 @@ describe("the number drawn on the bell (AC-16)", () => {
     [100, "99+"],
   ])("for %i unread is %s", (unread, shown) => {
     expect(bellCount(unread)).toBe(shown);
+  });
+});
+
+describe("the bell's screen reader name (AC-27)", () => {
+  const t = createTranslator({ locale: "en", messages, namespace: "notices" });
+  const nameFor = (unread: number) =>
+    t("bell", { count: unread, shown: bellCount(unread) ?? "" });
+
+  it.each([
+    [0, "Notices"],
+    [1, "Notices, 1 unread"],
+    [99, "Notices, 99 unread"],
+    [100, "Notices, 99+ unread"],
+    [150, "Notices, 99+ unread"],
+  ])("for %i unread is %s, holding the number drawn", (unread, name) => {
+    expect(nameFor(unread)).toBe(name);
+    expect(name).toContain(bellCount(unread) ?? "Notices");
   });
 });

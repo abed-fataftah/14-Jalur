@@ -12,6 +12,7 @@ import {
   safeNext,
   signInPath,
   withSpot,
+  withWait,
 } from "@/lib/auth/safe-next";
 
 // Spec 0004: AC-14 (who opens the admin pages), the `next` and `spot` rows of
@@ -114,6 +115,25 @@ describe("withSpot", () => {
 
   it("leaves next alone when there is no spot", () => {
     expect(withSpot("/me", undefined)).toBe("/me");
+  });
+});
+
+describe("withWait (spec 0010, AC-3)", () => {
+  it.each([
+    ["/g/abc", "/g/abc?wait=1"],
+    ["/g/abc?x=1", "/g/abc?x=1&wait=1"],
+    ["/g/abc#pitch", "/g/abc?wait=1#pitch"],
+  ])("turns %s into %s", (path, expected) => {
+    expect(withWait(path)).toBe(expected);
+  });
+
+  it("comes back through sign in", () => {
+    const next = new URL(
+      signInPath(withWait("/g/abc")),
+      "http://localhost",
+    ).searchParams.get("next");
+
+    expect(safeNext(next ?? undefined)).toBe("/g/abc?wait=1");
   });
 });
 

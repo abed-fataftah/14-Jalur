@@ -538,3 +538,35 @@ describe("removeBooking (AC-15)", () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 });
+
+describe("using an offered spot (spec 0010, AC-21)", () => {
+  it("hands the offer the admin saw to the add and to the move", async () => {
+    const expectedOfferId = "00000000-0000-4000-8000-0000000000f1";
+    rpc.mockResolvedValue(refused("spot_offered"));
+    const base = { requestId: REQUEST_ID, gameId: GAME_ID, slotNo: 3 };
+
+    const added = await addPlayer({
+      ...base,
+      personId: PERSON_ID,
+      expectedOfferId,
+    });
+    const moved = await moveBooking({
+      ...base,
+      bookingId: BOOKING_ID,
+      expectedOfferId,
+    });
+
+    expect(rpc.mock.calls).toEqual([
+      [
+        "admin_add_booking",
+        expect.objectContaining({ expected_offer_id: expectedOfferId }),
+      ],
+      [
+        "admin_move_booking",
+        expect.objectContaining({ expected_offer_id: expectedOfferId }),
+      ],
+    ]);
+    expect(added).toMatchObject({ ok: false, error: "spot_offered" });
+    expect(moved).toMatchObject({ ok: false, error: "spot_offered" });
+  });
+});

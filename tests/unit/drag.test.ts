@@ -10,7 +10,9 @@ import { keepersOpenAt } from "@/features/games/queries";
 import {
   DROP_RADIUS,
   LIFT_DISTANCE,
+  dropSteps,
   dropTarget,
+  edgeScroll,
   keeperHeld,
   keyboardSteps,
   liftsAt,
@@ -146,5 +148,48 @@ describe("keeper hold, as drawn (AC-4)", () => {
 
   it("holds nothing when there is no opening time", () => {
     expect(keeperHeld(before, undefined, "keeper", "defender")).toBe(false);
+  });
+});
+
+describe("dropSteps, the waitlist as the last keyboard stop (spec 0010, AC-28)", () => {
+  const slots = [2, 5];
+
+  it("goes through the spots, then the waitlist, then round again", () => {
+    expect(dropSteps(slots, true, undefined, "next")).toBe(2);
+    expect(dropSteps(slots, true, 5, "next")).toBe("waitlist");
+    expect(dropSteps(slots, true, "waitlist", "next")).toBe(2);
+    expect(dropSteps(slots, true, "waitlist", "previous")).toBe(5);
+    expect(dropSteps(slots, true, 2, "previous")).toBe("waitlist");
+  });
+
+  it("leaves the waitlist out when the player may not join", () => {
+    expect(dropSteps(slots, false, 5, "next")).toBe(2);
+    expect(dropSteps([], false, undefined, "next")).toBeUndefined();
+  });
+
+  it("is the only stop on a full game", () => {
+    expect(dropSteps([], true, undefined, "next")).toBe("waitlist");
+    expect(dropSteps([], true, "waitlist", "next")).toBe("waitlist");
+  });
+});
+
+describe("edgeScroll, holding a card at the edge (spec 0010, AC-28)", () => {
+  const HEIGHT = 800;
+
+  it("does not scroll in the middle of the screen", () => {
+    expect(edgeScroll(400, HEIGHT)).toBe(0);
+    expect(edgeScroll(96, HEIGHT)).toBe(0);
+    expect(edgeScroll(704, HEIGHT)).toBe(0);
+  });
+
+  it("scrolls up near the top and down near the bottom, faster at the edge", () => {
+    expect(edgeScroll(60, HEIGHT)).toBeLessThan(0);
+    expect(edgeScroll(740, HEIGHT)).toBeGreaterThan(0);
+    expect(edgeScroll(795, HEIGHT)).toBeGreaterThan(edgeScroll(720, HEIGHT));
+  });
+
+  it("has a top speed, also past the edge", () => {
+    expect(edgeScroll(5000, HEIGHT)).toBe(edgeScroll(HEIGHT, HEIGHT));
+    expect(edgeScroll(-5000, HEIGHT)).toBe(edgeScroll(0, HEIGHT));
   });
 });

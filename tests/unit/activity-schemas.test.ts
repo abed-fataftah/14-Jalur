@@ -648,3 +648,59 @@ describe("the feed inputs (AC-4)", () => {
     ).toBe(false);
   });
 });
+
+describe("toActivityChange, waitlist rows (spec 0010, AC-24, AC-25)", () => {
+  const settings = { offer_minutes: 60, rush_hours: 6 };
+
+  it("reads each waitlist change as the migrations write it", () => {
+    expect(live("waitlist_joined", {}, { entry_id: A })).toEqual({
+      action: "waitlist_joined",
+    });
+    expect(
+      live("waitlist_left", { entry_id: A }, { status: "passed" }),
+    ).toEqual({ action: "waitlist_left", status: "passed" });
+    expect(
+      live("waitlist_moved", { entry_id: A, rank: 3 }, { rank: 1 }),
+    ).toEqual({ action: "waitlist_moved", fromRank: 3, toRank: 1 });
+    expect(
+      live(
+        "waitlist_removed",
+        { entry_id: A, rank: 2, next_entry_id: B },
+        { status: "removed" },
+      ),
+    ).toEqual({ action: "waitlist_removed", rank: 2 });
+    expect(
+      live("waitlist_settings_changed", settings, {
+        offer_minutes: 30,
+        rush_hours: 4,
+      }),
+    ).toEqual({
+      action: "waitlist_settings_changed",
+      offerMinutes: 30,
+      rushHours: 4,
+    });
+  });
+
+  it("marks a booking that came from the waitlist (AC-16)", () => {
+    expect(
+      live(
+        "booking_placed",
+        {},
+        { slot_no: 4, walk_up_created: false, from_waitlist: true },
+      ),
+    ).toMatchObject({ fromWaitlist: true });
+  });
+
+  it.each([
+    ["waitlist_left", { entry_id: A }, { status: "removed" }],
+    ["waitlist_moved", { entry_id: A }, { rank: 1 }],
+    ["waitlist_removed", { entry_id: A, rank: 0 }, { status: "removed" }],
+    [
+      "waitlist_settings_changed",
+      settings,
+      { offer_minutes: 5, rush_hours: 6 },
+    ],
+  ])("refuses a %s row in the wrong shape", (action, before, after) => {
+    expect(live(action, before, after)).toBeUndefined();
+  });
+});

@@ -376,3 +376,44 @@ describe("undo rows and the fallback (AC-4, AC-11, AC-15)", () => {
     ).not.toContain("6789");
   });
 });
+
+describe("waitlist sentences (spec 0010, AC-24)", () => {
+  it("tells a spot turned down from leaving the queue", () => {
+    const left = say({ action: "waitlist_left", status: "left" });
+    const passed = say({ action: "waitlist_left", status: "passed" });
+
+    expect(left).toContain("Ali");
+    expect(passed).toContain("Ali");
+    expect(left).not.toBe(passed);
+  });
+
+  it.each<readonly [ActivityChange, string]>([
+    [{ action: "waitlist_joined" }, "Put Ali on the waitlist"],
+    [
+      { action: "waitlist_moved", fromRank: 3, toRank: 1 },
+      "Moved Ali on the waitlist from number 3 to number 1",
+    ],
+    [{ action: "waitlist_removed", rank: 2 }, "Removed Ali from the waitlist"],
+    [
+      {
+        action: "waitlist_settings_changed",
+        offerMinutes: 30,
+        rushHours: 1,
+      },
+      "Set waitlist offers to 30 minutes, and told everyone at once from 1 hour before kickoff",
+    ],
+  ])("%o", (change, text) => {
+    expect(say(change)).toBe(text);
+  });
+
+  it("says a booking came from the waitlist", () => {
+    const placed = {
+      action: "booking_placed",
+      slotNo: 4,
+      walkUpCreated: false,
+    } as const;
+
+    expect(say({ ...placed, fromWaitlist: true })).toMatch(/waitlist/i);
+    expect(say({ ...placed, fromWaitlist: false })).not.toMatch(/waitlist/i);
+  });
+});

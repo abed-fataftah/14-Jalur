@@ -175,3 +175,71 @@ describe("the automatic reply when something is wrong (AC-22)", () => {
     expect(rpc.mock.calls).toEqual([["system_auto_reply", { phone: PHONE }]]);
   });
 });
+
+describe("a tap on a waitlist button (spec 0010, AC-12 to AC-15)", () => {
+  const ENTRY = "00000000-0000-4000-8000-0000000000e1";
+  const TAP = {
+    ...INCOMING,
+    MessageSid: "SM10",
+    ButtonPayload: `waitlist:yes:${ENTRY}`,
+  };
+  const tap = (params: Record<string, string> = TAP, signature?: string) =>
+    inboundRoute.POST(
+      post(
+        "/api/twilio/inbound",
+        params,
+        signature ?? sign("/api/twilio/inbound", params),
+      ),
+    );
+
+  it("hands over the number, answer and place, with one request id per message", async () => {
+    await tap();
+    await tap();
+    await tap({ ...TAP, MessageSid: "SM11" });
+
+    const sent = rpc.mock.calls.map(([, args]) => args);
+    expect(rpc.mock.calls[0]).toEqual([
+      "system_answer_waitlist",
+      {
+        request_id: expect.any(String),
+        phone: PHONE,
+        answer: "yes",
+        entry_id: ENTRY,
+      },
+    ]);
+    expect(sent[1].request_id).toBe(sent[0].request_id);
+    expect(sent[2].request_id).not.toBe(sent[0].request_id);
+  });
+
+  it("refuses a button code changed after signing", async () => {
+    const signature = sign("/api/twilio/inbound", TAP);
+
+    const response = await tap(
+      { ...TAP, ButtonPayload: `waitlist:no:${ENTRY}` },
+      signature,
+    );
+
+    expect(response.status).toBe(403);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["the database fails", { data: null, error: { code: "57P01" } }],
+    ["the answer cannot be read", { data: { odd: true }, error: null }],
+  ])("still answers, pointing to the app, when %s", async (_, result) => {
+    rpc.mockResolvedValue(result);
+
+    const response = await tap();
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain("please use the app");
+    expect(JSON.stringify(logged)).not.toContain(PHONE.slice(1));
+    expect(JSON.stringify(logged)).not.toContain(INCOMING.Body);
+  });
+
+  it("treats an unknown button as any other message", async () => {
+    await tap({ ...TAP, ButtonPayload: "something:else" });
+
+    expect(rpc.mock.calls).toEqual([["system_auto_reply", { phone: PHONE }]]);
+  });
+});

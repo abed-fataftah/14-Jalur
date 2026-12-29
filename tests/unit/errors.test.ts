@@ -30,6 +30,14 @@ const DATA_MODEL_ERRORS = [
   "money_rows_are_final",
 ] as const;
 
+// The names the waitlist migrations raise (spec 0010).
+const WAITLIST_ERRORS = [
+  "spot_offered",
+  "spot_free",
+  "already_waiting",
+  "not_waiting",
+] as const;
+
 describe("ok and fail", () => {
   it("wraps data in a success result", () => {
     expect(ok({ id: "a" })).toEqual({ ok: true, data: { id: "a" } });
@@ -61,7 +69,7 @@ describe("failFromDatabase", () => {
     vi.restoreAllMocks();
   });
 
-  it.each(DATA_MODEL_ERRORS)(
+  it.each([...DATA_MODEL_ERRORS, ...WAITLIST_ERRORS])(
     "turns a P0001 %s from the database into that named error",
     (name) => {
       const result = failFromDatabase({ code: "P0001", message: name }, "test");

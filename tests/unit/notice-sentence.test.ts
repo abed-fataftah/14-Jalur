@@ -145,6 +145,44 @@ const CASES: readonly (readonly [NoticeKind, object, string])[] = [
   ],
 ];
 
+const ENTRY = "00000000-0000-4000-8000-0000000000e1";
+
+/** The waitlist kinds (spec 0010) and the facts each sentence must hold. */
+const WAITLIST: readonly (readonly [NoticeKind, object, readonly string[]])[] =
+  [
+    [
+      "waitlist_offer",
+      {
+        ...game,
+        price_sen: 1500,
+        slot_no: 2,
+        slot_role: "defender",
+        expires_at: "2026-12-29T12:40:00Z",
+        entry_id: ENTRY,
+      },
+      ["spot 2 (Defender)", "RM 15.00", "Tue 29 Dec, 8:40 PM"],
+    ],
+    [
+      "waitlist_rush",
+      { ...game, price_sen: 1500, entry_id: ENTRY },
+      ["RM 15.00"],
+    ],
+    ["waitlist_withdrawn", game, []],
+    ["waitlist_removed", game, []],
+    ["waitlist_not_filled", game, []],
+  ];
+
+describe("waitlist notice sentences (spec 0010)", () => {
+  it.each(WAITLIST)("%s says what and when", (kind, values, facts) => {
+    const text = say(kind, values);
+
+    for (const fact of ["Wed 30 Dec, 9:00 PM", "Seed Field", ...facts]) {
+      expect(text).toContain(fact);
+    }
+    expect(say(kind, { ...values, about_name: "Adam" })).toContain("Adam");
+  });
+});
+
 describe("notice sentences (AC-16)", () => {
   it.each(CASES)("%s %#", (kind, values, text) => {
     expect(say(kind, values)).toBe(text);

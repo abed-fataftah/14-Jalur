@@ -28,8 +28,8 @@ type StopGameProps = {
  * "Stop this game" for a game cut short (spec 0011, AC-16, AC-17): one
  * price from 0 to the game price. The box starts at the share of time
  * played, empty after the game's end, or at the current price when the
- * game was stopped already. The request id is made each time the sheet
- * opens.
+ * game was stopped already. The request id and the game version are taken
+ * each time the sheet opens.
  */
 export function StopGame({
   gameId,
@@ -50,6 +50,9 @@ export function StopGame({
 
   const [open, setOpen] = useState(false);
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  // The version the owner saw when the sheet opened. A live refresh changes
+  // the prop while the sheet is open, and sending that would skip the check.
+  const [openedVersion, setOpenedVersion] = useState(version);
   const [price, setPrice] = useState("");
   const [ended, setEnded] = useState(false);
   const [error, setError] = useState<string | undefined>(undefined);
@@ -61,6 +64,7 @@ export function StopGame({
       stoppedPriceSen ??
       suggestedStopPriceSen(priceSen, startsAt, durationMinutes, new Date());
     setRequestId(crypto.randomUUID());
+    setOpenedVersion(version);
     setPrice(suggested === undefined ? "" : senToRinggitText(suggested));
     setEnded(!stopped && suggested === undefined);
     setError(undefined);
@@ -78,7 +82,7 @@ export function StopGame({
     const result = await stopGame({
       requestId,
       gameId,
-      version,
+      version: openedVersion,
       priceSen: parsed.sen,
     }).catch(() => undefined);
     setBusy(false);

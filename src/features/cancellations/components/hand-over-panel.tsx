@@ -48,8 +48,11 @@ export function HandOverPanel({
   received,
 }: HandOverPanelProps) {
   const t = useTranslations("cancellations.handOver");
+  // Only a booked player has fewer than 5 offers left, so 0 means they used
+  // them all. That state shows its own line, so it must pass the early return.
+  const usedAll = !canOffer && sentTo === undefined && offersLeft === 0;
 
-  if (!canOffer && sentTo === undefined && received.length === 0) {
+  if (!canOffer && sentTo === undefined && received.length === 0 && !usedAll) {
     return undefined;
   }
 
@@ -64,7 +67,7 @@ export function HandOverPanel({
       {canOffer ? (
         <OfferSpot gameId={gameId} offersLeft={offersLeft} />
       ) : undefined}
-      {!canOffer && sentTo === undefined && offersLeft === 0 ? (
+      {usedAll ? (
         <p className="text-text-muted type-small">{t("noOffersLeft")}</p>
       ) : undefined}
     </div>

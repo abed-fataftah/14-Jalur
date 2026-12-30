@@ -197,6 +197,13 @@ const PEOPLE = [
   "bookedIn",
   "gamesHelper",
   "ahead",
+  "offerer",
+  "offerFriend",
+  "cashHelper",
+  "refundee",
+  "noPowers",
+  "offerFresh",
+  "moneyTarget",
 ] as const;
 
 async function addMember(phone: string, name: string): Promise<string> {

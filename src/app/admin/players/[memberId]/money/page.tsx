@@ -18,19 +18,19 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// A player's money for an admin with payments over them (spec 0008, AC-19):
-// the same view as /me/money, plus "Add receipt for {name}". Addressed by
-// the member id, like the rest of /admin/players.
+// A player's money for an admin with payments or cash over them (spec 0008,
+// AC-19; spec 0011, AC-22): the same view as /me/money, plus "Add receipt for
+// {name}" with payments, Record cash and Refund by the powers held. Addressed
+// by the member id, like the rest of /admin/players.
 export default async function PlayerMoneyPage({
   params,
 }: PageProps<"/admin/players/[memberId]/money">) {
   const { memberId } = await params;
   const caller = await getCaller();
-  const gate = adminGate(
-    caller,
-    `/admin/players/${memberId}/money`,
+  const gate = adminGate(caller, `/admin/players/${memberId}/money`, [
     "payments",
-  );
+    "cash",
+  ]);
   if (gate.kind === "signIn") {
     redirect(gate.to);
   }

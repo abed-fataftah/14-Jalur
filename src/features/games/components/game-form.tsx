@@ -1255,6 +1255,9 @@ export function GameForm({
   );
 }
 
+const CUTOFF_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const CUTOFF_START = /^\d{2}:\d{2}$/;
+
 /**
  * The weekday, day, month and time free leaving ends: the typed club date
  * and start minus the hours, read as club time. Undefined when the date,
@@ -1273,6 +1276,11 @@ function cutoffWords(
       readonly time: string;
     }
   | undefined {
+  // Check the shapes first: the parser reads "T:00Z" (both fields blank) as
+  // 1 Jan 2000, not as an invalid date.
+  if (!CUTOFF_DATE.test(localDate) || !CUTOFF_START.test(localStart)) {
+    return undefined;
+  }
   const start = new Date(`${localDate}T${localStart}:00Z`);
   if (
     Number.isNaN(start.getTime()) ||

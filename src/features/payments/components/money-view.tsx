@@ -67,6 +67,11 @@ export async function MoneyView({
   const canRefund =
     money.refundableSen > 0 &&
     (money.canRefund.transfer || money.canRefund.cash);
+  // The pay screen asks for the payments power over the player, which
+  // canRefund.transfer carries. A helper with only cash sees this page for
+  // cash and refunds (AC-22), so the links to that screen stay hidden.
+  const canPay = money.isSelf || money.canRefund.transfer;
+  const canAddReceipt = canPay && money.owedSen > 0;
   const asPlayer = money.isSelf ? "" : `person=${money.personId}`;
   const payHref = (query: string) => {
     const parts = [asPlayer, query].filter((part) => part !== "");
@@ -95,9 +100,9 @@ export async function MoneyView({
         <p className="-mt-5 text-text-muted md:max-w-xl">{t("creditNote")}</p>
       ) : undefined}
 
-      {money.owedSen > 0 || money.canRecordCash || canRefund ? (
+      {canAddReceipt || money.canRecordCash || canRefund ? (
         <div className="flex flex-wrap gap-3">
-          {money.owedSen > 0 ? (
+          {canAddReceipt ? (
             <Link href={payHref("")} className={cn(buttonVariants())}>
               {money.isSelf
                 ? t("payAll")
@@ -159,20 +164,22 @@ export async function MoneyView({
                     <span className="tabular-nums">
                       {amount(charge.openSen)}
                     </span>
-                    <Link
-                      href={payHref(
-                        charge.bookingActive && charge.bookingId !== undefined
-                          ? `booking=${charge.bookingId}`
-                          : "",
-                      )}
-                      className={buttonVariants({
-                        variant: "secondary",
-                        size: "dense",
-                      })}
-                      aria-label={t("payOne", { what: label })}
-                    >
-                      {t("pay")}
-                    </Link>
+                    {canPay ? (
+                      <Link
+                        href={payHref(
+                          charge.bookingActive && charge.bookingId !== undefined
+                            ? `booking=${charge.bookingId}`
+                            : "",
+                        )}
+                        className={buttonVariants({
+                          variant: "secondary",
+                          size: "dense",
+                        })}
+                        aria-label={t("payOne", { what: label })}
+                      >
+                        {t("pay")}
+                      </Link>
+                    ) : undefined}
                   </span>
                 </li>
               );
@@ -233,7 +240,7 @@ export async function MoneyView({
                       version={proof.version}
                     />
                   ) : undefined}
-                  {proof.status === "rejected" ? (
+                  {canPay && proof.status === "rejected" ? (
                     <Link
                       href={payHref(
                         `cover=${coverParam(proof.targets.map((view) => view.target))}`,

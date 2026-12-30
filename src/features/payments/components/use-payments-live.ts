@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { useLiveRefresh } from "@/lib/use-live-refresh";
 
 /** A burst of approvals gives one refresh, not many (spec 0001). */
 const SIGNAL_WAIT = 1500;
@@ -14,7 +14,7 @@ const SIGNAL_WAIT = 1500;
  * carries no data: every privacy rule stays in the read.
  */
 export function usePaymentsLive(clubId: string): void {
-  const router = useRouter();
+  const refresh = useLiveRefresh();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -23,7 +23,7 @@ export function usePaymentsLive(clubId: string): void {
     let channel: ReturnType<typeof supabase.channel> | undefined;
     const refreshSoon = (wait: number) => {
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => router.refresh(), wait);
+      timer.current = setTimeout(refresh, wait);
     };
 
     // The token must be loaded before the join: a private channel joined
@@ -63,7 +63,7 @@ export function usePaymentsLive(clubId: string): void {
         void supabase.removeChannel(channel);
       }
     };
-  }, [clubId, router]);
+  }, [clubId, refresh]);
 }
 
 type PaymentsLiveProps = {

@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
 import type { RealtimeSystemPayload } from "@supabase/supabase-js";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { useLiveRefresh } from "@/lib/use-live-refresh";
 
 /** A burst of notices gives one refresh, not many (spec 0001). */
 const SIGNAL_WAIT = 1500;
@@ -15,7 +15,7 @@ const SIGNAL_WAIT = 1500;
  * carries no data, and only that person may receive it (AC-26).
  */
 export function usePersonLive(personId: string): void {
-  const router = useRouter();
+  const refresh = useLiveRefresh();
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export function usePersonLive(personId: string): void {
     let channel: ReturnType<typeof supabase.channel> | undefined;
     const refreshSoon = (wait: number) => {
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => router.refresh(), wait);
+      timer.current = setTimeout(refresh, wait);
     };
 
     // The token must be loaded before the join: a private channel joined
@@ -73,7 +73,7 @@ export function usePersonLive(personId: string): void {
         void supabase.removeChannel(channel);
       }
     };
-  }, [personId, router]);
+  }, [personId, refresh]);
 }
 
 type PersonLiveProps = {

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { useLiveRefresh } from "@/lib/use-live-refresh";
 
 /** The live dot: listening, or the channel is down and coming back. */
 export type LiveState = "live" | "reconnecting";
@@ -17,7 +17,7 @@ const SIGNAL_WAIT = 1500;
  * carries no data: every privacy rule stays in the read.
  */
 export function useGameLive(gameId: string): LiveState {
-  const router = useRouter();
+  const refresh = useLiveRefresh();
   const [state, setState] = useState<LiveState>("reconnecting");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const dropped = useRef(false);
@@ -26,7 +26,7 @@ export function useGameLive(gameId: string): LiveState {
     const supabase = createSupabaseBrowserClient();
     const refreshSoon = (wait: number) => {
       clearTimeout(timer.current);
-      timer.current = setTimeout(() => router.refresh(), wait);
+      timer.current = setTimeout(refresh, wait);
     };
 
     const channel = supabase
@@ -65,7 +65,7 @@ export function useGameLive(gameId: string): LiveState {
       document.removeEventListener("visibilitychange", onFocus);
       void supabase.removeChannel(channel);
     };
-  }, [gameId, router]);
+  }, [gameId, refresh]);
 
   return state;
 }

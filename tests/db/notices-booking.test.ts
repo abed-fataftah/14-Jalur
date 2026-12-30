@@ -457,6 +457,102 @@ describe("game cancelled (AC-4)", () => {
       game_cancelled: "waiting",
     });
   });
+
+  // Spec 0011 AC-15: the parent holds no booking, so their total once rode
+  // on no notice at all.
+  it("tells a parent who paid for two children the total once, on their own notice", async () => {
+    const { clubId, owner, gameId, player } = await quietClub({
+      priceSen: 1500,
+    });
+    const children = [
+      await newPerson(clubId, {
+        kind: "managed",
+        phone: null,
+        responsiblePersonId: player.personId,
+      }),
+      await newPerson(clubId, {
+        kind: "managed",
+        phone: null,
+        responsiblePersonId: player.personId,
+      }),
+    ];
+    await adminAdd(owner.client, gameId, 3, {
+      personId: children[0]?.personId,
+    });
+    await adminAdd(owner.client, gameId, 4, {
+      personId: children[1]?.personId,
+    });
+    await pay(clubId, player.personId, 3000);
+
+    await cancel(owner.client, gameId);
+
+    const told = await noticesOf(db, clubId, "game_cancelled");
+    expect(told.every((row) => row.person_id === player.personId)).toBe(true);
+    const own = told.filter((row) => row.about_person_id === null);
+    expect(own).toHaveLength(1);
+    expect(own[0]?.values.credit_sen).toBe(3000);
+    const forChildren = told.filter((row) => row.about_person_id !== null);
+    expect(forChildren.map((row) => row.about_person_id).sort()).toEqual(
+      children.map((child) => child.personId).sort(),
+    );
+    expect(forChildren.some((row) => "credit_sen" in row.values)).toBe(false);
+  });
+});
+
+describe("game stopped (spec 0011 AC-16)", () => {
+  // Each child's notice reaches the parent, so it says what came back on
+  // that child's booking. It once said "Nothing else changes."
+  it("tells a parent who paid for two children what came back for each, once", async () => {
+    const { clubId, owner, gameId, player } = await quietClub({
+      priceSen: 1500,
+    });
+    const children = [
+      await newPerson(clubId, {
+        kind: "managed",
+        phone: null,
+        responsiblePersonId: player.personId,
+      }),
+      await newPerson(clubId, {
+        kind: "managed",
+        phone: null,
+        responsiblePersonId: player.personId,
+      }),
+    ];
+    await adminAdd(owner.client, gameId, 3, {
+      personId: children[0]?.personId,
+    });
+    await adminAdd(owner.client, gameId, 4, {
+      personId: children[1]?.personId,
+    });
+    await pay(clubId, player.personId, 3000);
+    const started = await db.query<{ version: number }>(
+      `update public.games set starts_at = now() - interval '1 hour'
+        where id = $1 returning version`,
+      [gameId],
+    );
+
+    must(
+      await owner.client.schema("api").rpc("stop_game", {
+        request_id: rid(),
+        game_id: gameId,
+        expected_version: started.rows[0]?.version ?? 0,
+        price_sen: 500,
+      }),
+    );
+
+    const told = await noticesOf(db, clubId, "game_stopped");
+    expect(told).toHaveLength(2);
+    expect(told.every((row) => row.person_id === player.personId)).toBe(true);
+    expect(told.map((row) => row.about_person_id).sort()).toEqual(
+      children.map((child) => child.personId).sort(),
+    );
+    expect(
+      told.map((row) => [row.values.price_sen, row.values.credit_sen]),
+    ).toEqual([
+      [500, 1000],
+      [500, 1000],
+    ]);
+  });
 });
 
 describe("game reminders from the sweep (AC-5, AC-13)", () => {

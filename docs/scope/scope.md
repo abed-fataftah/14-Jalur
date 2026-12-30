@@ -25,7 +25,7 @@ _These are recommendations to keep your build orderly, not requirements. Skip an
 | 9 | Notifications | Slice 3 | done |
 | 10 | Waitlist & auto fill | Slice 4 | in-progress |
 | 11 | Cancel rules, no shows & credits | Slice 4 | in-progress |
-| 12 | Guests & plus ones | Slice 4 | planned |
+| 12 | Guests & plus ones | Slice 4 | in-progress |
 | 13 | Admin home & player management | Slice 5 | planned |
 | 30 | Money & activity reports | Slice 5 | planned |
 | 14 | Weekly game templates & share image | Slice 5 | planned |
@@ -211,10 +211,19 @@ spec [0011](../specs/0011-cancel-rules-no-shows-credits/index.md) · code in src
 - [ ] Verify it: `/check verify cancel rules, no shows & credits`
 - [ ] Test it: `/test cancel rules, no shows & credits`
 
-### 12. Guests & plus ones
+### 12. Guests & plus ones · in-progress
 A player can bring a friend who has no account yet, the common "me plus two" message. The player who adds them is responsible for their payment.
 **Done when:** a player can add and remove named guests up to a limit the owner sets, each guest takes a real spot on the pitch, guest payment shows under the host player, a host who cancels is asked whether to remove their guests too, and a guest's attendance is marked apart from the host's while the money stays with the host. Later, when a guest signs up, the host can link that guest's past games to the new account.
+spec [0012](../specs/0012-guests-plus-ones/index.md) · code in `src/features/guests/` · submit the two new WhatsApp templates early
+- [x] Design it (spec): `/architect guests & plus ones`
 - [ ] Build it: `/develop guests & plus ones`
+  - [ ] Bring guests: one save books who fits, saved guests, placing, moving and removing, My guests, the limit setting (AC-1 to AC-8, AC-17)
+  - [ ] Guests on the waitlist: host first, offers answered by the host in the app and WhatsApp (AC-9, AC-10)
+  - [ ] Host leaving, hand over, late drops, no shows and the owner view (AC-11 to AC-14, AC-21)
+  - [ ] Messages, records and linking a guest to their new account (AC-15, AC-16, AC-18 to AC-20, AC-23)
+  - [ ] Close the surface: errors, activity, advisors, accessibility at three sizes (AC-22, AC-24)
+- [ ] Verify it: `/check verify guests & plus ones`
+- [ ] Test it: `/test guests & plus ones`
 
 ## Slice 5: Running the week
 

@@ -4,8 +4,9 @@ import messages from "../../messages/en.json" with { type: "json" };
 // WCAG 2.5.3 (label in name): when a button shows short words and carries a
 // longer aria-label, the aria-label must contain the shown words, so a voice
 // control user can say what they see. In messages/en.json the shown words sit
-// at `foo` and the aria-label at `fooLabel` beside it. This walks every such
-// pair and checks the label holds the shown words.
+// at `foo` and the aria-label at `fooLabel` beside it (or `button` and `label`
+// in one group). This walks every such pair and checks the label holds the
+// shown words.
 
 type Tree = { readonly [key: string]: string | Tree };
 
@@ -18,15 +19,17 @@ type Pair = {
 const pairsIn = (tree: Tree, prefix: string): readonly Pair[] =>
   Object.entries(tree).flatMap(([key, value]): readonly Pair[] => {
     if (typeof value !== "string") return pairsIn(value, `${prefix}${key}.`);
-    const label = tree[`${key}Label`];
+    const label = key === "button" ? tree.label : tree[`${key}Label`];
     return typeof label === "string"
       ? [{ path: `${prefix}${key}`, shown: value, label }]
       : [];
   });
 
+// A placeholder stays as a mark, so shown words split by an inserted name
+// ("Let {name} off" against "Let off") do not join up and pass.
 const words = (text: string): string =>
   text
-    .replace(/\{[^}]*\}/g, " ")
+    .replace(/\{[^}]*\}/g, " {} ")
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim();
@@ -49,6 +52,7 @@ describe("aria-labels hold the words the button shows", () => {
     expect(pairs.map((pair) => pair.path)).toContain(
       "ownerGame.list.clearNoShow",
     );
+    expect(pairs.map((pair) => pair.path)).toContain("payments.letOff.button");
   });
 
   it.each(pairs)("$path", (pair) => {

@@ -1442,7 +1442,7 @@
     },
     "letOff": {
       "button": "Let off",
-      "label": "Let {name} off",
+      "label": "Let off {name}",
       "title": "Let {name} off?",
       "body": "This cancels what they owe for this game. Anything already paid for it becomes credit.",
       "reason": "Reason",

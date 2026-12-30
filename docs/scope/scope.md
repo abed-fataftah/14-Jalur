@@ -209,7 +209,7 @@ spec [0011](../specs/0011-cancel-rules-no-shows-credits/index.md) · code in src
   - [x] Hand over a spot to a friend (AC-25 to AC-27)
   - [x] Messages, undo, reminder time, accessibility and checks (AC-28 to AC-30, AC-33)
 - [ ] Verify it: `/check verify cancel rules, no shows & credits`
-- [ ] Test it: `/test cancel rules, no shows & credits`
+- [x] Test it: `/test cancel rules, no shows & credits`
 
 ### 12. Guests & plus ones
 A player can bring a friend who has no account yet, the common "me plus two" message. The player who adds them is responsible for their payment.

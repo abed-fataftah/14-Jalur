@@ -333,6 +333,122 @@ test.describe("a helper with only the cash power", () => {
   });
 });
 
+// AC-12: "Let off" on a no show who still owes. The button used to be named
+// "Let {name} off", which splits the shown words "Let off" (WCAG 2.5.3), so a
+// voice control user saying "Let off" could not reach it. Each test kicks a
+// paid game off and marks Zz Seat 1 a no show through the owner's rule.
+test.describe("let off (AC-12)", () => {
+  test.use({ storageState: OWNER_STATE });
+
+  const L = messages.payments.letOff;
+  const NAME = "Zz Seat 1";
+
+  /** A game kicked off half an hour ago, with Zz Seat 1 a charged no show. */
+  async function noShowGame(stillOwes: boolean): Promise<{
+    readonly gameId: string;
+    readonly bookingId: string;
+  }> {
+    const game = await fullGame({ priceSen: 1500 });
+    await query(
+      "update public.games set starts_at = now() - interval '30 minutes' where id = $1",
+      [game.id],
+    );
+    const [booking] = await query<{ id: string; person_id: string }>(
+      `select b.id, b.person_id from public.bookings b
+         join public.spots s on s.id = b.spot_id
+        where b.game_id = $1 and s.slot_no = 1`,
+      [game.id],
+    );
+    const bookingId = booking?.id ?? "";
+    await query(
+      "select app.add_charge(app.system_actor(), $1, $2, 'social', 'booking', 1500, $3)",
+      [SEED_CLUB_ID, booking?.person_id, bookingId],
+    );
+    await query(
+      "select app.mark_no_show(row('person', $1::uuid)::app.actor, gen_random_uuid(), $2, $3)",
+      [SEED_OWNER_ID, bookingId, stillOwes],
+    );
+    return { gameId: game.id, bookingId };
+  }
+
+  async function chargeOf(bookingId: string): Promise<{
+    readonly live: boolean;
+    readonly letOffSen: number | undefined;
+  }> {
+    const [row] = await query<{ live: boolean; let_off_sen: number | null }>(
+      `select app.live_charge_id(id) is not null as live, let_off_sen
+         from public.bookings where id = $1`,
+      [bookingId],
+    );
+    return {
+      live: row?.live ?? false,
+      letOffSen: row?.let_off_sen ?? undefined,
+    };
+  }
+
+  test("the button's name starts with the words it shows, and lets the no show off with a reason", async ({
+    page,
+  }) => {
+    const { gameId, bookingId } = await noShowGame(true);
+    await page.goto(`/admin/games/${gameId}`);
+
+    // Label in name: the spoken name holds "Let off" whole, then the person.
+    const open = page.getByRole("button", {
+      name: fill(L.label, { name: NAME }),
+      exact: true,
+    });
+    await expect(open).toBeVisible();
+    await expect(open).toHaveText(L.button);
+    expect(fill(L.label, { name: NAME }).startsWith(L.button)).toBe(true);
+
+    await open.click();
+    const sheet = page.getByRole("dialog", {
+      name: fill(L.title, { name: NAME }),
+    });
+    await expect(sheet).toBeVisible();
+
+    // An empty reason is refused before anything is sent.
+    await sheet.getByRole("button", { name: L.confirm, exact: true }).click();
+    const reason = sheet.getByLabel(L.reason);
+    await expect(sheet.getByRole("alert")).toHaveText(L.reasonRequired);
+    await expect(reason).toHaveAttribute("aria-invalid", "true");
+    await expect(reason).toHaveAccessibleDescription(
+      `${L.reasonHelp} ${L.reasonRequired}`,
+    );
+    expect(await chargeOf(bookingId)).toEqual({
+      live: true,
+      letOffSen: undefined,
+    });
+
+    await reason.fill("Family emergency");
+    await sheet.getByRole("button", { name: L.confirm, exact: true }).click();
+
+    await expect(sheet).toBeHidden(AFTER_SAVE);
+    await expect(open).toHaveCount(0, AFTER_SAVE);
+    // Only Zz Seat 1 owed anything, so the one Let off chip is theirs.
+    await expect(
+      page
+        .getByRole("region", { name: messages.payments.board.title })
+        .getByText(messages.payments.board.letOffChip, { exact: true }),
+    ).toBeVisible();
+    expect(await chargeOf(bookingId)).toEqual({ live: false, letOffSen: 1500 });
+  });
+
+  test("a no show marked with Still owes off has nothing to let off", async ({
+    page,
+  }) => {
+    const { gameId } = await noShowGame(false);
+    await page.goto(`/admin/games/${gameId}`);
+
+    await expect(
+      page.getByRole("heading", { name: messages.payments.board.title }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: fill(L.label, { name: NAME }) }),
+    ).toHaveCount(0);
+  });
+});
+
 // AC-33: the confirm drawers on a phone used to leave focus on the page body
 // after Escape, while the wide dialogs gave it back. Each size must give focus
 // back to the button that opened the confirm, and start it on the safe choice.

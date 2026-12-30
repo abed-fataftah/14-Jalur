@@ -204,6 +204,7 @@ const PEOPLE = [
   "noPowers",
   "offerFresh",
   "moneyTarget",
+  "cantCome",
 ] as const;
 
 async function addMember(phone: string, name: string): Promise<string> {

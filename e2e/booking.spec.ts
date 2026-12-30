@@ -307,6 +307,32 @@ test.describe("as a player", () => {
     expect(await playerSlot(gameId)).toBeUndefined();
   });
 
+  test("closing the leave confirm with Escape gives focus back to Leave (spec 0011 AC-33)", async ({
+    page,
+  }) => {
+    gameId = await makeGame();
+    await bookDirect(gameId, 3, SEED_PLAYER_ID);
+    await openLive(page, `/g/${gameId}`);
+
+    const leave = page
+      .getByRole("button", {
+        name: new RegExp(`^(${game.leave}|${game.leaveShort})$`),
+      })
+      .and(page.locator(":visible"))
+      .first();
+    await leave.focus();
+    await page.keyboard.press("Enter");
+    const dialog = confirmBox(page, game.leaveConfirmTitle);
+    // Focus starts on the safe choice.
+    await expect(
+      dialog.getByRole("button", { name: game.leaveCancel }),
+    ).toBeFocused();
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(leave).toBeFocused();
+  });
+
   test("never shows you as not booked between Saving and your card (AC-2)", async ({
     page,
   }) => {

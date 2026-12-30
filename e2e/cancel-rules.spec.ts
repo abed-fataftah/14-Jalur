@@ -11,19 +11,23 @@ import {
   openLive,
   player,
   query,
+  slotOf,
 } from "./waitlist-kit";
 
 // Spec 0011 screens that /check verify found broken, each pinned so the bug
 // can't come back: the cutoff line on an empty game form (AC-1), a stop price
 // saved from a stale window (AC-16), the money page for a helper with only
 // the cash power (AC-22, AC-23), and the line after all 5 hand over offers
-// (AC-25). Each test makes its own game and people. Club settings are shared
+// (AC-25), and focus going back to the opener when a phone confirm drawer
+// closes with Escape (AC-33). Each test makes its own game and people. Club settings are shared
 // by the three sizes running at once, so no test changes them.
 
 const F = messages.gameForm;
 const S = messages.cancellations.stop;
 const H = messages.cancellations.handOver;
 const R = messages.payments.refund;
+const G = messages.game;
+const O = messages.ownerGame;
 const SEED_OWNER_ID = "00000000-0000-4000-8000-0000000000a1";
 // The kit loads .env.local on import, so the keys are set by now.
 const system = createClient(
@@ -326,5 +330,92 @@ test.describe("a helper with only the cash power", () => {
     await expect(
       plain.page.getByRole("button", { name: R.button, exact: true }),
     ).toHaveCount(0);
+  });
+});
+
+// AC-33: the confirm drawers on a phone used to leave focus on the page body
+// after Escape, while the wide dialogs gave it back. Each size must give focus
+// back to the button that opened the confirm, and start it on the safe choice.
+test.describe("focus after a confirm closes with Escape (AC-33)", () => {
+  test.describe("as the owner", () => {
+    test.use({ storageState: OWNER_STATE });
+
+    test("No show gives focus back to the row's No show button", async ({
+      page,
+    }) => {
+      const game = await fullGame();
+      // Kicked off half an hour ago, so the No show marks are offered.
+      await query(
+        "update public.games set starts_at = now() - interval '30 minutes' where id = $1",
+        [game.id],
+      );
+      await page.goto(`/admin/games/${game.id}`);
+
+      const mark = page.getByRole("button", {
+        name: fill(O.list.noShowLabel, { name: "Zz Seat 1" }),
+      });
+      await mark.focus();
+      await page.keyboard.press("Enter");
+      // A drawer (dialog) below 768 pixels, an alert dialog from 768 up.
+      const title = fill(O.noShow.title, { name: "Zz Seat 1" });
+      const box = page
+        .getByRole("alertdialog", { name: title })
+        .or(page.getByRole("dialog", { name: title }));
+      await expect(box.getByRole("button", { name: O.keep })).toBeFocused();
+
+      await page.keyboard.press("Escape");
+
+      await expect(box).toHaveCount(0);
+      await expect(mark).toBeFocused();
+      const marks = await query<{ count: string }>(
+        "select count(*) from public.bookings where game_id = $1 and no_show_at is not null",
+        [game.id],
+      );
+      expect(Number(marks[0]?.count)).toBe(0);
+    });
+  });
+
+  test("I can't come gives focus back to the button that opened it", async ({
+    browser,
+    baseURL,
+  }) => {
+    // Starts in 2 hours, inside the 24 hour cutoff, and the half hour a late
+    // booking gets to leave free is already over, so leaving is late.
+    const game = await fullGame({ free: [3] });
+    await query(
+      "update public.games set starts_at = now() + interval '2 hours' where id = $1",
+      [game.id],
+    );
+    const dropper = await player(browser, baseURL, "cantCome");
+    await query(
+      `insert into public.bookings (club_id, game_id, spot_id, person_id, free_until)
+       select $1, $2, s.id, $3, now() - interval '1 minute'
+         from public.spots s where s.game_id = $2 and s.slot_no = 3`,
+      [SEED_CLUB_ID, game.id, dropper.personId],
+    );
+    const page = dropper.page;
+    await openLive(page, `/g/${game.id}`);
+
+    // The phone shows the short words, so the button is named by them there.
+    const cantCome = page
+      .getByRole("button", {
+        name: new RegExp(`^(${G.cantCome}|${G.cantComeShort})$`, "u"),
+      })
+      .and(page.locator(":visible"))
+      .first();
+    await cantCome.focus();
+    await page.keyboard.press("Enter");
+    const box = page
+      .getByRole("alertdialog", { name: G.lateTitle })
+      .or(page.getByRole("dialog", { name: G.lateTitle }));
+    await expect(
+      box.getByRole("button", { name: G.leaveCancel }),
+    ).toBeFocused();
+
+    await page.keyboard.press("Escape");
+
+    await expect(box).toHaveCount(0);
+    await expect(cantCome).toBeFocused();
+    expect(await slotOf(game, dropper.personId)).toBe(3);
   });
 });

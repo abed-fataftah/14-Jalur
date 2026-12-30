@@ -240,7 +240,7 @@ export function UndoConfirm({
 
   return (
     <Drawer open onOpenChange={onOpenChange} showSwipeHandle>
-      <DrawerContent>
+      <DrawerContent initialFocus={safeRef}>
         <DrawerHeader>
           <DrawerTitle>{t("confirm.title")}</DrawerTitle>
           <DrawerDescription>{sentence}</DrawerDescription>
@@ -250,7 +250,7 @@ export function UndoConfirm({
           <Button
             type="button"
             variant="secondary"
-            autoFocus
+            ref={safeRef}
             disabled={busy}
             onClick={onClose}
           >

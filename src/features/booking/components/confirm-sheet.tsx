@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Drawer,
@@ -47,6 +47,7 @@ export function ConfirmSheet({
   extra,
 }: ConfirmSheetProps) {
   const wide = useMediaQuery("(min-width: 768px)");
+  const safeRef = useRef<HTMLButtonElement>(null);
 
   if (wide) {
     return (
@@ -71,7 +72,7 @@ export function ConfirmSheet({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange} showSwipeHandle>
-      <DrawerContent>
+      <DrawerContent initialFocus={safeRef}>
         <DrawerHeader>
           <DrawerTitle>{title}</DrawerTitle>
           <DrawerDescription>{body}</DrawerDescription>
@@ -81,7 +82,7 @@ export function ConfirmSheet({
           <Button
             type="button"
             variant="secondary"
-            autoFocus
+            ref={safeRef}
             disabled={busy}
             onClick={() => onOpenChange(false)}
           >
